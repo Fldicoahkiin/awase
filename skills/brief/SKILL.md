@@ -7,7 +7,7 @@ The conversation is the nearest material, and whatever is nearest ends up in the
 
 ## 1. Settle the reader and the job
 
-Say who reads or uses the result and what they need from it. If that is unclear, ask with choices instead of making the user write a spec: name the two or three readings the request allows, what each would change, and your pick. Ask only what changes the work; decide routine choices yourself.
+Say who reads or uses the result and what they need from it, and what form it takes in their hands: a page they scroll and point at is a different thing from a film they watch, even when both show the same product. Write down, in the user's terms, what would make the user call it a success ("it stuns", "it feels smooth to use"); that is what the result is checked against. The reviewer gets it in those words; the brief carries it as properties. If any of this is unclear, ask with choices instead of making the user write a spec: name the two or three readings the request allows, what each would change, and your pick. Ask only what changes the work; decide routine choices yourself.
 
 For writing, settle one more thing: is the process part of the subject? In a personal essay, a story or a retrospective the experience is what the reader came for, told from inside, in the order that serves them. Everywhere else the process stays out.
 
@@ -30,16 +30,22 @@ From a reference, take properties (rhythm, density, hierarchy, how information i
 
 ## 4. Write the brief
 
-The brief carries the reader, the purpose, the facts and raw material, the properties wanted, the constraints, and how the result will be checked. It is written by the same rules as the result: no history, no rejected options, no version labels, no quotes of the user's descriptive words. For prose, add the wording in [reads-as-ai.md](../review/references/reads-as-ai.md) as words to avoid. The common-version list from step 2 stays out of the brief; it goes to the reviewer. A property credited to the user or the team points to its source: a file in the research, or the user's own words; without one it comes out. The producer's own ideas need no source; they are offered as its proposal and grown from the product's own material. Names are not imagery: a person's nickname, or a metaphor in what the product calls things, becomes a picture only if the team already uses that picture. Save the brief to a file.
+The brief carries the reader, the purpose, the facts and raw material, the properties wanted, the constraints, and how the result will be checked. It is written by the same rules as the result: no history, no rejected options, no version labels, no quotes of the user's descriptive words. For prose, add the wording in [reads-as-ai.md](../review/references/reads-as-ai.md) as words to avoid. The common-version list from step 2 stays out of the brief; it goes to the reviewer. A property credited to the user or the team points to its source: a file in the research, or the user's own words; without one it comes out. The producer's own ideas need no source; they are offered as its proposal and grown from the product's own material. Names are not imagery: a person's nickname, or a metaphor in what the product calls things, becomes a picture only if the team already uses that picture.
+
+Keep the brief to about a page: the few properties that decide the result, and room for the producer's judgment. When wanted properties pull against each other, such as striking and restrained, give each its place or moment in the result instead of asking for both everywhere; a result asked to show everything at once shows nothing well. Save the brief to a file.
+
+Each round of the user's feedback rewrites the brief: a correction replaces or sharpens what it corrects, and the brief stays the same length. Feedback appended round after round as new rules turns the brief into a checklist, and the result into a sum of the rules.
 
 ## 5. Produce in a fresh context
 
 Hand the brief to a subagent that sees nothing else. If you cannot start a subagent, write the brief to a file and ask the human to open a new session with only that file. For design or copy, ask for two to four directions that differ in substance, each grown from a different piece of the raw material. Directions differ in substance when each has a different central idea: what the reader sees or does first, and what carries the page. Directions that share one layout and change only palette, type or illustration are one direction. Start each as a quick sketch of the first screen; build a full version only of the ones the user picks.
 
+For design, motion and copy, the user's eye is the check that matters while the direction is open: get each sketch in front of them within one round, as an image or a short recording of it in use, and let their reaction steer the next round. Parallel builds of later sections and long reviews wait until the user has picked a direction.
+
 When the user asks for the agent's own taste or invention, each direction carries a point of view the agent can defend, and the agent says which one it would ship and why.
 
 ## 6. Review in another fresh context
 
-A second subagent gets the result, the brief, the reader and the common-version list, nothing of the conversation, and follows `awase:review`. Taste references and lists of overused styles belong here, with the reviewer, not with the producer.
+A second subagent gets the result, the brief, the reader and the common-version list, nothing of the conversation, and follows `awase:review`. It judges against the success the user named in step 1, feel included. A review that asks only whether a newcomer understands pushes every round toward explanation: more labels, smaller type, diagrams. Taste references and lists of overused styles belong here, with the reviewer, not with the producer.
 
 Send the marks and the brief to a new subagent to revise. Then show the user the result, the review marks, and for design the directions to choose between. The user picks.
