@@ -35,13 +35,13 @@ The agent needs to be able to start subagents (fresh contexts) and open web page
 
 ## Where to start
 
-Run `awase` and let it pick the stages. Call a single command when you already know which stage you are in.
+Run `awase`. Call a single command when that is the only part you need.
 
 In Claude Code the commands are named `/awase:<name>`, for example `/awase:probe`.
 
 ## Commands
 
-**`awase`** — The entry point. Reads the situation and runs the stages that fit.
+**`awase`** — The entry point. Puts what is being made, what was decided and by whom, and what is known on one page; builds from the page; changes direction by changing the page and taking out what the old line led to. Use it before serious work, or to pick up work already under way. Output: the page, and the work built from it.
 
 **`terms`** — Gives the expert terms for what you are describing, the neighbouring fields that solved the same problem, and your request restated in those terms. Output: the restated request.
 
