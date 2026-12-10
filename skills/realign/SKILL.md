@@ -28,7 +28,7 @@ For each item, say what evidence shows it is unused or unintended, and what woul
 
 Some items are deliberate. Put the uncertain ones to the human with `awase:decide`: keep, merge, delete, rename. Record each decision with its reason and scope, so the next session does not rebuild what was removed.
 
-Collect the items waiting on the human in one pending list and put them to the human together. Meanwhile, keep working on the items that don't depend on them.
+Items waiting on the human go by your recommendation unless they block the work or cannot be undone; put those to the human one decision at a time. Meanwhile, keep working on the items that don't depend on them.
 
 ## 4. Rebuild in small checked steps
 

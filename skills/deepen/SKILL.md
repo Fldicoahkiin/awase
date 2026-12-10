@@ -10,4 +10,4 @@ Before rewriting the request, answer four things:
 3. Which specific methods and tools would they use?
 4. What, other than the agent or the human, would show the result is right: a test, a measurement, a real user, a source?
 
-Then rewrite the request to ask for exactly that and nothing wider. Choices an experiment can settle: prototype them and recommend from what you saw. Choices of taste or product direction: leave to the human, with your recommendation. Show the rewritten request to the human before doing the work.
+Then rewrite the request to ask for exactly that and nothing wider. Choices an experiment can settle: prototype them and recommend from what you saw. Choices of taste or product direction: leave to the human, with your recommendation. Show the human the rewritten request, and start on the parts their reply would not change.
