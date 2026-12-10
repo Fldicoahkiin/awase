@@ -35,21 +35,21 @@ The agent needs to be able to start subagents (fresh contexts) and open web page
 
 ## Where to start
 
-Run `awase` and let it pick the stages. Call a single command when you already know which stage you are in.
+Run `awase` before substantial work, or when a request is only half-said. Call a single command when you already know which one you need.
 
 In Claude Code the commands are named `/awase:<name>`, for example `/awase:probe`.
 
 ## Commands
 
-**`awase`** — The entry point. Reads the situation and runs the stages that fit. Puts what is being made, what was decided and by whom, and what is known on one page; builds from the page; changes direction by changing the page and taking out what the old line led to. Use it before serious work, or to pick up work already under way. Output: the page, and the work built from it.
+**`awase`** — The entry point. Divides the work by what each side does best: the agent finds out (on the web and in other products as well as in the project), widens the options, builds two or three versions to look at, and checks them; you set the purpose and choose. It goes by its own recommendation on anything that does not block, asks only what blocks or cannot be undone, and keeps its record in a file you do not have to read. Use it before substantial work, when a request is half-said, when the direction changes, or when a result feels wrong. Output: the work, with what was found and what is left for you to decide.
 
 **`terms`** — Gives the expert terms for what you are describing, the neighbouring fields that solved the same problem, and your request restated in those terms. Output: the restated request.
 
-**`deepen`** — The direction is set, but the task is shallow. Adds what an expert would do, the raw material they would start from, their methods, and what would prove it worked. Output: a rewritten request, shown to you before any work starts.
+**`deepen`** — The direction is set, but the task is shallow. Adds what an expert would do, the raw material they would start from, their methods, and what would prove it worked. Output: a rewritten request, shown to you while work starts on the parts your reply would not change.
 
 **`research`** — Before anything gets made. Finds the reader, the specifics only this case has, the field's standards, and what the common version looks like. Output: a sourced report; the common-version list goes to the reviewer only.
 
-**`probe`** — Reads your files first, then asks one question at a time, each with a recommended answer, until the answers add up to a spec. Output: a short spec saved to a file.
+**`probe`** — Lays out what the files and sources already answer, then puts what is left to you one decision at a time, each with a recommended answer. Output: a definition of done added to the record of the work; whatever no open answer affects starts meanwhile.
 
 **`decide`** — A trade-off that only you can make. Lays it out, then records the decision with its reason, its scope, and when it stops applying. Output: an entry in `decisions.md`.
 
