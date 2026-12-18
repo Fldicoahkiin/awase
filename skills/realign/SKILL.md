@@ -5,6 +5,8 @@ description: "Bring an existing codebase, doc set or design that grew by many ro
 
 A project built over many sessions keeps the history of how it was made: copies named `_v2` and `_new`, branches that still handle options someone dropped, defensive fallbacks added on request and never removed, comments narrating a refactor, docs with "Update:" sections stacked on top of each other, the same concept under two names because two sessions named it. Each piece made sense in its session. Together they describe how the project was made. Realigning means describing the thing again and making the project match that description.
 
+The history is cheapest to clear while it is short: after a large piece of work lands, before a branch merges into the main line, before a release. Say which scope you are taking: the uncommitted changes, the branch, or the whole project.
+
 ## 1. Recover what it is for now
 
 Build the picture from the strongest evidence first: what the code does when run, the tests, how it is called, what users and the human say it is for. Git history and old conversations are material for understanding why something exists; they are never a reason for it to stay.
@@ -17,6 +19,7 @@ Walk the project against that description and list, with locations:
 
 - **Duplicates and versions**: renamed copies, parallel implementations, old and new paths both live.
 - **Paths for dropped options**: code, flags, config and tests for behaviour nobody wants any more.
+- **Hand-rolled copies**: logic and types written by hand that the standard library or a dependency already in the manifest provides.
 - **Accumulated guards**: fallbacks, retries, swallowed errors and re-validation that exist because someone once asked, not because a caller needs them.
 - **One concept, several names**; **several concepts, one name**.
 - **Narration**: comments, docs and commit-style notes describing changes instead of the current state.
