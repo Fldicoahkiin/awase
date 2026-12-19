@@ -47,6 +47,8 @@ Copy every `q` out of the source. It has to match character for character, capit
 
 The content decides the block. A point-by-point answer is a `reply`. Options are `variants`, each shown as the thing itself with a place for the person's verdict, because the person judges the thing and a description of it is one more claim. A change is a `change` with what shows it works. A repository is a `history`. Research results are `findings`. `decision`, `table`, `quote` and `made` are in [page.md](renderers/page.md). `para` is for what has no shape of its own, such as an account of how a piece of code works. When a page that holds options, a change or research is all `para`, look again for the shape.
 
+Whatever the shape, the page discloses itself in steps, which is called progressive disclosure. The first view holds the claims and reads through without touching anything; a claim's basis opens when the person goes to that claim; the whole original opens on one more step. So the blocks hold what the person has to read to judge, which is the claims, the options and the change, and what backs a claim stays in its source, where the page opens it on demand. A `quote` block or a long made item sits in the first view and is read by everyone, so place one only when the statement or the thing is itself what the person is judging.
+
 ## Build and hand over
 
 1. Collect the sources into files: saved copies, command output, diffs. Keep them and the document in the session's working folder, or in the project when the person wants the exhibit kept with it, so the person's repository gains no files they did not ask for. Keep them out of the skill folder, which every project that loads the skill shares.

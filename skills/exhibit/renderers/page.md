@@ -4,6 +4,18 @@
 
 Under the title and `lede` the page prints its own count from the build: how many units rest on sources, add a step of the agent's own or are the agent's own, how many sources are cited, how many published ones were not checked against a saved copy, and how many records are in the agent's words. Its interface words exist in `en` and `zh`; any other `lang` gets `en`.
 
+## Progressive disclosure
+
+A renderer that draws the page a person reads has one rule to meet: the page discloses itself in three steps, so that the person reads the claims first and goes into the evidence only where they doubt.
+
+1. **The first view holds the claims** and reads through without touching anything: every unit, every made item, and for each source at most one short line.
+2. **A claim's basis opens when the person goes to it** by pointing at it, focusing it or tapping it: the cited words with enough around them to read, or your paraphrase of a published text.
+3. **The whole original opens on one more step**: the whole statement, all the cited lines or output, the published page behind its link.
+
+`page.html` keeps this in every block. A `quote` block puts a statement in the first view, since there the statement is the content; one longer than about 240 characters rests folded around `q`, or to its opening, and a click shows the rest. A `findings` row gives each source one line, who it is by and the start of who is behind it, and the rest opens with the source. A made item is in the first view whole, because it is the thing being judged. `plain.html` is outside the rule: it draws every basis under its sentence at once, for your own read before the hand-over.
+
+## Sources
+
 How it shows each kind of source:
 
 - `said`: labelled "your words", whatever `by` says. Use `said` only for the person the page is handed to; another person's or another agent's words go in a `record`.
@@ -11,6 +23,8 @@ How it shows each kind of source:
 - `file`: its lines, numbered from the first cited line.
 - `record`: `how` and the output, without line numbers.
 - `commits`: the cited commits.
+
+## Content
 
 It draws this `content`:
 
@@ -36,7 +50,7 @@ The build checks each block's `type` and the name of each key against the lists 
 {"type": "para", "units": [unit, …]}
 ```
 
-**`quote`**: one `said` source shown in full, in place. With `q`, that stretch is marked.
+**`quote`**: one `said` source in place. With `q`, that stretch is marked. A long statement rests folded and opens on a click.
 
 ```json
 {"type": "quote", "src": "ask"}

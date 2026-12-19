@@ -153,6 +153,7 @@ blockquote.said{margin:0;font-size:1.0625rem;line-height:1.6}
 .fi-c .lab{display:block;font-size:12px;line-height:1.35;overflow-wrap:normal}
 .fi-1 .fi-n{font-weight:400;color:transparent;-webkit-text-stroke:1px var(--sub)}
 .fi-cl{font-size:1.0625rem;font-weight:500;line-height:1.5}
+.og .sr{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
 .og{list-style:none;margin:.5rem 0 .6rem;padding:0;font-size:14px;line-height:1.5}
 .og li{position:relative;padding:.1rem 0 .1rem 1.1rem;margin-bottom:.3rem}
 .og li::before{content:"";position:absolute;left:0;top:.55rem;width:7px;height:7px;background:var(--text)}
@@ -498,10 +499,23 @@ function madeItem(m){
 
 var R={};
 R.para=function(b,into,blk){flow(b.units,into,blk);};
+/* A statement in place. A long one rests folded around the cited stretch, or to its opening, and opens on a click. */
 R.quote=function(b,into){
-  var s=S[b.src];if(!s)return;
+  var s=S[b.src],text,rs,box,full=false;if(!s)return;
+  text=s.text||"";rs=b.at?[b.at]:[];
   into.appendChild(el("p","at",comma([tr("yours"),s.date,s.where])));
-  marked(s.text||"",0,b.at?[b.at]:[],into.appendChild(el("blockquote","said")));
+  box=into.appendChild(el("div"));
+  (function draw(){
+    var w=full?[0,text.length]:rs.length?P.excerpt(text,rs[0][0],rs[0][1],120):P.excerpt(text,0,0,240),q=el("blockquote","said");
+    function flip(){full=!full;draw();relayout();}
+    box.textContent="";
+    if(w[0]>0)q.appendChild(txt("\u2026"));
+    marked(text.slice(w[0],w[1]),w[0],rs,q);
+    if(w[1]<text.length)q.appendChild(txt("\u2026"));
+    box.appendChild(q);
+    if(w[0]>0||w[1]<text.length)box.appendChild(toggle(tr("whole"),q,flip));
+    else if(full)box.appendChild(toggle(tr("less"),q,flip));
+  })();
 };
 R.reply=function(b,into,blk){
   (b.rows||[]).forEach(function(r){
@@ -594,7 +608,7 @@ R.findings=function(b,into,blk){
     groups.forEach(function(g){
       var li=el("li");
       g.ids.forEach(function(id){
-        var s=S[id],d=el("div");
+        var s=S[id],d=el("div","sr");
         d.appendChild(el("b",null,s.kind==="said"?tr("yours"):s.by||s.title||s.path||s.short||s.how||id));
         if(s.behind){d.appendChild(txt(" "));d.appendChild(el("span",null,s.behind));}
         li.appendChild(d);
@@ -646,17 +660,18 @@ function targets(bases,rs,fs,fallback){
 }
 /* The control that opens or folds a statement or a run of lines. A click anywhere on the block does the same;
    a drag that selects text, the second click of a double click and a click on a link or button inside it do not. */
-function toggle(e,label,blk){
+var toggled=false;
+function toggle(label,blk,flip){
   var b=el("button","lk",label);b.type="button";
-  function flip(){e.full=!e.full;body(e);relayout();}
   b.addEventListener("click",flip);
   blk.classList.add("tgl");
   blk.addEventListener("click",function(ev){
     if(ev.detail>1||near(ev.target,"a,button")||String(window.getSelection()))return;
-    flip();
+    toggled=true;flip();
   });
   return b;
 }
+function turn(e){return function(){e.full=!e.full;body(e);relayout();};}
 function head(e){
   var s=e.s,h=e.h,first,name;
   h.textContent="";
@@ -683,8 +698,8 @@ B.said=function(e,bases){
   marked(text.slice(w[0],w[1]),w[0],rs,q,fs);
   if(w[1]<text.length)q.appendChild(txt("\u2026"));
   e.b.appendChild(q);
-  if(w[0]>0||w[1]<text.length)e.b.appendChild(toggle(e,tr("whole"),q));
-  else if(e.full)e.b.appendChild(toggle(e,tr("less"),q));
+  if(w[0]>0||w[1]<text.length)e.b.appendChild(toggle(tr("whole"),q,turn(e)));
+  else if(e.full)e.b.appendChild(toggle(tr("less"),q,turn(e)));
   return targets(bases,rs,fs,q);
 };
 B.file=function(e,bases){
@@ -693,8 +708,8 @@ B.file=function(e,bases){
   w=e.full?[0,n-1]:P.lineWindow(n,lo,hi,2,14);
   box=codeBox(x.lines,x.offs,w[0],w[1],e.s.first!=null?e.s.first:null,rs,fs);
   e.b.appendChild(box);
-  if(w[0]>0||w[1]<n-1)e.b.appendChild(toggle(e,tr("lines",{n:n}),box));
-  else if(e.full)e.b.appendChild(toggle(e,tr("less"),box));
+  if(w[0]>0||w[1]<n-1)e.b.appendChild(toggle(tr("lines",{n:n}),box,turn(e)));
+  else if(e.full)e.b.appendChild(toggle(tr("less"),box,turn(e)));
   return targets(bases,rs,fs,box.querySelector(".c"));
 };
 B.record=function(e,bases){
@@ -980,7 +995,8 @@ document.addEventListener("click",function(ev){
   s=near(t,".s-h");
   if(s){e=E.get(s.parentNode);if(pinE===e)release();else pinEntry(e);return;}
   /* A block that toggled has been redrawn, so the node that was clicked is no longer inside its .s. */
-  if(near(t,"button,.s,.tgl"))return;
+  if(toggled){toggled=false;return;}
+  if(near(t,"button,.s"))return;
   u=near(t,ACT);
   if(u){
     sel=window.getSelection?String(window.getSelection()):"";
