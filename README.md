@@ -57,7 +57,7 @@ In Claude Code the commands are named `/awase:<name>`, for example `/awase:probe
 
 **`brief`** — Gathers material, sorts your words into constraints, purpose, feel and dropped, and writes a brief. A fresh context produces the result from the brief alone (two to four directions for design or copy), and another reviews it. Output: the result and the review marks.
 
-**`review`** — A context that never saw the work reads it as its reader would and marks what only makes sense to someone who was there, and wording that reads as generated. Output: a list of marks with rewrites.
+**`review`** — A context that never saw the work reads it as its reader would and marks what only makes sense to someone who was there, and wording that reads as generated. Output: a list of marks with rewrites. In Claude Code the plugin ships that reader as the `awase:cold-reader` subagent, which starts without your rule files and cannot edit what it reads.
 
 **`exhibit`** — Hands work over as one HTML page you can check: a reply to a long message, design options, a change to code, research findings. Each sentence the agent wrote opens onto what it rests on: your words, lines of a file, a command's output or a commit as they stand, and for published text the agent's paraphrase with a link and a phrase to search for. A sentence that goes beyond its sources is marked as the agent's reading, inference or recommendation, and a recommendation shows its reasons. The build refuses a quote that is not in its source, and any sentence in the page's layout that carries neither a source nor a mark. Whether a source supports its sentence stays yours to judge, with both in front of you. Output: the page, and what is left for you to decide.
 

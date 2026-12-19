@@ -3,7 +3,7 @@ name: review
 description: "Read a finished deliverable as its reader would, in a context that never saw how it was made, and mark what only makes sense to someone who watched the work. Use before handing over a design, copy, docs, a PR or a piece of writing, or when invoked as awase:review."
 ---
 
-Give a fresh subagent only three things: the deliverable, who reads it and what they need, and the brief or spec it was made from if there is one, including what the user said would make it a success. Nothing from the conversation. If you cannot start a subagent, write these three things to a file and ask the human to open a new session with only that file.
+Give a fresh subagent only three things: the deliverable, who reads it and what they need, and the brief or spec it was made from if there is one, including what the user said would make it a success. Nothing from the conversation. When the agent types on offer include `cold-reader` (`awase:cold-reader` where awase is installed as a plugin), start that one: it begins without the user's and the project's rule files and cannot edit the deliverable, so neither depends on the prompt. If you cannot start a subagent, write these three things to a file and ask the human to open a new session with only that file.
 
 Ask it to mark, with location and a rewrite:
 
