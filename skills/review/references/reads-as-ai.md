@@ -1,4 +1,4 @@
-# Reads as AI (2026-11)
+# Reads as AI (2026-12)
 
 Readers have seen enough generated text that some wording now tells them who wrote it, whatever the content. This list is about that reader, so it ages: add what readers start to notice, drop what they stop noticing, and keep the date current.
 
@@ -16,7 +16,30 @@ Readers have seen enough generated text that some wording now tells them who wro
 
 **防御、免责的口气**：守住（底线、规则）、边界、边界感、兜底、不烧心、稳稳的、放心、别慌、先说结论、说白了、本质上、一句话总结、值得注意的是、需要指出的是、这一步很关键。
 
-**套话和行话**：不是……而是……、不只是、不仅仅、不再只是、真正的 X 不是 Y、破折号连用、无缝、全新、焕新、重磅、赋能、极致、一站式、闭环、抓手、颗粒度、对齐、沉淀、链路、心智。
+**先立一个没人说过的说法再推翻**：不是……而是……、并非……而是……、看似……实则……、不只是、不仅仅、不再只是、真正的 X 不是 Y。直接说判断，再给依据。lieflat 的两轮实测里这是最强的一个信号。
+
+**翻译腔的四种句式**（lieflat 两轮实测都偏高）：中心名词前的修饰超过十五个字，或连用两个以上「的」；「当……时」起头的从句；「对于……来说」「就……而言」这类话题壳，后面的句子本来就以它为主语；相邻几段都用「然而，」「因此，」「此外，」开头。拆成两个分句，或删掉壳子。
+
+**同一个东西换着说法叫**：一段里把同一个对象轮流叫成几个近义词。统一回第一次用的那个词。
+
+**相邻句同一副骨架**：连续两三句的成分顺序、逗号位置、收尾都一样；一个分句里用顿号连起三项以上。改其中一句的句法，或把次要的一项并进去。
+
+**两头都不得罪的答法**：「这取决于……」「各有利弊，关键看……」「既要 A，也不能忽视 B」。给出判断和它的条件。
+
+**破折号连用**：按密度看，每千字两个以上才处理；它在不同模型之间差别很大，有的模型比人用得还少。
+
+## 不算 AI 味的
+
+lieflat 拿 270 对同一题目、同一批事实的文章做过配对比较，一边是人写的，一边是模型写的。下面这些在两边一样多，或者人写的更多，所以别把它们当成痕迹去改：
+
+- 一、二、三式的序数小标题；
+- 「这意味着」「换句话说」式的复述；
+- 用一句话引出一个列表；
+- 句子和段落长短整齐；
+- 首先、其次、总之；设问；
+- 赋能、闭环、抓手、颗粒度、链路、心智这类行话词。
+
+行话词仍然要改，理由是读者没被告知它的意思，走「读者没拿到的术语」那一条。
 
 ## English
 
@@ -28,4 +51,4 @@ Readers have seen enough generated text that some wording now tells them who wro
 
 **Saying what won't happen** or what stays unchanged, when nobody asked.
 
-Sources: Wikipedia, *Signs of AI writing*; OpenAI's GPT-6 prompting guide (the "slop" paragraph); 鸭哥，《写作中的AI味是哪儿来的》<https://yage.ai/share/ai-chinese-translationese-20260418.html>.
+Sources: Wikipedia, *Signs of AI writing*; OpenAI's GPT-6 prompting guide (the "slop" paragraph); 鸭哥，《写作中的AI味是哪儿来的》<https://yage.ai/share/ai-chinese-translationese-20260418.html>; lieflat-less-ai-tone, whose rules were measured on 629 texts and then on 270 pairs written on the same topic from the same facts <https://github.com/larashero3-dotcom/lieflat-less-ai-tone>.
