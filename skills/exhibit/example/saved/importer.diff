@@ -1,0 +1,13 @@
+--- a/importer.py
++++ b/importer.py
+@@ -4,5 +4,9 @@
+ def parse_day(value):
+-    """The day a cell names."""
+-    return datetime.datetime.strptime(value, "%m/%d/%Y").date()
++    """The day a cell names. Accepts the ISO form and, until the next release, the old one."""
++    for form in ("%Y-%m-%d", "%m/%d/%Y"):
++        try:
++            return datetime.datetime.strptime(value, form).date()
++        except ValueError:
++            continue
++    raise ValueError("not a date: %r" % value)

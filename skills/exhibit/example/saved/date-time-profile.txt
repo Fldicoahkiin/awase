@@ -1,0 +1,6 @@
+A profile for dates in interchange files
+
+A date is written with a four-digit year, then the month, then the day, in that order,
+separated by hyphens. Because the largest unit comes first and every field has a fixed
+width, sorting the written dates as plain text puts them in the order of time. A reader
+does not need to know where the file was written to tell the month from the day.

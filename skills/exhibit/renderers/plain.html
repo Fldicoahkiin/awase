@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Exhibit</title>
+<style>
+body{margin:0 auto;max-width:44em;padding:32px 20px 96px;font:15px/1.7 system-ui,sans-serif;overflow-wrap:anywhere}
+.u{margin:0 0 14px}
+.b{display:block;margin-left:1.5em;font-size:13px;line-height:1.5;opacity:.72}
+.b q{quotes:"「" "」"}
+.own{border-left:2px dashed;padding-left:10px}
+.why{margin-left:1.5em}
+pre{font-size:12px;line-height:1.5;white-space:pre-wrap;border:1px solid;padding:10px;opacity:.85}
+</style>
+</head>
+<body>
+<main id="page"></main>
+<script>window.EXHIBIT=/*__EXHIBIT__*/null;</script>
+<script>
+/* The smallest renderer: every unit in document order, each followed by what it rests on.
+   It reads units, made items and sources and ignores block types, so it draws any exhibit. */
+(function(){
+"use strict";
+var D=window.EXHIBIT;if(!D)return;
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function basis(b){
+  var row=el("span","b");
+  if(b.own){row.textContent="— the agent's own: "+b.own;return row;}
+  var s=D.sources[b.src]||{};
+  row.appendChild(document.createTextNode("— "+[s.kind,s.by,s.title,s.path,s.how,s.date].filter(Boolean).join(" · ")+" "));
+  var words=b.at?s.text.slice(b.at[0],b.at[1]):b.commit!=null?s.commits[b.commit].h+" "+s.commits[b.commit].s:s.gist||s.text||"";
+  row.appendChild(el("q",null,words));
+  if(s.url){var a=el("a",null," "+s.url);a.href=s.url;a.target="_blank";a.rel="noopener";row.appendChild(a);}
+  return row;
+}
+function unit(u){
+  var p=el("p","u"+(u.from.every(function(b){return b.own;})?" own":""),u.t);
+  u.from.forEach(function(b){p.appendChild(basis(b));});
+  if(u.why){var w=el("div","why");u.why.forEach(function(x){w.appendChild(unit(x));});p.appendChild(w);}
+  return p;
+}
+function walk(x,into){
+  if(Array.isArray(x))return x.forEach(function(v){walk(v,into);});
+  if(!x||typeof x!=="object")return;
+  if(x.t)return into.appendChild(unit(x));
+  if(typeof x.made==="string")return into.appendChild(x.made==="image"?Object.assign(el("img"),{src:x.body,alt:""}):el("pre",null,x.body));
+  Object.keys(x).forEach(function(k){walk(x[k],into);});
+}
+walk(D.content,document.getElementById("page"));
+})();
+</script>
+</body>
+</html>
