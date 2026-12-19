@@ -33,6 +33,8 @@ eta (a workbench for always-on agents that loads Agent Plugins): awase is an [Ag
 
 The agent needs to be able to start subagents (fresh contexts) and open web pages. Without subagents, `brief` and `review` write their brief or review packet to a file and ask you to open a new session with only that file.
 
+`exhibit` builds its page with a script that ships in the skill: Python 3.9 or later, standard library only, plus `git` when a page cites commits or a file as it was at a commit.
+
 ## Where to start
 
 Run `awase` before substantial work, or when a request is only half-said. Call a single command when you already know which one you need.
@@ -57,6 +59,8 @@ In Claude Code the commands are named `/awase:<name>`, for example `/awase:probe
 
 **`review`** — A context that never saw the work reads it as its reader would and marks what only makes sense to someone who was there, and wording that reads as generated. Output: a list of marks with rewrites.
 
+**`exhibit`** — Hands work over as one HTML page you can check: a reply to a long message, design options, a change to code, research findings. Each sentence the agent wrote opens onto what it rests on: your words, lines of a file, a command's output or a commit as they stand, and for published text the agent's paraphrase with a link and a phrase to search for. A sentence that goes beyond its sources is marked as the agent's reading, inference or recommendation, and a recommendation shows its reasons. The build refuses a quote that is not in its source, and any sentence in the page's layout that carries neither a source nor a mark. Whether a source supports its sentence stays yours to judge, with both in front of you. Output: the page, and what is left for you to decide.
+
 **`realign`** — For a project that grew through many rounds of agent edits. Recovers what it is for now, lists what only the history explains, settles with you what stays, and rebuilds in small reversible steps. Output: a description of the project, the list of leftovers, and the commits.
 
 ## How the pieces hand over
@@ -66,6 +70,7 @@ The work happens in more than one context.
 - `terms`, `deepen`, `research`, `probe` and `decide` widen what is on the table and get your choices.
 - `brief` turns those choices into the only thing the producing context sees. It starts fresh, without the conversation.
 - `review` runs in another context that never saw the work, with the common-version list from `research`. Its marks go to a new context to revise.
+- `exhibit` hands the result to you. Its sources are what you said, what `research` found, and the files, command output and commits of the work; its checks run in a script, so they hold whether or not the agent remembers them.
 
 The producing context sees only the brief.
 
@@ -78,7 +83,17 @@ The producing context sees only the brief.
 - Anthropic's [Claude Code best practices](https://code.claude.com/docs/en/best-practices): let the agent interview you into a spec, then build from it in a fresh session; a fresh reviewer helps because it hasn't seen your reasoning.
 - Kirk et al., [Understanding the Effects of RLHF on LLM Generalisation and Diversity](https://arxiv.org/abs/2310.06452) (ICLR 2024): tuned models give narrower outputs, which is where the default look comes from. `research` brings in material the average doesn't have.
 - Shape Narrative, [设计规范为什么会失效？](https://mp.weixin.qq.com/s/C3tmg9gJ1DtSHzla6KwfVg): in design teams, a one-off exception becomes the next template unless its reason, scope and end date are written down. `decide` records exactly those.
+- Anthropic's [skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): prefer scripts for deterministic operations, and validate in a loop of run, fix, run again. `exhibit` keeps what can be checked in its build script and what needs judgment in prose.
+- Ding et al., [Citations and Trust in LLM Generated Responses](https://arxiv.org/abs/2501.01303) (2025), and Kim et al., [Fostering Appropriate Reliance on Large Language Models](https://arxiv.org/abs/2502.08554) (2025): a citation raises trust even when it is random, trust falls among readers who check the citations, and reliance on wrong answers falls when sources are provided. `exhibit` puts what a sentence rests on beside it (the cited words, or for published text a paraphrase and a link) and marks the agent's own text as its own.
 - Matt Pocock's [grill-me](https://github.com/mattpocock/skills), GitHub's [Spec Kit](https://github.github.com/spec-kit/) and obra's [Superpowers](https://github.com/obra/superpowers) showed that asking before building works; awase adds the hand-off to a clean context and the cold read at the end.
+
+## Tests
+
+```
+python3 -m unittest discover tests
+```
+
+The tests build `exhibit`'s example page and check what the build accepts and refuses. They need `git`.
 
 ## License
 
