@@ -77,6 +77,7 @@ mark.m{color:inherit;background:color-mix(in srgb,var(--text) 14%,transparent);b
 .s-b p{margin:0 0 .4rem}
 .s-b .said{font-size:14px;line-height:1.6;color:var(--accent)}
 .s-b q{quotes:"\201C" "\201D"}
+.tgl{cursor:pointer}
 .lk{font-size:13px;color:var(--text);text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:.25em}
 
 /* Monospace boxes: file lines, output, code, diffs. They scroll sideways inside their own bounds. */
@@ -643,9 +644,17 @@ function targets(bases,rs,fs,fallback){
     return fallback;
   });
 }
-function toggle(e,label){
+/* The control that opens or folds a statement or a run of lines. A click anywhere on the block does the same;
+   a drag that selects text, the second click of a double click and a click on a link or button inside it do not. */
+function toggle(e,label,blk){
   var b=el("button","lk",label);b.type="button";
-  b.addEventListener("click",function(){e.full=!e.full;body(e);relayout();});
+  function flip(){e.full=!e.full;body(e);relayout();}
+  b.addEventListener("click",flip);
+  blk.classList.add("tgl");
+  blk.addEventListener("click",function(ev){
+    if(ev.detail>1||near(ev.target,"a,button")||String(window.getSelection()))return;
+    flip();
+  });
   return b;
 }
 function head(e){
@@ -674,8 +683,8 @@ B.said=function(e,bases){
   marked(text.slice(w[0],w[1]),w[0],rs,q,fs);
   if(w[1]<text.length)q.appendChild(txt("\u2026"));
   e.b.appendChild(q);
-  if(w[0]>0||w[1]<text.length)e.b.appendChild(toggle(e,tr("whole")));
-  else if(e.full)e.b.appendChild(toggle(e,tr("less")));
+  if(w[0]>0||w[1]<text.length)e.b.appendChild(toggle(e,tr("whole"),q));
+  else if(e.full)e.b.appendChild(toggle(e,tr("less"),q));
   return targets(bases,rs,fs,q);
 };
 B.file=function(e,bases){
@@ -684,8 +693,8 @@ B.file=function(e,bases){
   w=e.full?[0,n-1]:P.lineWindow(n,lo,hi,2,14);
   box=codeBox(x.lines,x.offs,w[0],w[1],e.s.first!=null?e.s.first:null,rs,fs);
   e.b.appendChild(box);
-  if(w[0]>0||w[1]<n-1)e.b.appendChild(toggle(e,tr("lines",{n:n})));
-  else if(e.full)e.b.appendChild(toggle(e,tr("less")));
+  if(w[0]>0||w[1]<n-1)e.b.appendChild(toggle(e,tr("lines",{n:n}),box));
+  else if(e.full)e.b.appendChild(toggle(e,tr("less"),box));
   return targets(bases,rs,fs,box.querySelector(".c"));
 };
 B.record=function(e,bases){
@@ -970,7 +979,8 @@ document.addEventListener("click",function(ev){
   if(near(t,"a,iframe"))return;
   s=near(t,".s-h");
   if(s){e=E.get(s.parentNode);if(pinE===e)release();else pinEntry(e);return;}
-  if(near(t,"button,.s"))return;
+  /* A block that toggled has been redrawn, so the node that was clicked is no longer inside its .s. */
+  if(near(t,"button,.s,.tgl"))return;
   u=near(t,ACT);
   if(u){
     sel=window.getSelection?String(window.getSelection()):"";

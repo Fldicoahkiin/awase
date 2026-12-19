@@ -93,7 +93,7 @@ The producing context sees only the brief.
 python3 -m unittest discover tests
 ```
 
-The tests build `exhibit`'s example page and check what the build accepts and refuses. They need `git`.
+The tests build `exhibit`'s example page and check what the build accepts and refuses. They need `git`. With Playwright and its Chromium installed, they also open the page in a browser; without, those tests are skipped.
 
 ## License
 

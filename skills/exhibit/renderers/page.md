@@ -1,6 +1,6 @@
 # The page renderer
 
-`page.html` draws an exhibit as one scrolling page with a fixed reading width. The text runs down the middle, and beside it sits one short line for each source. When the reader points at a unit, focuses it or taps it, its basis opens in place in full, with a line from the unit to the cited place: the quoted words for the person's words, a file, output or a commit, and for published text your paraphrase with its `find` phrase and a link. On a narrow screen the bases open under the text.
+`page.html` draws an exhibit as one scrolling page with a fixed reading width. The text runs down the middle, and beside it sits one short line for each source. When the reader points at a unit, focuses it or taps it, its basis opens in place in full, with a line from the unit to the cited place: the quoted words for the person's words, a file, output or a commit, and for published text your paraphrase with its `find` phrase and a link. On a narrow screen the bases open under the text. A long statement or a long run of lines opens folded around the cited place; a click anywhere on it, or on the control under it, shows the rest, and another folds it again.
 
 Under the title and `lede` the page prints its own count from the build: how many units rest on sources, add a step of the agent's own or are the agent's own, how many sources are cited, how many published ones were not checked against a saved copy, and how many records are in the agent's words. Its interface words exist in `en` and `zh`; any other `lang` gets `en`.
 
