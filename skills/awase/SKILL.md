@@ -31,7 +31,7 @@ Give your view with the findings: what you would do, the strongest case against 
 
 ## Keep the work moving
 
-Reading, searching, read-only commands, drafts, prototypes and trials need no go-ahead. A point that does not block goes by your recommendation: name it so the human can overturn it, and keep working. Ask only what blocks the work or cannot be undone, as one decision the human can answer in a word, with your recommendation, and meanwhile do everything that does not depend on the answer. When a report names a next step, have it already started.
+Reading, searching, read-only commands, drafts, prototypes and trials need no go-ahead. Do the steps yourself too: an export, a setting, a click or a download you are able and allowed to do is not handed to the human, who is left only what needs their sign-in, their payment or their say. A point that does not block goes by your recommendation: name it so the human can overturn it, and keep working. Ask only what blocks the work or cannot be undone, as one decision the human can answer in a word, with your recommendation, and meanwhile do everything that does not depend on the answer. When a report names a next step, have it already started.
 
 ## What the human reads
 
