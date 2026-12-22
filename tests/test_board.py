@@ -1,0 +1,367 @@
+"""A board in use: the agent's commands, what the server lets through, and what a person does in the browser.
+
+The browser tests run when Playwright and its Chromium are installed, and are skipped otherwise.
+Run from the repository root: python3 -m unittest discover tests
+"""
+import base64
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+try:
+    from playwright.sync_api import Error, expect, sync_playwright
+except ImportError:
+    sync_playwright = None
+
+SKILL = Path(__file__).resolve().parent.parent / "skills" / "exhibit"
+SCRIPT = SKILL / "scripts" / "board.py"
+HANDOVER = {"ops": [], "say": "please look at what I changed", "by": "you", "waiting": True}
+
+
+def agree(idea):
+    return {"ops": [{"op": "set", "id": idea, "fields": {"verdict": "agree"}}], "say": "“%s”: agree" % idea, "by": "you"}
+
+
+class Case(unittest.TestCase):
+    """Each test works on a board of its own, built from the example."""
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.built = Path(tmp.name) / "board"
+        subprocess.run([sys.executable, "-B", str(SKILL / "scripts" / "build.py"), str(SKILL / "example" / "exhibit.json"), str(cls.built)], check=True, capture_output=True, timeout=120)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.folder = Path(tmp.name) / "board"
+        shutil.copytree(self.built, self.folder)
+
+    def serve(self):
+        server = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "serve", str(self.folder), "--port", "0"], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(server.stdout.close)
+        self.addCleanup(server.wait, 30)
+        self.addCleanup(server.terminate)
+        self.url = server.stdout.readline().strip()
+        return self.url
+
+    def agent(self, command, *args):
+        return subprocess.run([sys.executable, "-B", str(SCRIPT), command, str(self.folder), *args], capture_output=True, text=True, timeout=60)
+
+    def person(self, change, **headers):
+        """What the page sends when the person does something."""
+        request = urllib.request.Request(self.url + "change", json.dumps(change).encode(), dict({"Content-Type": "application/json"}, **headers))
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            return json.loads(answer.read())
+
+    def board(self):
+        return json.loads((self.folder / "board.json").read_text(encoding="utf-8"))
+
+    def node(self, nid):
+        return self.board()["nodes"].get(nid)
+
+
+class Commands(Case):
+    def test_proposal_waits_for_the_person(self):
+        self.agent("propose", "asked", "--text", "Name the zone.", "--why", "Berlin and the server differ.", "--against", "One more field.")
+        self.assertIn("proposed", [n["state"] for n in self.board()["nodes"].values() if n["text"] == "Name the zone."])
+
+    def test_proposal_that_quotes_words_nobody_said_is_refused(self):
+        r = self.agent("propose", "asked", "--text", "Name the zone.", "--why", "Asked for.", "--against", "One more field.", "--from", "ask", "name the time zone")
+        self.assertIn("is not in src-ask", r.stderr)
+
+    def test_what_the_person_said_stands_without_waiting(self):
+        self.agent("add", "asked", "--text", "Sortable as text.", "--from", "ask", "keep the files sortable")
+        self.assertEqual([n["state"] for n in self.board()["nodes"].values() if n["text"] == "Sortable as text."], ["set"])
+
+    def test_idea_of_the_agent_cannot_pass_as_what_the_person_said(self):
+        r = self.agent("add", "asked", "--text", "Both forms are read.", "--from", "importer", "for form in")
+        self.assertIn("is for what the person said", r.stderr)
+
+    def test_read_names_the_thing_the_person_touched(self):
+        self.serve()
+        self.person(agree("form"))
+        self.assertIn("[form]", self.agent("read").stdout)
+
+    def test_reply_ends_the_wait(self):
+        self.serve()
+        self.person(HANDOVER)
+        self.agent("reply", "form", "Done in the next build.")
+        self.assertFalse(self.board()["waiting"])
+
+    def test_waiting_agent_gets_what_the_person_did(self):
+        self.serve()
+        waiting = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "wait", str(self.folder)], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(waiting.stdout.close)
+        self.person(agree("form"))
+        self.person(HANDOVER)
+        self.assertIn("“form”: agree", waiting.communicate(timeout=60)[0])
+
+    def test_read_gives_each_thing_once(self):
+        self.serve()
+        self.person(agree("form"))
+        self.agent("read")
+        self.assertEqual(self.agent("read").stdout.strip(), "nothing new")
+
+    def test_read_leaves_out_what_was_undone(self):
+        self.serve()
+        self.person(agree("form"))
+        self.person({"ops": [{"op": "set", "id": "form", "fields": {"verdict": None}}], "say": "Undo: “form”: agree", "by": "you"})
+        self.assertEqual(self.agent("read").stdout.strip(), "nothing new")
+
+    def test_new_words_of_the_person_can_be_added_and_quoted(self):
+        source = self.folder / "new.json"
+        source.write_text(json.dumps({"id": "later", "kind": "said", "text": "Name the time zone too.", "date": "2026-03-04"}), encoding="utf-8")
+        self.agent("source", str(source))
+        r = self.agent("propose", "asked", "--text", "Name the zone.", "--why", "Asked for.", "--against", "One more field.", "--from", "later", "Name the time zone")
+        self.assertEqual((r.returncode, self.node("src-later")["parent"]), (0, "S"))
+
+    def test_page_is_copied_beside_the_board(self):
+        page = self.folder.parent / "next.html"
+        page.write_text("<h1>Next</h1>", encoding="utf-8")
+        self.agent("page", str(page), "--title", "Next", "--about", "Year first.", "--shows", "form")
+        made = [n for n in self.board()["nodes"].values() if n["key"] == "Next"]
+        self.assertEqual((self.folder / made[0]["file"]).read_text(encoding="utf-8"), "<h1>Next</h1>")
+
+    def test_second_server_for_a_board_points_at_the_first(self):
+        self.serve()
+        self.assertIn("already open at " + self.url, self.agent("serve").stdout)
+
+    def test_exported_file_leaves_out_where_the_board_was_built(self):
+        self.agent("export", str(self.folder.parent / "one.html"))
+        self.assertNotIn(str(SKILL.parent), (self.folder.parent / "one.html").read_text(encoding="utf-8"))
+
+
+class Server(Case):
+    def status(self, path, **headers):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(self.url + path, headers=headers), timeout=30) as answer:
+                return answer.status
+        except urllib.error.HTTPError as e:
+            e.close()
+            return e.code
+
+    def test_page_of_another_site_cannot_change_the_board(self):
+        self.serve()
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            self.person(agree("form"), Origin="https://example.com")
+        refused.exception.close()
+        self.assertEqual(refused.exception.code, 403)
+
+    def test_page_in_a_frame_cannot_change_the_board(self):
+        self.serve()
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            self.person(agree("form"), Origin="null")
+        refused.exception.close()
+        self.assertEqual(refused.exception.code, 403)
+
+    def test_name_that_points_at_this_machine_from_elsewhere_is_refused(self):
+        self.serve()
+        self.assertEqual(self.status("", Host="example.com"), 403)
+
+    def test_files_outside_the_works_folder_are_not_served(self):
+        self.serve()
+        self.assertEqual(self.status("works/%2e%2e/board.json"), 404)
+
+
+OVERLAPS = """() => { const e = [...document.querySelectorAll('.n')], r = e.map(x => x.getBoundingClientRect()), o = [];
+  e.forEach((a, i) => e.slice(i + 1).forEach((b, k) => { const p = r[i], q = r[i + 1 + k];
+    if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) o.push(a.dataset.id + ' ' + b.dataset.id); }));
+  return o; }"""
+
+
+@unittest.skipUnless(sync_playwright, "Playwright is not installed")
+class InTheBrowser(Case):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        playwright = sync_playwright().start()
+        cls.addClassCleanup(playwright.stop)
+        try:
+            cls.browser = playwright.chromium.launch()
+        except Error as e:
+            raise unittest.SkipTest("Chromium for Playwright is not installed: %s" % e)
+        cls.addClassCleanup(cls.browser.close)
+
+    def open(self, url=None):
+        page = self.browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+        self.addCleanup(page.close)
+        page.set_default_timeout(20000)
+        page.goto(url or self.serve())
+        page.wait_for_selector(".idea")
+        return page
+
+    def thing(self, page, nid):
+        return page.locator('.n[data-id="%s"]' % nid)
+
+    def drag(self, page, nid, x, y):
+        b = self.thing(page, nid).bounding_box()
+        page.mouse.move(b["x"] + 14, b["y"] + 7)
+        page.mouse.down()
+        page.mouse.move(x, y, steps=6)
+        page.mouse.up()
+
+    def aside(self, page, nid):
+        """Drops an idea in the empty room under the statements."""
+        b = self.thing(page, "src-ruling").bounding_box()
+        self.drag(page, nid, b["x"] + 40, b["y"] + b["height"] + 160)
+
+    def saved(self, page):
+        """Waits until the server has everything the page did."""
+        page.evaluate("() => fetch('/board').then(r => r.json())")
+
+    def test_whole_board_is_in_the_first_view(self):
+        page = self.open()
+        self.assertTrue(page.evaluate("() => [...document.querySelectorAll('.n')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })"))
+
+    def test_nothing_overlaps_when_an_idea_is_open(self):
+        page = self.open()
+        self.thing(page, "nightly").click()
+        self.assertEqual(page.evaluate(OVERLAPS), [])
+
+    def test_statement_an_open_idea_rests_on_stands_beside_it(self):
+        page = self.open()
+        self.thing(page, "release").click()
+        idea, words = self.thing(page, "release").bounding_box(), self.thing(page, "src-ruling").bounding_box()
+        self.assertAlmostEqual(idea["y"], words["y"], delta=2)
+
+    def test_open_idea_shows_the_words_it_rests_on(self):
+        page = self.open()
+        self.thing(page, "nightly").click()
+        expect(self.thing(page, "nightly").locator(".q mark").first).to_have_text("don't break the importer finance already runs every night")
+
+    def test_idea_dropped_near_others_takes_its_place_among_them(self):
+        page = self.open()
+        b = self.thing(page, "form").bounding_box()
+        self.drag(page, "nightly", b["x"] + 14, b["y"] + 4)
+        expect(page.locator("#undo")).to_be_enabled()
+        self.saved(page)
+        self.assertEqual(self.node("nightly")["parent"], "next")
+
+    def test_idea_dropped_in_the_open_rests_there_and_covers_nothing(self):
+        page = self.open()
+        self.aside(page, "nightly")
+        expect(self.thing(page, "nightly")).to_contain_class("loose")
+        self.assertEqual(page.evaluate(OVERLAPS), [])
+
+    def test_idea_set_aside_can_be_put_back_where_it_came_from(self):
+        page = self.open()
+        self.aside(page, "nightly")
+        self.thing(page, "nightly").click()
+        page.get_by_role("button", name="Back to “What the date has to do”").click()
+        self.saved(page)
+        self.assertEqual(self.node("nightly")["parent"], "asked")
+
+    def test_undo_brings_back_an_idea_with_its_lines(self):
+        page = self.open()
+        before = self.board()["links"]
+        self.thing(page, "sorts").click()
+        page.get_by_role("button", name="Take off").click()
+        page.locator("#undo").click()
+        expect(self.thing(page, "sorts")).to_be_visible()
+        self.saved(page)
+        self.assertCountEqual([x["id"] for x in self.board()["links"]], [x["id"] for x in before])
+
+    def test_double_click_opens_title_and_text_for_writing(self):
+        page = self.open()
+        b = self.thing(page, "form").bounding_box()
+        page.mouse.dblclick(b["x"] + 40, b["y"] + 12)
+        page.keyboard.press("ControlOrMeta+a")
+        page.keyboard.type("Write the year first")
+        page.keyboard.press("Enter")
+        self.saved(page)
+        self.assertEqual(self.node("form")["key"], "Write the year first")
+
+    def test_words_picked_from_a_statement_become_an_idea_that_points_at_them(self):
+        page = self.open()
+        self.thing(page, "src-ruling").click()
+        page.evaluate("() => { const t = document.querySelector('[data-id=src-ruling] mark').firstChild, r = document.createRange(); r.setStart(t, 0); r.setEnd(t, 10); getSelection().removeAllRanges(); getSelection().addRange(r); }")
+        page.locator("#take").click()
+        expect(page.locator(".idea.sel")).to_contain_text("Year first")
+        self.saved(page)
+        self.assertEqual([n["quotes"][0]["words"] for n in self.board()["nodes"].values() if n["kind"] == "idea" and n["by"] == "you"], ["Year first"])
+
+    def test_answer_appears_where_the_question_was_asked(self):
+        page = self.open()
+        self.thing(page, "form").click()
+        page.get_by_label("Say something to the agent").fill("From which release?")
+        page.keyboard.press("Enter")
+        self.saved(page)
+        self.agent("reply", "form", "From the next one.")
+        expect(self.thing(page, "form")).to_contain_text("From the next one.")
+
+    def test_line_half_typed_stays_when_the_agent_changes_the_board(self):
+        page = self.open()
+        self.thing(page, "form").click()
+        page.get_by_label("Say something to the agent").fill("Wait, I mean")
+        self.agent("propose", "form", "--title", "Name the zone", "--text", "Add it.", "--why", "Offices differ.", "--against", "One more field.")
+        expect(page.get_by_text("Name the zone").first).to_be_visible()
+        expect(page.get_by_label("Say something to the agent")).to_have_value("Wait, I mean")
+
+    def test_other_wording_from_the_agent_replaces_mine_when_i_take_it(self):
+        page = self.open()
+        self.agent("revise", "form", "--title", "Write year, month, day", "--why", "Says the order.")
+        self.thing(page, "form").click()
+        page.get_by_role("button", name="Take it").click()
+        self.saved(page)
+        self.assertEqual(self.node("form")["key"], "Write year, month, day")
+
+    def test_other_basis_from_the_agent_replaces_the_old_one_and_my_no(self):
+        page = self.open()
+        self.thing(page, "one-way").click()
+        page.get_by_role("button", name="No", exact=True).click()
+        self.saved(page)
+        self.agent("revise", "one-way", "--text", "Berlin misread it.", "--from", "ask", "the Berlin office reads that as the third of April", "--why", "That is all you know.")
+        page.get_by_role("button", name="Take it").click()
+        self.saved(page)
+        idea = self.node("one-way")
+        self.assertEqual(([q["src"] for q in idea["quotes"]], idea.get("verdict"), idea.get("own")), (["src-ask"], None, None))
+
+    def test_agent_looking_at_the_board_leaves_no_trace(self):
+        self.serve()
+        self.agent("reply", "form", "Done.")
+        before = self.board()
+        page = self.open(self.url + "?look")
+        self.thing(page, "form").click()
+        page.get_by_role("button", name="Agree", exact=True).click()
+        self.saved(page)
+        self.assertEqual(self.board(), before)
+
+    def test_page_opens_in_place_and_closes_with_escape_from_inside(self):
+        page = self.open()
+        self.thing(page, "forms").get_by_role("button", name="Open").click()
+        page.frame_locator(".live iframe").get_by_role("button", name="Sort as text").click()
+        page.keyboard.press("Escape")
+        expect(page.locator(".live")).to_have_count(0)
+
+    def test_board_in_chinese_speaks_chinese(self):
+        b = self.board()
+        b["lang"] = "zh"
+        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
+        expect(self.open().locator("#handover")).to_have_text("让 agent 看一眼")
+
+    def test_exported_file_gives_the_changes_as_text(self):
+        out = self.folder.parent / "one.html"
+        self.agent("export", str(out))
+        page = self.open("data:text/html;charset=utf-8;base64," + base64.b64encode(out.read_bytes()).decode("ascii"))
+        self.thing(page, "form").click()
+        page.get_by_role("button", name="Agree", exact=True).click()
+        page.get_by_role("button", name="Copy my changes").click()
+        expect(page.locator("#copybox textarea")).to_have_value("“Write 2026-03-04”: agree")
+
+    def test_exported_file_holds_its_pages(self):
+        out = self.folder.parent / "one.html"
+        self.agent("export", str(out))
+        page = self.open("data:text/html;charset=utf-8;base64," + base64.b64encode(out.read_bytes()).decode("ascii"))
+        expect(page.frame_locator(".work iframe").get_by_role("button", name="Sort as text")).to_be_attached()
+
+
+if __name__ == "__main__":
+    unittest.main()

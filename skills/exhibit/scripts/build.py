@@ -1,133 +1,148 @@
-"""Builds an exhibit into one HTML file: checks the document, then hands the checked data to a renderer.
+"""Builds an exhibit into a board: checks the document, then writes a folder that board.py serves.
 
-A renderer is one HTML file that holds the marker /*__EXHIBIT__*/null exactly once; the checked
-data replaces `null` there. Renderers live in ../renderers/. A renderer may name what it draws
-in <meta name="exhibit-shapes" content="…"> (block types) and <meta name="exhibit-keys"
-content="…"> (the keys it reads in the content tree); a document that uses another type or
-key is refused, because the renderer would leave it off the page without a word.
+  python3 build.py exhibit.json DIR
 
-Prints the problems and exits 1, or writes the file and prints what it holds.
+DIR gets board.json and works/ (a copy of each page). A board the person has already worked on is
+not overwritten; change that one with board.py. Prints the problems and exits 1, or prints what
+the board holds.
 """
 import argparse
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from check import check, load, report, summary  # noqa: E402
+from check import Check, load, report, short, summary  # noqa: E402
 
-RENDERERS = HERE.parent / "renderers"
-MARK = "/*__EXHIBIT__*/null"
-# The Claude desktop app's file pane opens a local page as a data: URL and stops showing it near 480 KB.
-LIMIT = 450_000
-# A page opened as a data: URL has no folder, no origin and no network of its own. This list
-# catches the usual ways a renderer reaches for them; it is a reminder to its author, not a sandbox.
-BANNED = ("localStorage", "sessionStorage", "indexedDB", "XMLHttpRequest", "fetch(", "<link ", 'src="http', "src='http", "@import", "url(http", 'href="#')
-META = re.compile(r"<meta\b[^>]*>", re.I)
-ATTR = re.compile(r"""([a-zA-Z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
-CITE_KEYS = ("src", "q", "at", "commit")
+PROSE = (".md", ".markdown", ".mdx", ".txt", ".rst", ".adoc", ".org")  # files whose lines are paragraphs
 
 
-def declared(text, name):
-    """The words a renderer lists in <meta name="…" content="…">, or None when it has no such tag."""
-    for tag in META.findall(text):
-        attrs = {m.group(1).lower(): m.group(2) if m.group(2) is not None else m.group(3) for m in ATTR.finditer(tag)}
-        if attrs.get("name") == name:
-            return set(attrs.get("content", "").split())
-    return None
+def card(sid, s):
+    """A source as it stands on the board: a heading, a line about where it comes from, and its text."""
+    kind, n = s["kind"], {"id": "src-" + sid, "kind": "source", "of": s["kind"], "text": s.get("text", s.get("gist", ""))}
+    if kind == "said":
+        date = s.get("date", "")
+        n.update(key=date[5:] if re.fullmatch(r"\d{4}-\d\d-\d\d( \d\d:\d\d)?", date) else date or s.get("where", ""), about=s.get("where", "") if date else "")
+    elif kind == "file":
+        lines = "%d" % s["first"] if s["first"] == s["last"] else "%d–%d" % (s["first"], s["last"])
+        place = "%s:%s%s" % (s["path"], lines, " @ " + s["rev"] if "rev" in s else "")
+        n.update(key=s.get("short", place), about=place if "short" in s else "", prose=Path(s["path"]).suffix.lower() in PROSE)
+    elif kind == "record":
+        n.update(key=s.get("short", short(s["how"], 60)), about=s["how"] if "short" in s else "", account="text" not in s)
+    elif kind == "commits":
+        n.update(key=s.get("short", "git log"), about="", text="\n".join("%s  %s  %s" % (c["h"], c["d"], c["s"]) for c in s["commits"]))
+    else:
+        n.update(key=s.get("title", s["by"]), about=", ".join(s[f] for f in ("by", "date", "behind") if f in s), url=s["url"], find=s.get("find", ""), checked=s["checked"])
+    return n
 
 
-def layout(x):
-    """The block types and the keys a content tree uses outside units, made items and pointers."""
-    kinds, keys = set(), set()
-    if isinstance(x, list):
-        for v in x:
-            a, b = layout(v)
-            kinds |= a
-            keys |= b
-    elif isinstance(x, dict) and "t" not in x and not isinstance(x.get("made"), str):
-        if isinstance(x.get("type"), str):
-            kinds.add(x["type"])
-        for k, v in x.items():
-            if k not in CITE_KEYS:
-                keys.add(k)
-                a, b = layout(v)
-                kinds |= a
-                keys |= b
-    return kinds, keys
+def quote(b, sources):
+    """One basis as the board holds it: the card, and for quoted words the words and where they sit."""
+    s, q = sources[b["src"]], {"src": "src-" + b["src"]}
+    if "at" in b:
+        q.update(at=b["at"], words=s["text"][b["at"][0]:b["at"][1]])
+    elif "commit" in b:
+        rows = ["%s  %s  %s" % (c["h"], c["d"], c["s"]) for c in s["commits"]]
+        start = sum(len(r) + 1 for r in rows[:b["commit"]])
+        q.update(at=[start, start + len(rows[b["commit"]])], words=rows[b["commit"]])
+    return q
 
 
-def template(name):
-    """Returns (text of the renderer, problems)."""
-    path = Path(name) if name.endswith(".html") else RENDERERS / (name + ".html")
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as e:
-        known = ", ".join(sorted(p.stem for p in RENDERERS.glob("*.html")))
-        return None, ["renderer %s: cannot read %s (%s). Renderers here: %s" % (name, path, type(e).__name__, known)]
-    errors = []
-    if text.count(MARK) != 1:
-        errors.append("renderer %s: must hold %s exactly once" % (path.name, MARK))
-    for b in BANNED:
-        if b in text:
-            errors.append("renderer %s: uses %s, which does not work in a page opened as a data: URL" % (path.name, b))
-    return text, errors
+def board(doc, c):
+    """The board of a checked document."""
+    nodes, links, order, rank = {}, [], {}, {}
+
+    def add(nid, kind, parent, **f):
+        order[parent] = order.get(parent, 0) + 1
+        nodes[nid] = dict({"id": nid, "kind": kind, "parent": parent, "order": order[parent], "key": "", "text": "", "by": "agent", "state": "set", "quotes": [], "why": "", "talk": []}, **f)
+
+    def idea(x, parent, **f):
+        own = [b["own"] for b in x["from"] if "own" in b]
+        quotes = [quote(b, c.sources) for b in x["from"] if "src" in b]
+        for q in quotes:
+            rank.setdefault(q["src"], len(rank))
+        if own:
+            f["own"] = own[0]
+        if "joins" in x:
+            f["rel"] = x["joins"]
+        add(x["id"], "idea", parent, key=x.get("title", ""), text=x.get("text", ""), why=x.get("why", ""), against=x.get("against", ""), quotes=quotes, state="proposed" if x.get("proposed") else "set", **f)
+        for k in x.get("ideas", []):
+            idea(k, x["id"])
+
+    labels, work = doc.get("labels", {}), any(c.sources[s]["kind"] != "said" for s in c.used)
+    pages = "V" if work else "W"
+    for nid, name in (("S", "said"), ("G", "ideas"), ("W", "work" if work else "pages")) + ((("V", "pages"),) if work and doc.get("pages") else ()) + (("D", "loose"),):
+        add(nid, "column", "", key=labels.get(name, ""), name=name)
+    for i, g in enumerate(doc["groups"]):
+        add(g["id"], "group", "G", key=g["title"], color=i % 5)
+        for x in g.get("ideas", []):
+            idea(x, g["id"])
+    for i, x in enumerate(doc.get("loose", [])):
+        idea(x, "", off={"x": 0, "y": 62 + 120 * i, "from": "D"})
+    for sid in sorted((s for s in c.used if "src-" + s in rank), key=lambda s: rank["src-" + s]):
+        n = card(sid, c.sources[sid])
+        add(n.pop("id"), n.pop("kind"), "S" if n["of"] == "said" else "W", by="you" if n["of"] == "said" else "source", **n)
+    for x in doc.get("pages", []):
+        words = [dict(quote(b, c.sources), text=c.sources[b["src"]]["text"], date=c.sources[b["src"]].get("date", "")) for b in x.get("from", [])]
+        add(x["id"], "page", pages, key=x["title"], text=x["about"], date=x.get("date", ""), file=x["file"], said=words)
+        for rel, field in (("has", "shows"), ("lacks", "misses")):
+            for k in x.get(field, []):
+                links.append({"id": k + "-" + x["id"], "a": k, "b": x["id"], "rel": rel, "by": "agent"})
+    return {"rev": 1, "lang": doc.get("lang", "en"), "title": doc["title"], "nodes": nodes, "links": links, "log": [], "waiting": False}
 
 
-def build(doc, base, renderer="page", root=None, limit=LIMIT):
-    """Returns (html, data, problems). `html` is None when there are problems."""
-    data, errors = check(doc, base, root)
-    text, more = template(renderer)
-    errors = errors + more
-    if data and text:
-        kinds, keys = layout(data["content"])
-        for what, used, name in (("block types", kinds, "exhibit-shapes"), ("keys", keys, "exhibit-keys")):
-            known = declared(text, name)
-            if known is not None and used - known:
-                errors.append("renderer %s does not draw the %s: %s. It draws: %s" % (renderer, what, ", ".join(sorted(used - known)), " ".join(sorted(known))))
-    if errors:
-        return None, data, errors
-    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    # Cited text may hold anything, "<!--<script" included; no "<" from the data reaches the HTML parser.
-    blob = blob.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    html = text.replace(MARK, blob)
-    size = len(html.encode("utf-8"))
-    if size > limit:
-        return None, data, ["the page is %d bytes; the limit is %d. Cite fewer lines, shrink or drop images and html items, or split the page" % (size, limit)]
-    return html, data, []
+def place(src, works, nid):
+    """Copies a page beside the board. Returns its path from the board's folder."""
+    to = works / nid
+    to.mkdir(parents=True, exist_ok=True)
+    if src.is_dir():
+        shutil.copytree(src, to, dirs_exist_ok=True)
+        return "works/%s/index.html" % nid
+    shutil.copy(src, to / src.name)
+    return "works/%s/%s" % (nid, src.name)
 
 
 def main(argv):
-    p = argparse.ArgumentParser(description="Check an exhibit and build it into one HTML file.")
+    p = argparse.ArgumentParser(description="Check an exhibit and build it into a board.")
     p.add_argument("exhibit", help="the exhibit document, JSON")
-    p.add_argument("out", help="the HTML file to write, in a folder that exists")
-    p.add_argument("--renderer", default="page", help="a name in the skill's renderers folder (page, plain), or the path of an .html renderer, taken from the current folder (default: page)")
+    p.add_argument("out", help="the board's folder; made when it does not exist")
     p.add_argument("--root", help="the folder that file and commits sources are read from; a relative path is taken from the document's folder (default: root in the document, else its folder)")
-    p.add_argument("--limit", type=int, default=LIMIT, help="largest output in bytes (default: %(default)s)")
     a = p.parse_args(argv)
     doc, problem = load(a.exhibit)
     if problem:
         print(problem)
         return 1
-    html, data, errors = build(doc, Path(a.exhibit).resolve().parent, a.renderer, a.root, a.limit)
-    if errors:
-        report(errors, ", nothing written")
+    base, out = Path(a.exhibit).resolve().parent, Path(a.out).resolve()
+    c = Check(doc, base, a.root)
+    if not c.run():
+        report(c.errors, ", nothing written")
         return 1
+    old, _ = load(out / "board.json") if (out / "board.json").exists() else (None, None)
+    if old and any(e.get("by") == "you" for e in old.get("log", [])):
+        print("nothing written: the person has worked on the board in %s. Change it with board.py, or build into another folder" % out)
+        return 1
+    b = board(doc, c)
+    b["base"], b["root"] = str(base), str(c.root.resolve())
     try:
-        with open(a.out, "w", encoding="utf-8", newline="\n") as f:
-            f.write(html)
+        out.mkdir(parents=True, exist_ok=True)
+        for x in doc.get("pages", []):
+            n = b["nodes"][x["id"]]
+            n["file"] = place(base / x["file"], out / "works", x["id"])
+        with open(out / "board.json", "w", encoding="utf-8", newline="\n") as f:
+            json.dump(b, f, ensure_ascii=False, indent=1)
     except OSError as e:
-        print("cannot write %s: %s" % (a.out, e.strerror or type(e).__name__))
+        print("cannot write to %s: %s" % (out, e.strerror or type(e).__name__))
         return 1
-    print(summary(data["stats"]))
-    print("%d bytes written to %s" % (len(html.encode("utf-8")), a.out))
+    print(summary(c.stats))
+    print("board written to %s" % out)
     return 0
 
 
 if __name__ == "__main__":
-    # Problems quote the page's own text, which a console in a legacy encoding cannot always print.
+    # Problems quote the board's own text, which a console in a legacy encoding cannot always print.
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main(sys.argv[1:]))

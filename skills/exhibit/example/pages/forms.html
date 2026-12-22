@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three ways to write the day</title>
+<style>
+:root{color-scheme:light dark;font:20px/1.5 system-ui,sans-serif}
+body{margin:0;padding:48px 56px;background:Canvas;color:CanvasText}
+h1{font-size:34px;margin:0 0 6px}p{margin:0 0 28px}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:36px}
+h2{font-size:22px;margin:0 0 8px}
+ol{font:22px/1.7 ui-monospace,Menlo,Consolas,monospace;margin:0;padding:14px 18px 14px 56px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);border-radius:10px}
+li.off{color:light-dark(#B3261E,#FF9B8F)}
+button{font:inherit;padding:6px 16px;margin-bottom:28px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Three ways to write the day</h1>
+<p>The same five orders. Sort them as a plain text editor would; a line that lands out of time order turns red.</p>
+<button type="button" id="sort">Sort as text</button>
+<main id="main"></main>
+<script>
+var days=[[2026,2,27],[2026,3,4],[2026,3,18],[2026,4,2],[2026,4,30]],two=function(n){return String(n).padStart(2,"0");};
+var forms=[["Day first",function(d){return two(d[2])+"."+two(d[1])+"."+d[0];}],["Slashes",function(d){return two(d[1])+"/"+two(d[2])+"/"+d[0];}],["Year first",function(d){return d[0]+"-"+two(d[1])+"-"+two(d[2]);}]],sorted=false;
+function draw(){document.getElementById("main").replaceChildren.apply(document.getElementById("main"),forms.map(function(f){
+  var s=document.createElement("section"),h=document.createElement("h2"),o=document.createElement("ol"),rows=days.map(function(d,i){return {t:f[1](d),i:i};});h.textContent=f[0];
+  if(sorted)rows.sort(function(a,b){return a.t<b.t?-1:1;});rows.forEach(function(r,i){var l=document.createElement("li");l.textContent=r.t;if(r.i!==i)l.className="off";o.append(l);});s.append(h,o);return s;}));}
+document.getElementById("sort").onclick=function(){sorted=!sorted;this.textContent=sorted?"Back to time order":"Sort as text";draw();};draw();
+</script>
+</body>
+</html>

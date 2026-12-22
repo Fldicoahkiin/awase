@@ -1,14 +1,11 @@
-"""Checks an exhibit: every text on the page is tied to what it rests on, or marked as the agent's own.
+"""Checks an exhibit: every idea on the board is tied to what it rests on, or marked as the agent's own.
 
-An exhibit is a JSON document with `sources` (what the page rests on) and `content` (a tree
-whose texts are units). The check knows sources and units and nothing about layout, so a
-renderer can lay the tree out any way it likes. The data model is in ../references/model.md.
+An exhibit is a JSON document with `sources` (what the board rests on), `groups` of ideas and
+`pages` (finished things shown in frames). The form is in ../references/model.md.
 
 Prints the problems and exits 1, or prints a count and exits 0.
 """
 import argparse
-import base64
-import datetime
 import json
 import re
 import subprocess
@@ -16,10 +13,14 @@ import sys
 import unicodedata
 from pathlib import Path
 
-OWN = ("reading", "inference", "recommendation", "connective")
-MADE = ("text", "code", "diff", "html", "image")
-IMAGE_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml"}
-TOKEN = re.compile(r"[A-Za-z0-9_.:/#@+-]{1,64}\Z")
+OWN = ("reading", "inference", "recommendation")
+JOINS = ("and", "but", "so", "because")
+LANGS = ("en", "zh")
+LABELS = ("said", "ideas", "work", "pages", "loose")
+PAGES = (".html", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg")
+NODE_ID = re.compile(r"[a-z][A-Za-z0-9_-]{0,39}\Z")
+TITLE = 40
+DEPTH = 2
 URL = re.compile(r"https?://\S{1,300}\Z")
 SOURCE_ID = re.compile(r"[A-Za-z0-9_.-]{1,40}\Z")
 WORD = re.compile(r"[A-Za-z0-9]")
@@ -73,17 +74,6 @@ def short(s, n=40):
     return s if len(s) <= n else s[:n] + "…"
 
 
-def connects(u):
-    """True for a unit that only joins or labels."""
-    basis = u.get("from") if isinstance(u, dict) else None
-    return isinstance(basis, list) and any(isinstance(b, dict) and b.get("own") == "connective" for b in basis)
-
-
-def reasons(why):
-    """True when `why` holds at least one unit that says something."""
-    return isinstance(why, list) and any(isinstance(u, dict) and not connects(u) for u in why)
-
-
 class Check:
     def __init__(self, doc, base, root=None):
         self.doc = doc
@@ -94,9 +84,8 @@ class Check:
         self.sources = {}
         self.unread = set()
         self.used = []
-        self.stats = {"units": 0, "sourced": 0, "mixed": 0, "own": 0, "connective": 0, "made": 0}
-        for name in list(FIELDS) + list(OWN[:3]):
-            self.stats[name] = 0
+        self.names = set()
+        self.stats = {"ideas": 0, "sourced": 0, "mixed": 0, "own": 0, "proposed": 0, "pages": 0}
 
     def fail(self, where, what):
         self.errors.append("%s: %s" % (where, what))
@@ -188,7 +177,7 @@ class Check:
             self.fail(where, "url must start with http:// or https://")
         find = s.get("find")
         if find is not None and not FIND_MIN <= len(find) <= FIND_MAX:
-            self.fail(where, "find is %d characters; from %d to %d: long enough to mark one place, short enough that the page links to the text and does not reprint it" % (len(find), FIND_MIN, FIND_MAX))
+            self.fail(where, "find is %d characters; from %d to %d: long enough to mark one place, short enough that the board links to the text and does not reprint it" % (len(find), FIND_MIN, FIND_MAX))
         out["checked"] = False
         if "copy" not in s:
             return
@@ -235,7 +224,7 @@ class Check:
                     return
             out["text"] = text.rstrip("\n")
         if len(out.get("text", "")) > RECORD_CHARS:
-            self.fail(where, "holds %d characters of output; at most %d, so keep the part the page rests on (out with lines)" % (len(out["text"]), RECORD_CHARS))
+            self.fail(where, "holds %d characters of output; at most %d, so keep the part the board rests on (out with lines)" % (len(out["text"]), RECORD_CHARS))
 
     def source_commits(self, s, out, where):
         repo = self.root / s.get("path", ".")
@@ -271,7 +260,7 @@ class Check:
 
     # ---- content ----
 
-    def cite(self, c, where, in_unit):
+    def cite(self, c, where):
         """A pointer at a source: {"src": id, "q": the exact words}. Returns the source's kind."""
         sid = c.get("src")
         if isinstance(sid, str) and sid in self.unread:
@@ -288,10 +277,10 @@ class Check:
             return kind
         if kind == "passage" or (kind == "record" and "text" not in src):
             if q is not None:
-                self.fail(where, "%s is cited whole, without q: the page holds a paraphrase of it, not its words" % sid)
+                self.fail(where, "%s is cited whole, without q: the board holds a paraphrase of it, not its words" % sid)
             return kind
         if q is None:
-            if in_unit and kind != "file":
+            if kind != "file":
                 self.fail(where, "needs q, the exact words in %s it rests on" % sid)
             return kind
         if kind == "commits":
@@ -308,27 +297,15 @@ class Check:
             c["at"] = at
         return kind
 
-    def unit(self, u, where, reasoned=False):
-        """One stretch of the page's text with what it rests on. `reasoned`: the object holding it carries reasons in `why`."""
-        text = u.get("t")
-        if not isinstance(text, str) or not text.strip():
-            return self.fail(where, "a unit needs text in t")
-        where = "%s 「%s」" % (where, short(text, 30))
-        extra = set(u) - {"t", "from", "why"}
-        if extra:
-            self.fail(where, "a unit has t, from and why, not %s" % ", ".join(sorted(extra)))
-        basis = u.get("from")
-        if "from" in u and not isinstance(basis, list):
-            return self.fail(where, 'from is a list of bases, such as [{"src": "id", "q": "…"}]')
-        if not basis:
-            return self.fail(where, "no basis: name in from the source this text rests on; if it is a step of your own, say which (reading, inference, recommendation); if it is neither, cut it")
-        self.stats["units"] += 1
+    def basis(self, items, where, who="an idea"):
+        """What an idea rests on: a list of sources and own steps. Returns (kinds of source, own steps)."""
         kinds, own = set(), set()
-        for b in basis:
-            if not isinstance(b, dict) or ("own" not in b and "src" not in b):
-                self.fail(where, 'a basis is {"src": …} or {"own": …}')
-            elif "own" in b and "src" in b:
-                self.fail(where, "a basis has src or own, not both: put the source and the own mark in two objects of from")
+        if not isinstance(items, list) or not items:
+            self.fail(where, 'no basis: name in from the source it rests on, such as [{"src": "id", "q": "…"}]; if it is a step of your own, say which (%s); if it is neither, cut it' % ", ".join(OWN))
+            return kinds, own
+        for b in items:
+            if not isinstance(b, dict) or ("own" in b) == ("src" in b):
+                self.fail(where, 'a basis is {"src": …} or {"own": …}, one of them in each object')
             elif "own" in b:
                 if b["own"] not in OWN or len(b) > 1:
                     self.fail(where, "own must be one of %s, with nothing beside it" % ", ".join(OWN))
@@ -337,96 +314,113 @@ class Check:
             else:
                 if set(b) - {"src", "q"}:
                     self.fail(where, "a basis on a source has src and q only")
-                kind = self.cite(b, where, True)
+                kind = self.cite(b, where)
                 if kind:
                     kinds.add(kind)
-        why = u.get("why")
-        if "why" in u:
-            if not isinstance(why, list) or not why:
-                self.fail(where, "why is a list of units")
-            else:
-                self.walk(why, where + " why")
-        if "connective" in own and (len(own) > 1 or kinds):
-            self.fail(where, "connective text states nothing to check, so it has no other basis: text that rests on a source or takes a step is not connective. Drop the connective mark")
         if "reading" in own and not kinds:
             self.fail(where, "a reading names the source it reads, in the same from")
-        if "recommendation" in own and not kinds and not reasons(why) and not reasoned:
-            self.fail(where, "a recommendation shows its reasons: a source in from, or why holding at least one unit that is not connective (its own why, or the why of the block it is in)")
-        kinds.discard("unread")
-        for k in kinds:
-            self.stats[k] += 1
-        for k in own - {"connective"}:
-            self.stats[k] += 1
-        self.stats["connective" if "connective" in own else "own" if not kinds else "mixed" if own else "sourced"] += 1
+        return kinds, own
 
-    def made(self, m, where):
-        """The thing made, shown as itself: a draft, code, a diff, a sketch, an image."""
-        self.stats["made"] += 1
-        if m.get("made") not in MADE:
-            return self.fail(where, "made must be one of %s" % ", ".join(MADE))
-        extra = set(m) - {"made", "body", "file", "lang", "height"}
+    def name(self, x, where):
+        """The id of a group, an idea or a page, used once on the board."""
+        nid = x.get("id")
+        if not isinstance(nid, str) or not NODE_ID.match(nid):
+            self.fail(where, "id must be 1 to 40 letters, digits, _ or -, starting with a lower-case letter")
+            return None
+        if nid in self.names:
+            self.fail(where, "id %s is used twice" % nid)
+        self.names.add(nid)
+        return nid
+
+    def text(self, x, field, where, needed=False):
+        v = x.get(field)
+        if v is None and not needed:
+            return ""
+        if not isinstance(v, str) or not v.strip():
+            self.fail(where, "%s must be text" % field)
+            return ""
+        return v
+
+    def only(self, x, fields, where):
+        """True when `x` is an object with these fields and no others, so that a misspelt one does not pass unnoticed."""
+        if not isinstance(x, dict):
+            self.fail(where, "must be an object")
+            return False
+        extra = set(x) - fields
         if extra:
-            self.fail(where, "a made item has made, body or file, lang and height, not %s" % ", ".join(sorted(extra)))
-        if ("body" in m) == ("file" in m):
-            return self.fail(where, "a made item has body or file, one of them")
-        if "lang" in m and not (isinstance(m["lang"], str) and TOKEN.match(m["lang"])):
-            self.fail(where, "lang must be a short name")
-        if "height" in m and not (isinstance(m["height"], int) and 40 <= m["height"] <= 2000):
-            self.fail(where, "height must be a number of pixels from 40 to 2000")
-        if "body" in m:
-            if not isinstance(m["body"], str) or not m["body"].strip():
-                self.fail(where, "body must be text")
-            elif m["made"] == "image" and not m["body"].startswith("data:image/"):
-                self.fail(where, "an image body is a data:image/ URL; or name the image in file")
-            return
-        name = m.pop("file")
-        if not isinstance(name, str):
-            return self.fail(where, "file must be a path")
-        if m["made"] != "image":
-            body = self.read(where, name)
-            if body is not None:
-                m["body"] = body
-            return
-        kind = IMAGE_TYPES.get(Path(name).suffix.lower())
-        if not kind:
-            return self.fail(where, "an image file ends in %s" % ", ".join(sorted(IMAGE_TYPES)))
-        try:
-            m["body"] = "data:%s;base64,%s" % (kind, base64.b64encode((self.base / name).read_bytes()).decode("ascii"))
-        except OSError as e:
-            self.fail(where, "cannot read %s at %s (%s)" % (name, self.base / name, type(e).__name__))
+            self.fail(where, "has no field %s; it has %s" % (", ".join(sorted(extra)), ", ".join(sorted(fields))))
+        return True
 
-    def walk(self, x, where, reasoned=False):
-        if isinstance(x, list):
-            for i, v in enumerate(x):
-                self.walk(v, "%s[%d]" % (where, i), reasoned)
-        elif isinstance(x, dict):
-            if "t" in x or "from" in x:
-                self.unit(x, where, reasoned)
-            elif isinstance(x.get("made"), str):
-                self.made(x, where)
-            else:
-                rest = x
-                if "src" in x:
-                    self.cite(x, where, False)
-                    rest = {k: v for k, v in x.items() if k not in ("src", "q", "at", "commit")}
-                has_reasons = reasons(x.get("why"))
-                for k, v in rest.items():
-                    self.walk(v, "%s.%s" % (where, k) if where else k, has_reasons and k != "why")
-        elif isinstance(x, str):
-            if not TOKEN.match(x) and not URL.match(x):
-                self.fail(where, 'text outside a unit: 「%s」. Text the page shows is a unit, {"t": "…", "from": […]}; any other string is a short name with no spaces' % short(x))
+    def many(self, x, where):
+        if x is None:
+            return []
+        if not isinstance(x, list):
+            self.fail(where, "must be a list")
+            return []
+        return x
+
+    def idea(self, x, where, depth=0):
+        if not self.only(x, {"id", "title", "text", "from", "why", "against", "proposed", "joins", "ideas"}, where):
+            return
+        nid = self.name(x, where)
+        title, text = self.text(x, "title", where), self.text(x, "text", where)
+        where = "idea %s 「%s」" % (nid, short(title or text, 30))
+        if not title and not text:
+            self.fail(where, "needs a title, a text or both")
+        if len(title) > TITLE:
+            self.fail(where, "the title has %d characters; at most %d, since from far away the title is all that shows. Put the rest in text" % (len(title), TITLE))
+        if "joins" in x and x["joins"] not in JOINS:
+            self.fail(where, "joins must be one of %s" % ", ".join(JOINS))
+        if not isinstance(x.get("proposed", False), bool):
+            self.fail(where, "proposed is true or false")
+        why, against = self.text(x, "why", where), self.text(x, "against", where)
+        kinds, own = self.basis(x.get("from"), where)
+        if (x.get("proposed") or "recommendation" in own) and not (why and against):
+            self.fail(where, "a recommendation or a proposal gives its reasons in why and the strongest case against it in against: the person cannot rule on what they cannot see")
+        kinds.discard("unread")
+        self.stats["ideas"] += 1
+        self.stats["proposed"] += bool(x.get("proposed"))
+        self.stats["own" if not kinds else "mixed" if own else "sourced"] += 1
+        below = self.many(x.get("ideas"), where + " ideas")
+        if below and depth >= DEPTH:
+            self.fail(where, "ideas hang at most %d deep; start a group instead" % DEPTH)
+        for i, k in enumerate(below):
+            self.idea(k, "%s ideas[%d]" % (where, i), depth + 1)
+
+    def page(self, x, where):
+        if not self.only(x, {"id", "title", "about", "file", "date", "from", "shows", "misses"}, where):
+            return
+        nid = self.name(x, where)
+        where = "page %s" % nid
+        for f in ("title", "about", "file"):
+            self.text(x, f, where, True)
+        self.text(x, "date", where)
+        if "from" in x:
+            kinds, own = self.basis(x["from"], where)
+            if own or kinds - {"said", "unread"}:
+                self.fail(where, "from holds the person's own words about this page and nothing else")
+        if isinstance(x.get("file"), str):
+            path = self.base / x["file"]
+            path = path / "index.html" if path.is_dir() else path
+            if not path.is_file():
+                self.fail(where, "no file at %s" % path)
+            elif path.suffix.lower() not in PAGES:
+                self.fail(where, "a page is a folder with index.html, or a file ending in %s" % ", ".join(sorted(PAGES)))
+        self.stats["pages"] += 1
 
     def run(self):
         doc = self.doc
         if not isinstance(doc, dict):
             self.fail("exhibit", "the file holds one object")
-            return None
-        extra = set(doc) - {"lang", "root", "sources", "content"}
-        if extra:
-            self.fail("exhibit", "has lang, root, sources and content, not %s" % ", ".join(sorted(extra)))
-        lang = doc.get("lang", "en")
-        if not isinstance(lang, str) or not TOKEN.match(lang):
-            self.fail("lang", "must be a language tag such as en or zh")
+            return False
+        self.only(doc, {"lang", "root", "title", "labels", "sources", "groups", "loose", "pages"}, "exhibit")
+        if doc.get("lang", "en") not in LANGS:
+            self.fail("lang", "must be one of %s" % ", ".join(LANGS))
+        self.text(doc, "title", "exhibit", True)
+        labels = doc.get("labels", {})
+        if self.only(labels, set(LABELS), "labels"):
+            for k in labels:
+                self.text(labels, k, "labels", True)
         root = self.root_given if self.root_given is not None else doc.get("root", ".")
         if not isinstance(root, str):
             self.fail("root", "must be the path of a folder")
@@ -439,34 +433,31 @@ class Check:
         else:
             for i, s in enumerate(doc["sources"]):
                 self.source(s, "sources[%d]" % i)
-        if not isinstance(doc.get("content"), (dict, list)) or not doc["content"]:
-            self.fail("content", "is missing")
-        else:
-            self.walk(doc["content"], "")
-        if not self.stats["units"] and not self.errors:
-            self.fail("content", "holds no unit")
-        if self.errors:
-            return None
+        groups = self.many(doc.get("groups"), "groups")
+        if not groups:
+            self.fail("groups", "is missing: a board has at least one group of ideas")
+        for i, g in enumerate(groups):
+            where = "groups[%d]" % i
+            if self.only(g, {"id", "title", "ideas"}, where):
+                self.name(g, where)
+                self.text(g, "title", where, True)
+                for k, x in enumerate(self.many(g.get("ideas"), where + " ideas")):
+                    self.idea(x, "%s ideas[%d]" % (where, k))
+        for i, x in enumerate(self.many(doc.get("loose"), "loose")):
+            self.idea(x, "loose[%d]" % i)
+        known = set(self.names)
+        for i, x in enumerate(self.many(doc.get("pages"), "pages")):
+            self.page(x, "pages[%d]" % i)
+            for f in ("shows", "misses") if isinstance(x, dict) else ():
+                for k in self.many(x.get(f), "pages[%d] %s" % (i, f)):
+                    if k not in known:
+                        self.fail("page %s" % x.get("id"), "%s names no idea: %r" % (f, k))
         cited = [self.sources[sid] for sid in self.used]
         self.stats["sources"] = len(cited)
         self.stats["unused"] = len(self.sources) - len(cited)
         self.stats["unchecked"] = len([s for s in cited if s["kind"] == "passage" and not s["checked"]])
         self.stats["accounts"] = len([s for s in cited if s["kind"] == "record" and "text" not in s])
-        return {
-            "v": 1,
-            "lang": lang,
-            "built": datetime.date.today().isoformat(),
-            "content": doc["content"],
-            "sources": {sid: self.sources[sid] for sid in self.used},
-            "stats": self.stats,
-        }
-
-
-def check(doc, base, root=None):
-    """Returns (data for a renderer, problems). `data` is None when there are problems."""
-    c = Check(doc, base, root)
-    data = c.run()
-    return data, c.errors
+        return not self.errors
 
 
 def load(path):
@@ -477,10 +468,10 @@ def load(path):
 
 
 def summary(stats):
-    return ("%(units)d units: %(sourced)d rest on a source, %(mixed)d on a source with the agent's own step, "
-            "%(own)d are the agent's own, %(connective)d connect.\n"
+    return ("%(ideas)d ideas: %(sourced)d rest on a source, %(mixed)d on a source with the agent's own step, "
+            "%(own)d are the agent's own; %(proposed)d wait for the person.\n"
             "%(sources)d sources cited, %(unused)d not cited and left out; %(unchecked)d passages not checked against a copy, "
-            "%(accounts)d records in the agent's words. %(made)d made items." % stats)
+            "%(accounts)d records in the agent's words. %(pages)d pages." % stats)
 
 
 def report(errors, note=""):
@@ -490,7 +481,7 @@ def report(errors, note=""):
 
 
 def main(argv):
-    p = argparse.ArgumentParser(description="Check an exhibit document without building a page.")
+    p = argparse.ArgumentParser(description="Check an exhibit document without building a board.")
     p.add_argument("exhibit", help="the exhibit document, JSON")
     p.add_argument("--root", help="the folder that file and commits sources are read from; a relative path is taken from the document's folder (default: root in the document, else its folder)")
     a = p.parse_args(argv)
@@ -498,15 +489,15 @@ def main(argv):
     if problem:
         print(problem)
         return 1
-    data, errors = check(doc, Path(a.exhibit).resolve().parent, a.root)
-    if errors:
-        report(errors)
+    c = Check(doc, Path(a.exhibit).resolve().parent, a.root)
+    if not c.run():
+        report(c.errors)
         return 1
-    print(summary(data["stats"]))
+    print(summary(c.stats))
     return 0
 
 
 if __name__ == "__main__":
-    # Problems quote the page's own text, which a console in a legacy encoding cannot always print.
+    # Problems quote the board's own text, which a console in a legacy encoding cannot always print.
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main(sys.argv[1:]))

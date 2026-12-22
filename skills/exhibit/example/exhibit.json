@@ -1,110 +1,48 @@
 {
   "lang": "en",
+  "title": "A date nobody can misread",
   "sources": [
-    {"id": "ask", "kind": "said", "by": "the person", "date": "2026-03-02", "where": "the request",
+    {"id": "ask", "kind": "said", "date": "2026-03-02", "where": "the request",
      "text": "Our export writes dates like 03/04/2026 and the Berlin office reads that as the third of April. Pick a format nobody can misread, keep the files sortable in a plain text editor, and don't break the importer finance already runs every night."},
-    {"id": "ruling", "kind": "said", "by": "the person", "date": "2026-03-03", "where": "after seeing the three forms",
-     "text": "B looks right. Keep reading the old form for one release so finance has time to switch."},
+    {"id": "ruling", "kind": "said", "date": "2026-03-03", "where": "after trying the three forms",
+     "text": "Year first looks right. Keep reading the old form for one release so finance has time to switch."},
     {"id": "profile", "kind": "passage", "by": "Example Standards Group", "title": "A profile for dates in interchange files", "url": "https://example.com/date-profile", "date": "2019",
-     "behind": "A standards body; the profile is its own text.",
-     "short": "year, month, day sorts as text",
+     "behind": "a standards body; the profile is its own text",
      "gist": "The profile fixes one order, year then month then day, with a fixed width for each. Written that way, dates sorted as text come out in time order, and the reader needs no knowledge of where the file was written.",
      "find": "four-digit year, then the month, then the day, in that order", "copy": "saved/date-time-profile.txt"},
-    {"id": "column", "kind": "passage", "by": "A. Writer, Example Weekly", "title": "Stop typing dates with slashes", "url": "https://example.com/weekly/dates", "date": "2024-06-11",
-     "behind": "A weekly column; it gives the profile as its only source.", "origin": "profile",
-     "short": "repeats the profile",
-     "gist": "The column makes the same point about sort order and names the profile as where it comes from."},
-    {"id": "survey", "kind": "passage", "by": "Example Office Survey 2025", "title": "Office dates survey 2025", "url": "https://example.com/survey-2025", "date": "2025",
-     "behind": "Run by a maker of spreadsheet add-ons; 212 respondents; the questionnaire is not published.",
-     "short": "one row in three misread",
+    {"id": "survey", "kind": "passage", "by": "Example Office Survey", "title": "Office dates survey 2025", "url": "https://example.com/survey-2025", "date": "2025",
+     "behind": "run by a maker of spreadsheet add-ons; 212 respondents; the questionnaire is not published",
      "gist": "Shown dates written with slashes, readers used to the other order took roughly a third of the rows for a different day.",
      "find": "about one row in three", "copy": "saved/office-survey.txt"},
-    {"id": "importer", "kind": "file", "path": "importer.py", "lines": [5, 12], "short": "parse_day reads both forms"},
-    {"id": "tests", "kind": "record", "how": "python3 -m unittest test_importer -v", "date": "2026-03-03", "out": "saved/test-output.txt", "short": "4 tests pass"}
+    {"id": "importer", "kind": "file", "path": "importer.py", "lines": [5, 12]},
+    {"id": "tests", "kind": "record", "how": "python3 -m unittest test_importer -v", "date": "2026-03-03", "out": "saved/test-output.txt", "short": "Tests of the importer"}
   ],
-  "content": {
-    "title": [{"t": "A date format for the export file", "from": [{"own": "connective"}]}],
-    "lede": [
-      {"t": "The export should write 2026-03-04.", "from": [{"own": "recommendation"}, {"src": "profile"}]},
-      {"t": "The importer reads both the new and the old form.", "from": [{"src": "importer", "q": "for form in (\"%Y-%m-%d\", \"%m/%d/%Y\")"}, {"src": "tests", "q": "test_old_form_still_read (test_importer.ParseDay) ... ok"}]}
-    ],
-    "sections": [
-      {"id": "asked", "title": [{"t": "What was asked", "from": [{"own": "connective"}]}], "blocks": [
-        {"type": "reply", "rows": [
-          {"to": {"src": "ask", "q": "Pick a format nobody can misread"},
-           "units": [
-             {"t": "A date with the year first cannot be read two ways: no office writes year, day, month.", "from": [{"own": "inference"}, {"src": "profile"}]},
-             {"t": "With slashes the misreading is common, though the only figure comes from one vendor's survey.", "from": [{"src": "survey"}, {"own": "reading"}]}
-           ]},
-          {"to": {"src": "ask", "q": "keep the files sortable in a plain text editor"},
-           "units": [{"t": "Year, month, day at fixed widths sorts as text in time order.", "from": [{"src": "profile"}]}]},
-          {"to": {"src": "ask", "q": "don't break the importer finance already runs every night"},
-           "units": [
-             {"t": "The importer tries the new form first and falls back to the old one.", "from": [{"src": "importer", "q": "for form in (\"%Y-%m-%d\", \"%m/%d/%Y\")"}]},
-             {"t": "A cell that is neither still stops the run with an error.", "from": [{"src": "importer", "q": "raise ValueError(\"not a date: %r\" % value)"}]}
-           ]}
-        ]}
-      ]},
-      {"id": "forms", "title": [{"t": "Three ways to write the day", "from": [{"own": "connective"}]}], "blocks": [
-        {"type": "variants",
-         "ask": [{"t": "Which form does the export write?", "from": [{"src": "ask", "q": "Pick a format"}]}],
-         "items": [
-           {"id": "a", "name": [{"t": "A", "from": [{"own": "connective"}]}], "made": {"made": "text", "body": "04.03.2026"},
-            "why": [{"t": "Dots mark it as day first for readers in Berlin.", "from": [{"own": "inference"}]}],
-            "against": [{"t": "It sorts by day, so March and April mix.", "from": [{"own": "inference"}, {"src": "profile"}]}]},
-           {"id": "b", "name": [{"t": "B", "from": [{"own": "connective"}]}], "made": {"made": "text", "body": "2026-03-04"},
-            "why": [{"t": "One reading everywhere, and text order is time order.", "from": [{"src": "profile"}]}],
-            "against": [{"t": "The nightly import has to learn the new form.", "from": [{"src": "ask", "q": "don't break the importer"}, {"own": "reading"}]}]},
-           {"id": "c", "name": [{"t": "C", "from": [{"own": "connective"}]}], "made": {"made": "text", "body": "2026-03-04,03/04/2026"},
-            "why": [{"t": "Old readers keep their column.", "from": [{"own": "inference"}]}],
-            "against": [{"t": "Two columns for one fact can disagree, and the slash column stays misreadable.", "from": [{"own": "inference"}, {"src": "survey"}]}]}
-         ],
-         "pick": "b",
-         "note": [{"t": "Write B, and meet the third request in the importer instead of in the file.", "from": [{"own": "recommendation"}], "why": [
-           {"t": "B is the only form that both reads one way everywhere and sorts as text.", "from": [{"own": "inference"}, {"src": "profile"}]},
-           {"t": "The file then holds one date per row.", "from": [{"own": "inference"}]},
-           {"t": "The importer already has a single place where a cell becomes a day.", "from": [{"src": "importer", "q": "def parse_day(value):"}]}
-         ]}],
-         "verdict": {"src": "ruling", "q": "B looks right", "item": "b"}}
-      ]},
-      {"id": "change", "title": [{"t": "The change to the importer", "from": [{"own": "connective"}]}], "blocks": [
-        {"type": "change",
-         "what": [{"t": "parse_day tries the ISO form, then the old one, and rejects anything else.", "from": [{"src": "importer", "q": "for form in (\"%Y-%m-%d\", \"%m/%d/%Y\")"}, {"src": "importer", "q": "raise ValueError(\"not a date: %r\" % value)"}]}],
-         "made": {"made": "diff", "file": "saved/importer.diff"},
-         "why": [
-           {"t": "The old form is kept for one release so that finance has time to switch.", "from": [{"src": "ruling", "q": "Keep reading the old form for one release so finance has time to switch"}]},
-           {"t": "Reading both forms in one function keeps that promise without a second code path.", "from": [{"own": "inference"}]}
-         ],
-         "shows": [
-           {"t": "A cell in the old form is still read.", "from": [{"src": "tests", "q": "test_old_form_still_read (test_importer.ParseDay) ... ok"}]},
-           {"t": "Rows sorted as text stay in time order.", "from": [{"src": "tests", "q": "test_sorted_rows_stay_in_time_order (test_importer.Export) ... ok"}]},
-           {"t": "All four tests pass.", "from": [{"src": "tests", "q": "Ran 4 tests"}, {"src": "tests", "q": "OK"}]}
-         ]},
-        {"type": "decision",
-         "what": [{"t": "The old form is read for one more release.", "from": [{"src": "ruling", "q": "Keep reading the old form for one release"}]}],
-         "whose": "person",
-         "why": [{"t": "Finance needs time to switch.", "from": [{"src": "ruling", "q": "so finance has time to switch"}]}]}
-      ]},
-      {"id": "sources", "title": [{"t": "What the sources are worth", "from": [{"own": "connective"}]}], "blocks": [
-        {"type": "findings", "rows": [
-          {"claim": [{"t": "Year-first dates sort as text.", "from": [{"src": "profile"}, {"src": "column"}]}],
-           "note": [{"t": "Two pages say it; the column takes it from the profile, so it is one origin.", "from": [{"own": "reading"}, {"src": "column"}]}]},
-          {"claim": [{"t": "In one survey, readers took about one slash date in three for a different day.", "from": [{"src": "survey"}]}],
-           "note": [{"t": "One survey, run by a company that sells a fix. Treat the size of the figure as unconfirmed.", "from": [{"own": "reading"}, {"src": "survey"}]}]}
-        ]},
-        {"type": "table",
-         "cols": [[{"t": "Form", "from": [{"own": "connective"}]}], [{"t": "One reading", "from": [{"own": "connective"}]}], [{"t": "Sorts as text", "from": [{"own": "connective"}]}]],
-         "rows": [
-           [[{"t": "04.03.2026", "from": [{"own": "connective"}]}], [{"t": "In Europe only.", "from": [{"own": "inference"}]}], [{"t": "No.", "from": [{"own": "inference"}, {"src": "profile"}]}]],
-           [[{"t": "2026-03-04", "from": [{"own": "connective"}]}], [{"t": "Yes.", "from": [{"src": "profile"}]}], [{"t": "Yes.", "from": [{"src": "profile"}]}]]
-         ]},
-        {"type": "quote", "src": "ask"},
-        {"type": "para", "units": [
-          {"t": "Nothing here tests how finance's own spreadsheet macros read the new form.", "from": [{"own": "inference"}]},
-          {"t": "Ask them to run one night's file by hand before the release.", "from": [{"own": "recommendation"}], "why": [{"t": "The tests cover the importer in this repository only.", "from": [{"own": "inference"}, {"src": "tests", "q": "test_importer.ParseDay"}]}]}
-        ]},
-        {"type": "made", "caption": [{"t": "A row of the export in form B.", "from": [{"own": "connective"}]}], "item": {"made": "code", "lang": "csv", "body": "order,day,total\n1042,2026-03-04,18.50"}}
-      ]}
-    ]
-  }
+  "groups": [
+    {"id": "asked", "title": "What the date has to do", "ideas": [
+      {"id": "one-way", "title": "Read one way only", "text": "With slashes the misreading is common, though the only figure comes from one vendor's survey.",
+       "from": [{"src": "ask", "q": "Pick a format nobody can misread"}, {"src": "survey"}, {"own": "reading"}]},
+      {"id": "sorts", "title": "Sort as plain text", "text": "Year, month, day at fixed widths comes out in time order.",
+       "from": [{"src": "ask", "q": "keep the files sortable in a plain text editor"}, {"src": "profile"}]},
+      {"id": "nightly", "title": "Leave the nightly import running", "text": "The importer tries the new form first and falls back to the old one.", "joins": "but",
+       "from": [{"src": "ask", "q": "don't break the importer finance already runs every night"}, {"src": "importer", "q": "for form in (\"%Y-%m-%d\", \"%m/%d/%Y\")"}, {"src": "tests", "q": "test_old_form_still_read (test_importer.ParseDay) ... ok"}]}
+    ]},
+    {"id": "next", "title": "What happens now", "ideas": [
+      {"id": "form", "title": "Write 2026-03-04", "text": "Year first, as you chose.",
+       "from": [{"src": "ruling", "q": "Year first looks right"}]},
+      {"id": "release", "title": "Read both forms for one release", "from": [{"src": "ruling", "q": "Keep reading the old form for one release so finance has time to switch"}],
+       "ideas": [
+         {"id": "warn", "text": "Log a line each time the old form is read.", "proposed": true,
+          "why": "The log tells finance when nothing writes the old form any more, so the fallback can go without guessing.",
+          "against": "A nightly file with old dates would write one line for each row until finance switches.",
+          "from": [{"own": "recommendation"}, {"src": "importer", "q": "raise ValueError(\"not a date: %r\" % value)"}]}
+       ]}
+    ]}
+  ],
+  "loose": [
+    {"id": "times", "text": "Times of day: the export writes none today. Should the form cover them?", "from": [{"own": "inference"}]}
+  ],
+  "pages": [
+    {"id": "forms", "title": "Three ways to write the day", "about": "The same five orders in each form; sort them and see which lines move.", "file": "pages/forms.html", "date": "03-02",
+     "from": [{"src": "ruling", "q": "Year first looks right"}], "shows": ["one-way", "sorts"]}
+  ]
 }

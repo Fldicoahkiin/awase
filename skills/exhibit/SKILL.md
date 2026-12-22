@@ -1,69 +1,79 @@
 ---
 name: exhibit
-description: "Hand work to the human as an exhibit: one HTML page where each sentence the agent wrote opens onto what it rests on or is marked as the agent's own. Not for a short answer, a one-line change or a report to another agent. Use to hand a person an investigation's finding, design variants, a change to review, research or a point-by-point reply to a long message, or when invoked as awase:exhibit."
+description: "Lay your reasoning out for the person on a board you both change: their words, what you understood, and what it stands on, joined by lines, with finished pages open in frames. Use to take apart an event, a text or a line of thought, to hand over an investigation, research or a design direction together with its evidence, to settle a direction over several rounds, or when invoked as awase:exhibit. Not for a short answer, a one-line change or a report to another agent."
 ---
 
-A person can check a claim only when they can see what it rests on, and most of what you hand over is claims in text. An exhibit is one page in the form called Exhibits: an HTML file on which each stretch of text you wrote opens onto what it rests on, or is marked as your own. For the person's words, files, command output and commits, what opens is the words themselves. For published text it is your paraphrase, a link and a short phrase to search for.
+A person can correct your thinking only when they can see it. In prose they have to rebuild it: which of their words you took to mean what, what each conclusion stands on, how one leads to the next. An exhibit is a board that shows this as one connected picture. On the left stand the person's statements, word for word. In the middle stand the ideas you took from them, in groups that follow the reasoning. On the right stands what else the ideas rest on: lines of a file, output, commits, published texts, and the pages you made. A line runs from the exact words to the idea, and from the idea to the place that carries it.
 
-Use it to hand a person work they have to judge and that rests on more than they can hold in their head: what an investigation found, design options to choose between, a change to code or architecture, research findings, a point-by-point reply to a long message. Give a quick answer or a small change as a few sentences in the conversation, because a page costs the person an extra step to open. A report to another agent stays plain text too, because the page is drawn for a person to read.
+The person moves, rewrites, rejects and adds ideas on the board, and asks about them there. You answer there, and what you add stays a suggestion until they keep it.
 
-You write a JSON document; a script checks it and builds the page. Read [references/model.md](references/model.md) before you write: it defines the document, the fields named below (`q`, `find`, `copy`, `out`, `why`, `root`) and what the check refuses. [renderers/page.md](renderers/page.md) lists the blocks of the default page, `lede` among them, and [example/exhibit.json](example/exhibit.json) is a made-up case with invented sources that uses every block except `history`. Each stretch of text the page lays out, titles and labels included, is a unit: the text and what it rests on. The check confirms that quoted words occur in their source. Whether the source supports the sentence is your judgment first and the person's after.
+Give a quick answer, a small change or a single finding as a few sentences in the conversation, because a board costs the person an extra step to open. A report to another agent stays plain text too.
 
-## What counts as a basis
+## Take the material apart
 
-A basis is something the person can open and compare with the sentence: their own words as they wrote them, a passage you opened yourself, lines of a file, output that a command printed, a commit. Your memory of what they said, a page you did not open, a summary of a summary and a test you expect to pass are not bases: with each you would be writing down words that are not in front of you now. The same holds once the conversation has been summarised, for a fetch tool that answered a question about a page without returning its text, and for another agent's report of what a file says. Open the thing itself, or cite the report as a `record` of what that agent said and mark your sentence `inference`.
+Work out the line of thought before you write the document:
 
-A `record` with `gist` is the one basis the person cannot open: your account of something that left no output, such as a look at a rendered page. Use it only then: nothing checks it, and the count the build prints lists it as a record in the agent's words.
+1. Read all of what the person said about the subject, the present request and earlier messages and sessions included, and the material itself. Work from the words, not from your memory of them.
+2. Find the few questions the subject turns on. Each becomes a group, in the order in which one answer leads to the next: what has to be solved, how, whether it holds, what follows. Three to six groups; a group with one idea belongs in another.
+3. Under each question write the ideas that answer it. An idea is one claim. `title` says it in a few words that make sense alone, since from far away the titles are all that shows; `text` adds what the title leaves out, in a sentence or two. If the title states only a topic ("Performance"), write what is the case ("Twice as slow on the old phone").
+4. Tie each idea to the shortest stretch of words that carries it. One statement can carry several ideas, and an idea can rest on several places.
+5. Look for what does not fit: two statements that pull against each other, a wish nothing carries out yet, a claim with no support. These are what the person most needs to see. Write them as ideas, and say in the text that they pull or are missing.
+6. What has no clear place goes in `loose`. A guess at its place would read as a decision.
 
-When a sentence has no basis, find one, mark the sentence as your own, or cut it. A source that is near the topic and does not support the sentence is worse than marking the sentence as your own, because it tells the reader the claim was checked.
+Then read it as the person will: groups and titles alone, top to bottom. If that does not give the line of thought, change the groups before you add detail.
 
-## Your own text
+## What an idea rests on
 
-A sentence that goes beyond its sources carries a mark beside them, and a sentence with no source carries a mark alone, so the reader knows what kind of step they are weighing. There are four marks:
+Every idea names its basis in `from`. A basis is something the person can open and compare: their own words as written, a passage you opened yourself, lines of a file, output a command printed, a commit. Your memory of what they said, a page you did not open, a test you expect to pass and another agent's report of what a file says are not bases. Open the thing itself. That something is absent rests on the search that found nothing: run it, save the output and cite it as a `record`. When the conversation has been summarised, go back to the transcript for the words.
 
-- `reading`: what you take one source to mean, where its words allow another meaning. It names that source beside the mark.
-- `inference`: a conclusion no source states, which you drew from the sources or from what you know. Output of a command you wrote to try something shows what that command did; that the code under discussion behaves the same way is an inference.
-- `recommendation`: what you would do. It says what should happen; the other two say what is the case.
-- `connective`: a heading, a label or a joining sentence. It states nothing a reader could call wrong; if a reader could, it is one of the other three.
+An idea that goes beyond its sources says so with a mark beside them, and one with no source carries the mark alone:
 
-Wherever you decide or recommend, put the reasons on the page in `why`, as units with their own bases, because a person cannot rule on a recommendation whose reasons they cannot see. The build refuses a recommendation that has neither a source nor a reason that is more than a label; whether the reasons are the ones that moved you is yours to get right.
+- `reading`: what you take a source to mean, where its words allow another meaning.
+- `inference`: a conclusion no source states.
+- `recommendation`: what you would do.
 
-## Writing the text
+An idea that restates the person's words needs no mark. They can see the words beside it and correct you.
 
-- State the point as a plain statement, such as "The importer reads both forms", and let the basis beside it show whose words it rests on. Phrases like "you said" and "according to" repeat what the reader already sees.
-- Put one claim in each unit and cite the shortest stretch that still says it on its own, so the reader compares one sentence with one place. A stretch cut down to a name or a number is found in other places too.
-- Open with the conclusion in `lede`, because the person decides from the first lines how closely to read the rest.
+The build confirms that quoted words are in their source. Whether they support the idea is your judgment, so read each quotation in its whole statement before you use it: a request, a complaint about something else and a passing remark all look alike once cut out.
 
-## Sources
+## Suggestions
 
-- **The person's words** go in uncorrected, typing errors included, because the person compares the page with what they remember writing. One `said` source holds one message, or one unbroken part of a long one; to leave something out, end the source before it and never trim inside. Copy them character for character from the conversation: the check compares your quotes with the text you stored and cannot tell whether that text is what they wrote.
-- **Published text** is paraphrased in `gist`, linked, and given a `find` key, a short run of its own wording that the reader can search the linked page for. The page does not reprint it, because the text is its author's to publish and the page may be passed on. `gist` is your writing and carries no mark, so keep it to what the passage says. Save the page's text as plain text, without markup, and name the file in `copy`, so the build confirms the key. A passage that lacks `copy` or `find` is listed as not checked in the count the build prints and on the page.
-- **Output** is saved to a UTF-8 file by the shell (`<command> > saved/name.txt 2>&1`) and named in `out`, because retyped output is where wrong figures come from.
-- **In research**, each passage says who is behind it (`behind`) and where its claim started (`origin`), so ten pages that repeat one study count as one origin. `awase:research` supplies both.
+Mark what you want the person to rule on as `proposed`. It is drawn dashed and waits for them to keep or drop it. Give the reasons in `why` and the strongest case against it in `against`, because a person who sees only the case for it will tend to agree. Suggest what matters to the subject and no more than they can weigh in one sitting; three is often enough.
 
-Copy every `q` out of the source. It has to match character for character, capitals and quote marks included; only the length of a gap between words may differ, so one space matches a line break. A `q` that starts or ends with a letter or digit has to start or end a word in the source. A passage takes no `q`.
+## Pages
 
-## Choosing the shape
+A page is something finished that the person can judge by using it: a prototype, a variant, a chart, a picture. It runs inside a frame on the board, and the person opens it, rejects it or pins a note to a spot. Tie it to the ideas it carries out (`shows`) and to those it fails (`misses`). What they said about it goes in its `from`. Make a chart or a drawing when a set of figures or a shape explains an idea better than a sentence, and leave the rest as text.
 
-The content decides the block. A point-by-point answer is a `reply`. Options are `variants`, each shown as the thing itself with a place for the person's verdict, because the person judges the thing and a description of it is one more claim. A change is a `change` with what shows it works. A repository is a `history`. Research results are `findings`. `decision`, `table`, `quote` and `made` are in [page.md](renderers/page.md). `para` is for what has no shape of its own, such as an account of how a piece of code works. When a page that holds options, a change or research is all `para`, look again for the shape.
+## Build and open it
 
-Whatever the shape, the page discloses itself in steps, which is called progressive disclosure. The first view holds the claims and reads through without touching anything; a claim's basis opens when the person goes to that claim; the whole original opens on one more step. So the blocks hold what the person has to read to judge, which is the claims, the options and the change, and what backs a claim stays in its source, where the page opens it on demand. A `quote` block or a long made item sits in the first view and is read by everyone, so place one only when the statement or the thing is itself what the person is judging.
+1. Collect the sources into files: statements copied character for character, saved copies of articles, command output written by the shell. Keep them and the document outside the person's repository unless they want the board kept with it, and never in this skill's folder.
+2. Write the document. [references/model.md](references/model.md) defines it and lists what the build refuses; [example/exhibit.json](example/exhibit.json) is a small case with invented sources. Set `lang` to the person's language (`en` or `zh`) and write the ideas in it.
+3. Build the board: `python3 "${CLAUDE_SKILL_DIR}/scripts/build.py" exhibit.json <board folder>`. It prints every problem and writes nothing until there are none. When a quotation is not in its source, open the source and copy the words out; if the source does not say it, change the idea.
+4. Serve it as a background task: `python3 "${CLAUDE_SKILL_DIR}/scripts/board.py" serve <board folder>`. It prints the address; `--port` asks for a certain one.
+5. Look at it in a browser before the person does: the whole board, then an idea opened with a click, then each page. Add `?look` to the address, so that nothing you do there is kept. Read each idea against the words its lines lead to. After a new build, reload the page.
+6. Give the person the address and, in a line or two, what the board shows and what waits for them. Say whether you are listening there (next section) or they should tell you here when they are done.
 
-## Build and hand over
+If a command shows a `${…}` placeholder where a folder belongs, your host did not fill it in: use `scripts/` in the folder this file is in. On Windows the interpreter is `python` or `py`. The scripts need Python 3.9 or later and nothing else; commits, and files as they were at a commit, need `git`.
 
-1. Collect the sources into files: saved copies, command output, diffs. Keep them and the document in the session's working folder, or in the project when the person wants the exhibit kept with it, so the person's repository gains no files they did not ask for. Keep them out of the skill folder, which every project that loads the skill shares.
-2. Write the document. `file` and `commits` sources are read from the document's folder unless `root` names another, so a document outside the project gives the project's absolute path in `root`.
-3. Build it with `python3 "${CLAUDE_SKILL_DIR}/scripts/build.py" "<exhibit.json>" "<out.html>"`, writing the page into an existing folder the person can reach, beside the document unless they named another. If that command shows a `${…}` placeholder where a folder path belongs, your host did not fill it in: use `scripts/build.py` in the folder this file is in. On Windows the interpreter is `python` or `py`. The scripts need Python 3.9 or later and nothing else; `commits` sources and `file` sources with `rev` need `git`.
-4. Read what the build prints; [model.md](references/model.md#what-the-build-prints) lists its messages. It prints every problem and writes nothing until there are none, so a page from an earlier build stays in place. The page is current only when the output ends with a count of units and sources and the bytes written. Compare the count with what you meant to write: more units that `connect` or are `the agent's own` than you intended means a mark was used to get past a refusal.
-5. Fix a problem in the text or in the source. Fix `source …` lines first and build again, because text that cites a source the build could not load has not been compared yet. A quote reported as not in its source means those exact characters are not in the cited part: open the source and copy the words out. If they sit outside the cited `lines`, the sentence rests on another place, so cite that place. If the source does not say it, change the sentence, cite other words, or mark the sentence as your own. Swapping in nearby words that happen to match, relabelling a claim as `connective` or editing the check produces a page that passes and misleads.
-6. The page is at most 450,000 bytes, because the Claude desktop app's file pane stops showing a local page near 480 KB. When the build reports the size, cite fewer lines, shrink or drop images and `html` items, or split the page.
-7. Read each sentence against its basis before you hand the page over, since that is the judgment the check cannot make. The default page shows a basis in full only when a reader points at the unit, so build a second copy with `--renderer plain`, which draws the cited words under each sentence, and read that in a browser or as a dump of its rendered text; without a browser, read the units in the document. Open the source file wherever the quoted words alone do not settle whether the source supports the sentence. For work with much at stake, `awase:review` reads the finished page cold and marks claims stronger than their support.
-8. Give the person the file and, in a line or two, what is left for them to decide.
+## Work on it together
 
-## After the person rules
+Run `board.py wait <board folder>` as a second background task. It returns when the person asks something or hands the board over, and prints what they did since you last looked. Then:
 
-Add their words as a new `said` source, rest the ruling on it (`verdict` in a `variants` block, elsewhere a `decision` block whose `whose` is `person`), and rebuild, so the page records the decision in their words.
+- Answer a question where it was asked: `reply`.
+- Offer another form of an idea they called wrong: `revise`. When their objection is to what it rests on, give the new basis with `--from`. They take it or keep theirs.
+- Bring in new words of theirs, from the conversation or from what they wrote on the board, as a `said` source: `source`. Then tie them in: `add` writes down what they said as an idea that stands at once, and `revise` rests an idea on them.
+- Add an idea of your own: `propose`. It waits for them.
+- Put up the next version of something: `page`.
+- When the hand-over needs no answer on the board: `seen`.
 
-## A page others may see
+`board.py --help` gives the form of each, and `show` prints the whole board with the ids. Afterwards start `wait` again. What the person moved, rewrote or dropped stands as they left it: read it as a correction of your understanding, and carry it into the work the board is about.
 
-Everything the page cites is embedded in the file, and so is every made item: the whole text of a `said` source even when one phrase is quoted, the path as you typed it and the cited lines of a file, the command and the output of a record, and for `commits` every listed commit, with the branch name when neither `rev` nor `range` is given. Saved copies of published text stay on disk, and a source that nothing cites is left out. Before you cite, look at what comes along: a message, a range of a file or saved output can hold names, paths, keys or a third person's words. Narrow `lines`, end a `said` source before the private part, or ask the person when you cannot tell whether they would show it to whoever receives the page.
+When `wait` is not running, the person tells you in the conversation that they have changed the board; run `read`, which prints what they did once, and then the same applies. This is the way on a host that cannot wake you when a background task ends. The page shows the person whether an agent is listening.
+
+Stop the server with `board.py stop <board folder>` when the work on the board is over. The board stays in its folder and can be served again.
+
+## A copy for someone else
+
+`board.py export <board folder> board.html` writes the board into one file that opens without a server, pages included. It keeps no changes; the person copies theirs out as text.
+
+Everything the board cites goes with it: the whole of each statement, paths and cited lines, commands and their output, the subject of each listed commit. Look at what comes along before you cite or export, since a message or an output can hold names, keys or a third person's words. End a `said` source before the private part, narrow `lines`, or ask. Published text is paraphrased and linked and never reprinted, because it is its author's to publish.

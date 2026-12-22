@@ -1,9 +1,8 @@
-"""The exhibit build: what it accepts, what it refuses, and what reaches the page.
+"""The exhibit build: what it accepts, what it refuses, and what reaches the board.
 
 Run from the repository root: python3 -m unittest discover tests
 """
 import json
-import re
 import subprocess
 import sys
 import tempfile
@@ -14,12 +13,15 @@ SKILL = Path(__file__).resolve().parent.parent / "skills" / "exhibit"
 BUILD = SKILL / "scripts" / "build.py"
 EXAMPLE = SKILL / "example" / "exhibit.json"
 
-SAID = {"id": "ask", "kind": "said", "text": "Keep the files sortable and do not break the importer."}
-LABEL = {"t": "Dates", "from": [{"own": "connective"}]}
+SAID = {"id": "ask", "kind": "said", "text": "Keep the files sortable and do not break the importer.", "date": "2026-03-02"}
 
 
-def on_said(text, q):
-    return {"t": text, "from": [{"src": "ask", "q": q}]}
+def idea(*basis, **fields):
+    return dict({"id": "one", "title": "Keep files sortable", "from": list(basis)}, **fields)
+
+
+def words(q, src="ask"):
+    return {"src": src, "q": q}
 
 
 class Folder:
@@ -29,7 +31,7 @@ class Folder:
         tmp = tempfile.TemporaryDirectory()
         case.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name)
-        self.out = self.path / "out.html"
+        self.out = self.path / "board"
 
     def write(self, name, text):
         (self.path / name).write_text(text, encoding="utf-8")
@@ -38,235 +40,169 @@ class Folder:
         subprocess.run(["git", "-C", str(self.path), "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"] + list(args),
                        check=True, capture_output=True, timeout=30)
 
-    def build(self, sources, content, *args):
-        self.write("exhibit.json", json.dumps({"sources": sources, "content": content}))
-        return run(self.path / "exhibit.json", self.out, "--renderer", "plain", *args)
+    def build(self, sources, *ideas, **more):
+        doc = dict({"title": "Dates", "sources": sources, "groups": [{"id": "all", "title": "All", "ideas": list(ideas)}]}, **more)
+        self.write("exhibit.json", json.dumps(doc))
+        return run(self.path / "exhibit.json", self.out)
 
-    def data(self):
-        html = self.out.read_text(encoding="utf-8")
-        return json.loads(re.search(r"window\.EXHIBIT=(.*?);</script>", html, re.S).group(1))
+    def board(self):
+        return json.loads((self.out / "board.json").read_text(encoding="utf-8"))
+
+    def nodes(self):
+        return self.board()["nodes"]
 
 
-def run(document, out, *args):
-    return subprocess.run([sys.executable, "-B", str(BUILD), str(document), str(out)] + list(args), capture_output=True, text=True, timeout=60)
+def run(document, out):
+    return subprocess.run([sys.executable, "-B", str(BUILD), str(document), str(out)], capture_output=True, text=True, timeout=60)
 
 
 class Accepts(unittest.TestCase):
-    def test_example_builds_with_the_page_renderer(self):
+    def built(self, f, *args, **more):
+        r = f.build(*args, **more)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        return f.nodes()
+
+    def test_example_builds(self):
         f = Folder(self)
         r = run(EXAMPLE, f.out)
         self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertIn("window.EXHIBIT={", f.out.read_text(encoding="utf-8"))
+        self.assertTrue((f.out / f.nodes()["forms"]["file"]).is_file())
 
-    def test_same_document_builds_with_another_renderer(self):
-        f = Folder(self)
-        r = run(EXAMPLE, f.out, "--renderer", "plain")
-        self.assertEqual(r.returncode, 0, r.stdout)
-
-    def test_renderer_can_be_a_file_outside_the_skill(self):
-        f = Folder(self)
-        f.write("mine.html", "<script>window.EXHIBIT=/*__EXHIBIT__*/null;</script>")
-        r = f.build([SAID], [on_said("The files stay sortable.", "Keep the files sortable")], "--renderer", str(f.path / "mine.html"))
-        self.assertEqual(r.returncode, 0, r.stdout)
-
-    def test_quoted_words_are_located_for_the_renderer(self):
-        f = Folder(self)
-        f.build([SAID], [on_said("The files stay sortable.", "Keep the files sortable")])
-        self.assertEqual(f.data()["content"][0]["from"][0]["at"], [0, 23])
+    def test_quoted_words_are_located_in_their_source(self):
+        nodes = self.built(Folder(self), [SAID], idea(words("files sortable")))
+        q = nodes["one"]["quotes"][0]
+        self.assertEqual(SAID["text"][q["at"][0]:q["at"][1]], "files sortable")
 
     def test_line_breaks_in_the_source_do_not_hide_quoted_words(self):
-        f = Folder(self)
-        said = {"id": "ask", "kind": "said", "text": "Keep the files\nsortable."}
-        r = f.build([said], [on_said("The files stay sortable.", "the files sortable")])
-        self.assertEqual(r.returncode, 0, r.stdout)
+        nodes = self.built(Folder(self), [dict(SAID, text="Keep the files\nsortable.")], idea(words("files sortable")))
+        self.assertEqual(nodes["one"]["quotes"][0]["words"], "files\nsortable")
 
-    def test_cited_lines_of_a_file_reach_the_page(self):
+    def test_statements_stand_apart_from_the_other_sources(self):
         f = Folder(self)
-        f.write("notes.txt", "one\ntwo\nthree\n")
-        source = {"id": "notes", "kind": "file", "path": "notes.txt", "lines": [2, 3]}
-        f.build([source], [{"t": "The second line says two.", "from": [{"src": "notes", "q": "two"}]}])
-        self.assertEqual(f.data()["sources"]["notes"]["text"], "two\nthree")
+        f.write("a.py", "one\ntwo\nthree\n")
+        nodes = self.built(f, [SAID, {"id": "code", "kind": "file", "path": "a.py", "lines": [2, 3]}], idea(words("files sortable"), words("two", "code")))
+        self.assertEqual((nodes["src-ask"]["parent"], nodes["src-code"]["parent"]), ("S", "W"))
 
-    def test_commits_are_read_from_the_repository(self):
+    def test_only_the_cited_lines_of_a_file_reach_the_board(self):
+        f = Folder(self)
+        f.write("a.py", "one\ntwo\nthree\nfour\n")
+        nodes = self.built(f, [{"id": "code", "kind": "file", "path": "a.py", "lines": [2, 3]}], idea(words("two", "code")))
+        self.assertEqual(nodes["src-code"]["text"], "two\nthree")
+
+    def test_commit_is_found_by_the_words_of_its_subject(self):
         f = Folder(self)
         f.git("init", "-q")
         f.write("a.txt", "a")
-        f.git("add", "a.txt")
-        f.git("commit", "-q", "-m", "feat: add the first file")
-        source = {"id": "log", "kind": "commits"}
-        f.build([source], [{"t": "The first file went in.", "from": [{"src": "log", "q": "add the first file"}]}])
-        self.assertEqual(f.data()["sources"]["log"]["commits"][0]["s"], "feat: add the first file")
+        f.git("add", ".")
+        f.git("commit", "-q", "-m", "feat: read both forms")
+        nodes = self.built(f, [{"id": "log", "kind": "commits"}], idea(words("read both forms", "log")))
+        self.assertIn("feat: read both forms", nodes["one"]["quotes"][0]["words"])
 
-    def test_recommendation_may_take_its_reasons_from_the_block_it_is_in(self):
+    def test_source_nothing_cites_stays_off_the_board(self):
+        nodes = self.built(Folder(self), [SAID, {"id": "secret", "kind": "said", "text": "Between us only."}], idea(words("files sortable")))
+        self.assertNotIn("src-secret", nodes)
+
+    def test_saved_copy_of_a_published_text_stays_off_the_board(self):
         f = Folder(self)
-        block = {"what": [{"t": "Use the ISO form.", "from": [{"own": "recommendation"}]}], "why": [on_said("The files stay sortable.", "Keep the files sortable")]}
-        r = f.build([SAID], [block])
+        f.write("copy.txt", "The day comes last, after the month. Nobody asked for the rest of this page.")
+        self.built(f, [{"id": "page", "kind": "passage", "by": "A. Writer", "url": "https://example.com/a", "gist": "Puts the day at the end.", "find": "day comes last", "copy": "copy.txt"}], idea({"src": "page"}))
+        self.assertNotIn("Nobody asked", (f.out / "board.json").read_text(encoding="utf-8"))
+
+    def test_phrase_found_in_the_saved_copy_marks_the_passage_checked(self):
+        f = Folder(self)
+        f.write("copy.txt", "The day comes\nlast, after the month.")
+        nodes = self.built(f, [{"id": "page", "kind": "passage", "by": "A. Writer", "url": "https://example.com/a", "gist": "Puts the day at the end.", "find": "day comes last", "copy": "copy.txt"}], idea({"src": "page"}))
+        self.assertTrue(nodes["src-page"]["checked"])
+
+    def test_page_is_tied_to_the_ideas_it_shows_and_misses(self):
+        f = Folder(self)
+        f.write("a.html", "<h1>A</h1>")
+        r = f.build([SAID], idea(words("files sortable")), idea(words("the importer"), id="two"), pages=[{"id": "a", "title": "A", "about": "One way.", "file": "a.html", "shows": ["one"], "misses": ["two"]}])
         self.assertEqual(r.returncode, 0, r.stdout)
-
-    def test_unreadable_source_is_the_only_problem_reported_for_it(self):
-        f = Folder(self)
-        source = {"id": "notes", "kind": "file", "path": "missing.txt", "lines": [1, 1]}
-        r = f.build([source], [{"t": "It says one.", "from": [{"src": "notes", "q": "one"}]}])
-        self.assertIn("1 problem, nothing written", r.stdout)
-
-    def test_markup_in_cited_text_cannot_end_the_page_data(self):
-        f = Folder(self)
-        said = {"id": "ask", "kind": "said", "text": "Why does <!--<script> break the page?"}
-        f.build([said], [on_said("A comment that opens a script breaks it.", "<!--<script>")])
-        self.assertNotIn("<!--<script>", f.out.read_text(encoding="utf-8"))
-
-    def test_source_nothing_cites_stays_off_the_page(self):
-        f = Folder(self)
-        private = {"id": "aside", "kind": "said", "text": "Something said in passing."}
-        f.build([SAID, private], [on_said("The files stay sortable.", "Keep the files sortable")])
-        self.assertNotIn("aside", f.data()["sources"])
-
-    def test_saved_copy_of_a_published_text_stays_off_the_page(self):
-        f = Folder(self)
-        f.write("copy.txt", "A date is written year first so that text order is time order.")
-        source = {"id": "p", "kind": "passage", "by": "A Body", "url": "https://example.com/p", "gist": "Year-first dates sort as text.", "find": "text order is time order", "copy": "copy.txt"}
-        f.build([source], [{"t": "Year-first dates sort as text.", "from": [{"src": "p"}]}])
-        self.assertNotIn("A date is written year first", f.out.read_text(encoding="utf-8"))
-
-    def test_key_found_in_the_saved_copy_marks_the_passage_checked(self):
-        f = Folder(self)
-        f.write("copy.txt", "A date is written year first so that text order is time order.")
-        source = {"id": "p", "kind": "passage", "by": "A Body", "url": "https://example.com/p", "gist": "Year-first dates sort as text.", "find": "text order is time order", "copy": "copy.txt"}
-        f.build([source], [{"t": "Year-first dates sort as text.", "from": [{"src": "p"}]}])
-        self.assertTrue(f.data()["sources"]["p"]["checked"])
+        self.assertEqual({(x["a"], x["rel"]) for x in f.board()["links"]}, {("one", "has"), ("two", "lacks")})
 
 
 class Refuses(unittest.TestCase):
-    def refused(self, result, folder, words):
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn(words, result.stdout)
-        self.assertFalse(folder.out.exists())
+    def refused(self, says, *args, folder=None, **more):
+        f = folder or Folder(self)
+        r = f.build(*args, **more)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn(says, r.stdout)
+        self.assertFalse((f.out / "board.json").exists())
+        return r
 
-    def test_sentence_with_no_basis(self):
-        f = Folder(self)
-        r = f.build([SAID], [on_said("The files stay sortable.", "Keep the files sortable"), {"t": "Everyone prefers this format."}])
-        self.refused(r, f, "no basis")
-
-    def test_sentence_with_an_empty_basis(self):
-        f = Folder(self)
-        r = f.build([SAID], [{"t": "Everyone prefers this format.", "from": []}])
-        self.refused(r, f, "no basis")
+    def test_idea_with_no_basis(self):
+        self.refused("no basis", [SAID], {"id": "one", "title": "Sortable"})
 
     def test_words_the_person_did_not_say(self):
-        f = Folder(self)
-        r = f.build([SAID], [on_said("The files stay sortable.", "Keep the files tidy")])
-        self.refused(r, f, "is not in ask")
+        self.refused("is not in ask", [SAID], idea(words("sort the files")))
+
+    def test_words_that_are_only_part_of_a_word(self):
+        self.refused("is not in ask", [SAID], idea(words("import")))
 
     def test_words_outside_the_cited_lines(self):
         f = Folder(self)
-        f.write("notes.txt", "one\ntwo\nthree\n")
-        source = {"id": "notes", "kind": "file", "path": "notes.txt", "lines": [1, 1]}
-        r = f.build([source], [{"t": "It says three.", "from": [{"src": "notes", "q": "three"}]}])
-        self.refused(r, f, "is not in notes")
+        f.write("a.py", "one\ntwo\nthree\n")
+        self.refused("is not in code", [{"id": "code", "kind": "file", "path": "a.py", "lines": [2, 3]}], idea(words("one", "code")), folder=f)
 
     def test_words_missing_from_recorded_output(self):
-        f = Folder(self)
-        source = {"id": "run", "kind": "record", "how": "make test", "text": "Ran 4 tests\nFAILED (failures=1)"}
-        r = f.build([source], [{"t": "The tests pass.", "from": [{"src": "run", "q": "OK"}]}])
-        self.refused(r, f, "is not in run")
+        self.refused("is not in run", [{"id": "run", "kind": "record", "how": "make test", "text": "10 failures"}], idea(words("0 failures", "run")))
 
     def test_subject_of_no_commit(self):
         f = Folder(self)
         f.git("init", "-q")
-        f.write("a.txt", "a")
-        f.git("add", "a.txt")
-        f.git("commit", "-q", "-m", "feat: add the first file")
-        r = f.build([{"id": "log", "kind": "commits"}], [{"t": "The bug is fixed.", "from": [{"src": "log", "q": "fix the bug"}]}])
-        self.refused(r, f, "matches no commit")
+        f.git("commit", "-q", "--allow-empty", "-m", "feat: read both forms")
+        self.refused("matches no commit", [{"id": "log", "kind": "commits"}], idea(words("write both forms", "log")), folder=f)
 
     def test_source_that_does_not_exist(self):
-        f = Folder(self)
-        r = f.build([SAID], [{"t": "The files stay sortable.", "from": [{"src": "memo", "q": "sortable"}]}])
-        self.refused(r, f, "names no source")
+        self.refused("names no source", [SAID], idea(words("files sortable", "other")))
 
-    def test_text_outside_a_unit(self):
-        f = Folder(self)
-        r = f.build([SAID], {"heading": "Why this format is the best one", "body": [LABEL]})
-        self.refused(r, f, "text outside a unit")
+    def test_unreadable_source_is_the_only_problem_reported_for_it(self):
+        r = self.refused("cannot read gone.txt", [{"id": "run", "kind": "record", "how": "make test", "out": "gone.txt"}], idea(words("ok", "run")))
+        self.assertIn("1 problem", r.stdout)
 
-    def test_recommendation_without_reasons(self):
-        f = Folder(self)
-        r = f.build([SAID], [{"t": "Use the ISO form.", "from": [{"own": "recommendation"}]}])
-        self.refused(r, f, "shows its reasons")
+    def test_proposal_without_the_case_against_it(self):
+        self.refused("the strongest case against it", [SAID], idea({"own": "recommendation"}, proposed=True, why="Fewer files."))
 
     def test_reading_that_names_no_source(self):
-        f = Folder(self)
-        r = f.build([SAID], [{"t": "They mean the nightly run.", "from": [{"own": "reading"}]}])
-        self.refused(r, f, "names the source it reads")
+        self.refused("a reading names the source it reads", [SAID], idea({"own": "reading"}))
 
-    def test_key_that_is_not_in_the_saved_copy(self):
+    def test_misspelt_field(self):
+        self.refused("has no field txt", [SAID], idea(words("files sortable"), txt="more"))
+
+    def test_title_too_long_to_read_from_far_away(self):
+        self.refused("the title has 41 characters", [SAID], idea(words("files sortable"), title="x" * 41))
+
+    def test_id_used_twice(self):
+        self.refused("id one is used twice", [SAID], idea(words("files sortable")), idea(words("the importer")))
+
+    def test_phrase_that_is_not_in_the_saved_copy(self):
         f = Folder(self)
-        f.write("copy.txt", "A date is written year first.")
-        source = {"id": "p", "kind": "passage", "by": "A Body", "url": "https://example.com/p", "gist": "Year-first dates sort as text.", "find": "month first", "copy": "copy.txt"}
-        r = f.build([source], [{"t": "Year-first dates sort as text.", "from": [{"src": "p"}]}])
-        self.refused(r, f, "is not in copy.txt")
+        f.write("copy.txt", "The day comes last.")
+        self.refused("is not in copy.txt", [{"id": "page", "kind": "passage", "by": "A", "url": "https://example.com/a", "gist": "Day first.", "find": "day comes first", "copy": "copy.txt"}], idea({"src": "page"}), folder=f)
 
     def test_paraphrase_that_reprints_the_source(self):
         f = Folder(self)
-        line = "Because the largest unit comes first and every field has a fixed width, sorting works."
-        f.write("copy.txt", line)
-        source = {"id": "p", "kind": "passage", "by": "A Body", "url": "https://example.com/p", "gist": line, "copy": "copy.txt"}
-        r = f.build([source], [{"t": "Year-first dates sort as text.", "from": [{"src": "p"}]}])
-        self.refused(r, f, "paraphrase it")
+        text = "The profile fixes one order, year then month then day, with a fixed width for each of them."
+        f.write("copy.txt", text)
+        self.refused("paraphrase it", [{"id": "page", "kind": "passage", "by": "A", "url": "https://example.com/a", "gist": text, "copy": "copy.txt"}], idea({"src": "page"}), folder=f)
 
-    def test_page_over_the_size_limit(self):
-        f = Folder(self)
-        r = f.build([SAID], [on_said("The files stay sortable.", "Keep the files sortable")], "--limit", "500")
-        self.refused(r, f, "the limit is 500")
+    def test_page_that_is_not_there(self):
+        self.refused("no file at", [SAID], idea(words("files sortable")), pages=[{"id": "a", "title": "A", "about": "One way.", "file": "gone.html"}])
 
-    def test_block_the_renderer_does_not_draw(self):
+    def test_page_tied_to_no_idea(self):
         f = Folder(self)
-        f.write("exhibit.json", json.dumps({"sources": [SAID], "content": {"title": [LABEL], "sections": [{"id": "s", "title": [LABEL], "blocks": [{"type": "mindmap", "units": [LABEL]}]}]}}))
-        r = run(f.path / "exhibit.json", f.out)
-        self.refused(r, f, "does not draw the block types: mindmap")
+        f.write("a.html", "<h1>A</h1>")
+        self.refused("names no idea", [SAID], idea(words("files sortable")), folder=f, pages=[{"id": "a", "title": "A", "about": "One way.", "file": "a.html", "shows": ["two"]}])
 
-    def test_key_the_renderer_does_not_read(self):
+    def test_board_the_person_has_worked_on(self):
         f = Folder(self)
-        f.write("exhibit.json", json.dumps({"sources": [SAID], "content": {"title": [LABEL], "sections": [{"id": "s", "title": [LABEL], "blocks": [{"type": "para", "text": [LABEL]}]}]}}))
-        r = run(f.path / "exhibit.json", f.out)
-        self.refused(r, f, "does not draw the keys: text")
-
-    def test_quote_that_is_only_part_of_a_word_or_number(self):
-        f = Folder(self)
-        source = {"id": "run", "kind": "record", "how": "make test", "text": "Ran 12 tests\n10 failures"}
-        r = f.build([source], [{"t": "No test failed.", "from": [{"src": "run", "q": "0 failures"}]}])
-        self.refused(r, f, "is not in run")
-
-    def test_key_too_short_to_mark_one_place(self):
-        f = Folder(self)
-        f.write("copy.txt", "A date is written year first.")
-        source = {"id": "p", "kind": "passage", "by": "A Body", "url": "https://example.com/p", "gist": "Year-first dates sort as text.", "find": "a", "copy": "copy.txt"}
-        r = f.build([source], [{"t": "Year-first dates sort as text.", "from": [{"src": "p"}]}])
-        self.refused(r, f, "find is 1 characters")
-
-    def test_recommendation_whose_only_reason_is_a_label(self):
-        f = Folder(self)
-        r = f.build([SAID], [{"t": "Use the ISO form.", "from": [{"own": "recommendation"}], "why": [LABEL]}])
-        self.refused(r, f, "shows its reasons")
-
-    def test_line_number_past_the_last_line(self):
-        f = Folder(self)
-        f.write("notes.txt", "one\ntwo\n")
-        source = {"id": "notes", "kind": "file", "path": "notes.txt", "lines": [3, 3]}
-        r = f.build([source], [{"t": "There is a third line.", "from": [{"src": "notes"}]}])
-        self.refused(r, f, "within the 2 lines")
-
-    def test_output_folder_that_does_not_exist(self):
-        f = Folder(self)
-        f.out = f.path / "missing" / "out.html"
-        r = f.build([SAID], [on_said("The files stay sortable.", "Keep the files sortable")])
-        self.refused(r, f, "cannot write")
-
-    def test_renderer_that_needs_storage(self):
-        f = Folder(self)
-        f.write("mine.html", "<script>window.EXHIBIT=/*__EXHIBIT__*/null;localStorage.x=1;</script>")
-        r = f.build([SAID], [on_said("The files stay sortable.", "Keep the files sortable")], "--renderer", str(f.path / "mine.html"))
-        self.refused(r, f, "uses localStorage")
+        f.build([SAID], idea(words("files sortable")))
+        b = f.board()
+        b["log"].append({"rev": 2, "at": "03-02 10:00", "by": "you", "say": "“Keep files sortable”: agree"})
+        f.write("board/board.json", json.dumps(b))
+        r = f.build([SAID], idea(words("the importer")))
+        self.assertEqual((r.returncode, f.board()), (1, b))
 
 
 if __name__ == "__main__":
