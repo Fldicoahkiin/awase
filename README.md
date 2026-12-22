@@ -55,7 +55,7 @@ In Claude Code the commands are named `/awase:<name>`, for example `/awase:probe
 
 **`decide`** — A trade-off that only you can make. Lays it out, then records the decision with its reason, its scope, and when it stops applying. Output: an entry in `decisions.md`.
 
-**`brief`** — Gathers material, sorts your words into constraints, purpose, feel and dropped, and writes a brief. A fresh context produces the result from the brief alone (two to four directions for design or copy), and another reviews it. Output: the result and the review marks.
+**`brief`** — Gathers material, sorts your words into constraints, purpose, feel and dropped, and writes a brief. A fresh context produces the result from the brief alone (for design or copy, one finished screen or passage for each main kind of answer), and another reviews it. Output: the result and the review marks.
 
 **`review`** — A context that never saw the work reads it as its reader would and marks what only makes sense to someone who was there, and wording that reads as generated. Before that, a script lists the stretches the work shares with what you wrote in the conversation, which a reader who never saw it cannot find. Output: a list of marks with rewrites. In Claude Code the plugin ships that reader as the `awase:cold-reader` subagent, which starts without your CLAUDE.md files and has no file-editing tools.
 
