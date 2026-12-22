@@ -74,6 +74,12 @@ def script(value):
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
+def work(folder, path):
+    """The file of a page, or None when the path leads out of the board's works folder or to a kind that is not shown."""
+    works, f = (folder / "works").resolve(), (folder / path).resolve()
+    return f if works in f.parents and f.is_file() and f.suffix.lower() in TYPES else None
+
+
 class Board:
     """The board's file, and everyone who follows it."""
 
@@ -237,11 +243,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/events":
             return self.events(board, self.path.endswith("?agent"))
         if path.startswith("/works/"):
-            works = board.folder / "works"
-            f = (board.folder / urllib.parse.unquote(path[1:])).resolve()
-            kind = TYPES.get(f.suffix.lower())
-            if not kind or not f.is_file() or works.resolve() not in f.parents:
+            f = work(board.folder, urllib.parse.unquote(path[1:]))
+            if not f:
                 return self.reply(404)
+            kind = TYPES[f.suffix.lower()]
             body = f.read_bytes() + (LEAVE.encode() if f.suffix.lower() == ".html" else b"")
             return self.reply(200, body, kind, Content_Security_Policy="sandbox allow-scripts")
         self.reply(404)
@@ -517,7 +522,9 @@ def export(folder, out):
     b, files = Board(folder).load(), {}
     for n in b["nodes"].values():
         if n["kind"] == "page":
-            f = folder / n["file"]
+            f = work(folder, n["file"])
+            if not f:
+                sys.exit("nothing written: the page %s names a file that is not in the board's works folder: %s" % (n["id"], n["file"]))
             if f.suffix.lower() == ".html":
                 files[n["file"]] = f.read_text(encoding="utf-8", errors="replace") + LEAVE
             else:

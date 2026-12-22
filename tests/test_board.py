@@ -139,6 +139,15 @@ class Commands(Case):
         self.assertNotIn(str(SKILL.parent), (self.folder.parent / "one.html").read_text(encoding="utf-8"))
 
 
+    def test_board_that_names_a_file_outside_its_folder_is_not_exported(self):
+        (self.folder.parent / "private.json").write_text("{}", encoding="utf-8")
+        b = self.board()
+        b["nodes"]["forms"]["file"] = "works/../../private.json"
+        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
+        self.agent("export", str(self.folder.parent / "one.html"))
+        self.assertFalse((self.folder.parent / "one.html").exists())
+
+
 class Server(Case):
     def status(self, path, **headers):
         try:
