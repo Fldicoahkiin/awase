@@ -422,24 +422,36 @@ class InTheBrowser(Case):
 
     def test_what_is_settled_in_a_page_comes_back_to_the_board_and_to_the_page(self):
         self.serve()
-        nid = self.put_page("""<button onclick="parent.postMessage({board:'say',text:'Year first',data:{form:'iso'}},'*')">Year first</button><p></p>
+        nid = self.put_page("""<button onclick="parent.postMessage({board:'choice',text:'Year first',data:{form:'iso'}},'*')">Year first</button><p></p>
 <script>addEventListener("message",function(e){document.querySelector("p").textContent="was "+e.data.data.form});parent.postMessage({board:"ready"},"*")</script>""")
         page = self.open(self.url)
         self.thing(page, nid).get_by_role("button", name="Open").click()
         page.frame_locator('[data-id="%s"] iframe' % nid).get_by_role("button", name="Year first").click()
+        expect(page.locator("#tell")).to_contain_text("Year first")
+        page.get_by_role("button", name="Hand this to the agent").click()
         expect(self.thing(page, nid).locator(".result")).to_contain_text("Year first")
         self.saved(page)
         self.assertIn("settled in “Pick a form”: Year first", self.agent("read").stdout)
         again = self.open(self.url)
         expect(again.frame_locator('[data-id="%s"] iframe' % nid).get_by_text("was iso")).to_be_attached()
 
-    def test_page_cannot_speak_for_the_person(self):
+    def test_page_cannot_settle_anything_by_itself(self):
         self.serve()
-        nid = self.put_page("""<p>quiet</p><script>parent.postMessage({board:"say",text:"I agree"},"*");addEventListener("message",function(){});</script>""")
+        nid = self.put_page("""<script>parent.postMessage({board:"choice",text:"I agree"},"*")</script>""")
         page = self.open(self.url)
-        expect(page.frame_locator('[data-id="%s"] iframe' % nid).get_by_text("quiet")).to_be_attached()
+        self.thing(page, nid).get_by_role("button", name="Open").click()
+        expect(page.locator("#tell")).to_contain_text("I agree")
+        page.get_by_role("button", name="Close it").click()
         self.saved(page)
         self.assertIsNone(self.node(nid).get("result"))
+
+    def test_page_cannot_leave_for_another_address(self):
+        self.serve()
+        self.put_page("""<script>location.href="http://127.0.0.1:9/"</script>""")
+        page = self.browser.new_page()
+        self.addCleanup(page.close)
+        with page.expect_console_message(lambda m: "frame-src" in m.text, timeout=20000):
+            page.goto(self.url)
 
     def test_heading_opens_the_page_that_lays_out_its_group(self):
         self.serve()

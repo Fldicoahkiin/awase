@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Exhibit</title>
 <style>
@@ -114,6 +115,7 @@ svg.w .hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:point
 .work .words b{color:var(--pin);font-weight:600;margin-right:6px}
 .work .words mark{background:color-mix(in srgb,var(--pin) 26%,transparent);color:inherit}
 .work .words .result span{white-space:pre-line}.work .words b{white-space:nowrap}
+#tell .choice{max-width:min(640px,60vw);font-size:13px;line-height:1.4;padding:0 8px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .group .enter{margin-left:auto}.far .group .enter{font-size:20px;padding:4px 14px}
 .work .words p{margin:0;display:flex;gap:2px;align-items:baseline}
 .work .words .quiet{margin-left:auto;padding-left:8px;white-space:nowrap}
@@ -181,7 +183,7 @@ var WORDS={zh:{
 "What you said":"你说的","word for word":"原话，一字没改","What I understood":"我理解的","in my words":"我的转述，不对就改","What it stands on":"依据","files, output and articles":"文件、输出和文章","What was made":"做出来的","open one to use it here":"点「打开」，在画布里直接用","Not settled":"还没想定的",
 "and":"而且","but":"但是","so":"所以","because":"因为","This one does it":"这版做到了","This one misses it":"这版没做到","does it":"做到了","misses it":"没做到",
 "Adopt":"采纳","Reject":"弃用","Keep":"保留","Agree":"同意","No":"不对","reading":"我的读法","inference":"我的推断","recommendation":"我的建议",
-"waits for you":"等你定","answered":"回了你","{0} lines of talk":"{0} 句","was in “{0}”":"原来在「{0}」","yours":"你写的","fold":"收起","the whole":"看全文","paraphrase":"转述，不是原文","Open the page":"打开原文","Open “{0}”":"打开「{0}」","You settled":"你定的","settled in “{0}”: {1}":"在「{0}」里定了：{1}","took back what was settled in “{0}”":"收回在「{0}」里定的","search it for “{0}”":"在页面里搜「{0}」","not checked against a copy":"没有对照存档核过","what I saw, with no output to keep":"我看到的，没有留下输出",
+"waits for you":"等你定","answered":"回了你","{0} lines of talk":"{0} 句","was in “{0}”":"原来在「{0}」","yours":"你写的","fold":"收起","the whole":"看全文","paraphrase":"转述，不是原文","Open the page":"打开原文","Open “{0}”":"打开「{0}」","You settled":"你定的","Hand this to the agent":"就这样，交给 agent","Settle it":"就这样","settled in “{0}”: {1}":"在「{0}」里定了：{1}","took back what was settled in “{0}”":"收回在「{0}」里定的","search it for “{0}”":"在页面里搜「{0}」","not checked against a copy":"没有对照存档核过","what I saw, with no output to keep":"我看到的，没有留下输出",
 "Pull a line from “{0}”":"从「{0}」拉一条线","Open":"打开","Enlarge":"看大图","Note":"批注","Click the spot you mean":"点画框里要说的那个位置","remove":"去掉","go there":"去看整段",
 "Why: ":"理由 ","Against: ":"反对的理由 ","You changed this. It said: “{0}”":"你改过这句。agent 原来写的是：「{0}」","The agent would write: ":"agent 想改成：","It would rest on: ":"换成依据 ","Take it":"换上","Keep mine":"不换","Keep it":"留下","Drop it":"不要","Take off":"拿掉","Edit":"改字","Add below":"在下面加一条","Back to “{0}”":"放回「{0}」","From the one before":"和上一条","Say something to the agent":"跟 agent 说一句","What is wrong? The agent will read it":"哪里不对？写给 agent","Send":"说","Remove this line":"去掉这条线","What about this spot?":"这里怎么了","Save":"记下",
 "+ Add":"＋ 加一条","Undo":"撤销","Zoom out":"缩小","Zoom in":"放大","Back to 100%":"回到 100%","See all":"看全","How it works":"怎么用","Map":"缩略图","Make it an idea":"拿出来，当一条","Show the agent":"让 agent 看一眼","Copy my changes":"复制我的改动","Copy":"复制","Copied":"已复制","Close":"关闭","Go":"去看","Close it":"收起来",
@@ -654,17 +656,23 @@ function note(i,ev){
 /* using the page inside a frame: the board moves up to it and hands it the pointer */
 function use(i){
   if(noting)return;if(!before)before={X:X,Y:Y,Z:Z,fit:fitted};sel=null;using=i;render();var a=at(i),y=a.y+37,h=236;Z=Math.min((innerWidth-24)/a.w,(innerHeight-84)/h);refocus();a=at(i);step(1);a=goal[i];
-  X=(innerWidth-a.w*Z)/2-a.x*Z;Y=64+(innerHeight-76-h*Z)/2-(a.y+els[i].querySelector(".shot").offsetTop)*Z;fitted=false;cam(true);document.body.classList.add("using");tell((/\.html?$/.test(node(i).file)?_("Using “{0}”",name(i)):_("Looking at “{0}”",name(i))),_("Close it"),leave);clearTimeout(tellT);["top","tools","mini","head"].forEach(function(k){$(k).hidden=true;});
+  X=(innerWidth-a.w*Z)/2-a.x*Z;Y=64+(innerHeight-76-h*Z)/2-(a.y+els[i].querySelector(".shot").offsetTop)*Z;fitted=false;cam(true);document.body.classList.add("using");offer(i);["top","tools","mini","head"].forEach(function(k){$(k).hidden=true;});
 }
-/* What a page may tell the board: that it wants to close, that it is ready for what was settled in it before, and what the person settles in it now. */
+/* What a page may tell the board: that it wants to close, that it is ready for what was settled in it before, and what its choices come to now.
+   Only the person hands that over, with a button of the board's own that stands beside the words. */
+var offers={};
 addEventListener("message",function(ev){
   var d=ev.data,i=Object.keys(els).filter(function(k){var f=node(k)&&node(k).kind==="page"&&els[k].querySelector("iframe");return f&&f.contentWindow===ev.source;})[0],r;if(!i||!d)return;
   if(d==="leave-page"){if(using===i)leave();return;}
   if(d.board==="ready"&&node(i).result)ev.source.postMessage({board:"data",data:node(i).result.data},"*");
-  if(d.board!=="say"||using!==i||typeof d.text!=="string"||!d.text.trim()||navigator.userActivation&&!navigator.userActivation.isActive)return;
-  r={text:d.text.trim().slice(0,4000),data:d.data===undefined?null:d.data};if(JSON.stringify(r).length>40000)r.data=null;
-  leave();commit([{op:"set",id:i,fields:{result:r}}],_("settled in “{0}”: {1}",name(i),r.text));if(live)$("handover").click();
+  if(d.board!=="choice"||typeof d.text!=="string")return;
+  r={text:d.text.trim().slice(0,4000),data:d.data===undefined?null:d.data};if(JSON.stringify(r).length>40000)r.data=null;offers[i]=r.text?r:null;if(using===i)offer(i);
 });
+/* The bar over an open page: its name and a way out, or what its choices come to and a way to hand that over. */
+function offer(i){
+  var r=offers[i],e=$("tell"),w,b;tell(/\.html?$/.test(node(i).file)?_("Using “{0}”",name(i)):_("Looking at “{0}”",name(i)),_("Close it"),leave);clearTimeout(tellT);if(!r)return;
+  w=el("span","choice",r.text);w.title=r.text;e.replaceChild(w,e.firstChild);b=btn(live?_("Hand this to the agent"):_("Settle it"),"go",function(){leave();commit([{op:"set",id:i,fields:{result:r}}],_("settled in “{0}”: {1}",name(i),r.text));if(live)$("handover").click();});b.id="settle";e.lastChild.className="";e.appendChild(b);
+}
 function leave(){if(!using)return;var i=using;using=null;$("tell").hidden=true;["top","tools","mini","head"].forEach(function(k){$(k).hidden=false;});choose(null);if(els[i])els[i].focus({preventScroll:true});}
 
 /* Runs `f` in the next frame. Asked again before that, only the last `f` runs. */

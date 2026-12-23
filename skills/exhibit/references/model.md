@@ -63,20 +63,20 @@ A source and an own mark are two objects in `from`.
 
 ### What a page tells the board
 
-A page in which the person settles something hands the result over from the click on its own button:
+A page in which the person settles something tells the board what the choices come to, once when it opens and again after each change:
 
 ```js
-parent.postMessage({board: "say", text: "Keep: the short form. Drop: the zone.", data: {short: "keep", zone: "drop"}}, "*");
+parent.postMessage({board: "choice", text: "Keep: the short form. Drop: the zone.", data: {short: "keep", zone: "drop"}}, "*");
 ```
 
-The board closes the page, keeps `text` on its card as what the person settled, and hands over to the agent. Write `text` so that it can be read without the page: at most 4000 characters, one line for each decision. `data` is anything JSON can hold, up to about 40,000 characters. To start again from it, a page asks when it is ready, and is answered if something was settled before:
+While the page is open the board shows `text` in its own bar, beside the button that hands it over. When the person presses that button, the board closes the page, keeps `text` on its card as what they settled, and tells the agent. The page needs no such button of its own. Write `text` so that it can be read without the page: at most 4000 characters, one line for each decision. `data` is anything JSON can hold, up to about 40,000 characters. To start again from it, a page asks when it is ready, and is answered if something was settled before:
 
 ```js
 addEventListener("message", (e) => { if (e.source === parent && e.data?.board === "data") restore(e.data.data); });
 parent.postMessage({board: "ready"}, "*");
 ```
 
-The board takes a result only from the page the person has open and only right after a click or a key press. When the page is opened outside a board, `parent === window`; show the text there to be copied.
+When the page is opened outside a board, `parent === window`; give it a button there that shows the text to be copied. A page in a frame cannot leave for another address.
 
 ## Sources
 
