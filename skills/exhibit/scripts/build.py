@@ -69,8 +69,7 @@ def board(doc, c):
             f["own"] = own[0]
         if "joins" in x:
             f["rel"] = x["joins"]
-        if "at" in x:
-            f["at"] = x["at"]
+        f.update({k: x[k] for k in ("at", "side") if k in x})
         add(x["id"], "idea", parent, key=x.get("title", ""), text=x.get("text", ""), why=x.get("why", ""), against=x.get("against", ""), quotes=quotes, state="proposed" if x.get("proposed") else "set", **f)
         for k in x.get("ideas", []):
             idea(k, x["id"])
@@ -80,7 +79,7 @@ def board(doc, c):
     for nid, name in (("S", "said"), ("G", "ideas"), ("W", "work" if work else "pages")) + ((("V", "pages"),) if work and doc.get("pages") else ()) + (("D", "loose"),):
         add(nid, "column", "", key=labels.get(name, ""), name=name)
     for i, g in enumerate(doc["groups"]):
-        add(g["id"], "group", "G", key=g["title"], color=i % 5)
+        add(g["id"], "group", "G", key=g["title"], color=i % 7, **({"side": g["side"]} if "side" in g else {}))
         for x in g.get("ideas", []):
             idea(x, g["id"])
     for i, x in enumerate(doc.get("loose", [])):

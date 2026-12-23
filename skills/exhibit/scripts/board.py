@@ -3,6 +3,8 @@
   board.py open DIR [--port N] [--lang en|zh] [--title T]
                                      show a folder of files as a board and keep every change; runs until stopped. HTML, pictures, Markdown,
                                      tables, video and audio are pages; subfolders are panels; a saved file is shown at once
+  board.py outline FILE DIR [--title T] [--lang en|zh]
+                                     make a board from a mind map (.xmind) or an indented outline (.md, .txt), to be thought further
   board.py serve DIR [--port N]      open the board at http://127.0.0.1:N/ and keep every change; runs until stopped
   board.py wait DIR                  return when the person asks something or hands the board over, then print `read`
   board.py read DIR [--all]          what the person did since the last read, one line each with the id of the thing
@@ -54,6 +56,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -61,13 +64,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import folder as pages  # noqa: E402
+import outline  # noqa: E402
 from build import card, place  # noqa: E402
 from check import JOINS, LANGS, OWN, PAGES, TITLE, Check, load, report, span  # noqa: E402
 
 HOST, PORT = "127.0.0.1", 8766
 FIELDS = {"parent", "order", "rel", "key", "text", "by", "state", "off", "verdict", "quotes", "why", "against", "talk", "edited", "home", "unread", "next", "own",
-          "kind", "of", "about", "url", "find", "checked", "account", "prose", "file", "date", "pins", "said", "group", "result", "at", "size", "versions", "stamp", "path", "gone"}
-KINDS = ("idea", "source", "page")
+          "kind", "of", "about", "url", "find", "checked", "account", "prose", "file", "date", "pins", "said", "group", "result", "at", "size", "versions", "stamp", "path", "gone", "side", "color"}
+KINDS = ("idea", "source", "page", "group")
 NODE_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}\Z")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webp": "image/webp",
          ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".woff2": "font/woff2",
@@ -190,7 +194,7 @@ class Board:
             told = {k: change[k] for k in ("ops", "by", "say", "waiting", "picked", "read", "from") if k in change}
             told["rev"] = b["rev"]
             if change.get("say"):
-                b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "agent" if change.get("by") == "agent" else "you", "say": " / ".join(filter(None, map(str.strip, str(change["say"]).splitlines())))[:5000], "on": next((op["id"] for op in change.get("ops", [])), "")}])[-LOG:]
+                b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "agent" if change.get("by") == "agent" else "you", "say": " / ".join(filter(None, map(str.strip, str(change["say"]).splitlines())))[:5000], "on": str(change.get("on") or next((op["id"] for op in change.get("ops", [])), ""))[:80]}])[-LOG:]
             self.save(b)
             if change.get("cid"):
                 self.done = (self.done + [change["cid"]])[-200:]
@@ -272,7 +276,7 @@ def apply(b, change):
                     return problem
             nodes[nid] = n
         elif kind == "del":
-            if nid in nodes and nodes[nid]["kind"] in ("column", "group"):
+            if nid in nodes and nodes[nid]["kind"] == "column":
                 return "%s is a part of the board's frame" % nid
             for k in [k for k in nodes if under(nodes, k, nid)]:
                 nodes.pop(k)
@@ -564,6 +568,23 @@ def serve(folder, port):
     finally:
         server.server_close()
         (folder / ".server").unlink(missing_ok=True)
+    return 0
+
+
+def from_outline(file, folder, a):
+    """Makes a board from a mind map or an outline. A board that is there is left as it is."""
+    own(folder)
+    if (folder / "board.json").exists():
+        sys.exit("nothing written: there is a board in %s" % folder)
+    try:
+        b = outline.board(file, a.title, a.lang or "en")
+        if not a.lang and any(pages.CJK.search(n["key"] + n["text"]) for n in b["nodes"].values()):
+            b = outline.board(file, a.title, "zh")
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, zipfile.BadZipFile) as e:
+        sys.exit("%s cannot be read as a mind map or an outline: %s" % (file, e))
+    folder.mkdir(parents=True, exist_ok=True)
+    Board(folder).save(b)
+    print("%d ideas, %d lines between branches\nboard written to %s" % (sum(n["kind"] in ("idea", "group") for n in b["nodes"].values()), len(b["links"]), folder))
     return 0
 
 
@@ -875,6 +896,11 @@ def main(argv):
     c.add_argument("--lang", choices=LANGS)
     c.add_argument("--title")
     s.add_parser("list")
+    c = s.add_parser("outline")
+    c.add_argument("file")
+    c.add_argument("dir")
+    c.add_argument("--title")
+    c.add_argument("--lang", choices=LANGS)
     command("wait")
     command("read").add_argument("--all", action="store_true")
     command("show")
@@ -909,6 +935,8 @@ def main(argv):
             print("%s  %s\n  %s  %s" % (x["at"], x["title"], x["url"] or "not open", x["dir"]))
         return 0
     folder = Path(a.dir).resolve()
+    if a.cmd == "outline":
+        return from_outline(Path(a.file).resolve(), folder, a)
     if a.cmd == "open":
         return show_folder(folder, a)
     if (folder / pages.STATE / "board.json").is_file():

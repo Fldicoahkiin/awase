@@ -40,7 +40,8 @@ Other paths in the document (`copy`, `out`, a page's `file`) are absolute or rel
 - `joins`: how the idea follows the one before it in its group: `and`, `but`, `so` or `because`. Leave it out where the ideas stand side by side.
 - `proposed`: `true` for a suggestion that waits for the person.
 - `why` and `against`: the reasons, and the strongest case against. Both are needed when the idea is `proposed` or carries `recommendation`; any idea may have them.
-- `ideas`: what hangs under this idea, at most two levels deep.
+- `ideas`: the ideas that follow from this one, at most sixteen levels deep.
+- `side`: which way the branch leaves the idea before it in the tree: `right`, `left`, `up` or `down`. Leave it out, and it goes the way the tree grows. A group may have one too.
 - `at`: the idea's value on one or more axes, such as `{"when": "sunday", "who": "tom"}`.
 
 Groups are numbered in their order and drawn in it. `loose` is a list of ideas in the same form that have no place yet.
@@ -67,7 +68,7 @@ A source and an own mark are two objects in `from`.
 ```
 
 - `axes`: each axis under its name, with a `title` and at least two values in `of`, in the order they stand in. The title of a value, at most 40 characters, stands over its column, beside its row or over its panel. For quantities, use ranges as values.
-- `views`: at most six questions, in the order of their tabs; the first is open when the board opens. `title` has at most 40 characters. `across` names the axis whose values stand side by side, `down` the one whose values stand one below the other, `each` the one whose values get a panel each. Any of them may be left out, and one of them may be `group`, which stands for the groups of the document. A view with none of the three shows the groups between the person's words and the sources, joined by lines. When `views` is missing the board has that view alone.
+- `views`: at most six questions, in the order of their tabs. Before them the board puts the tree of the groups and their ideas, and opens on it. A view with `grow` takes the place of that tree, with a title and a direction of its own: `spine` (a line from the subject to the right, which the groups leave upward and downward in turn), `right`, `left`, `down`, `up`, or `both` (to the right and to the left). `title` has at most 40 characters. `across` names the axis whose values stand side by side, `down` the one whose values stand one below the other, `each` the one whose values get a panel each. Any of them may be left out, and one of them may be `group`, which stands for the groups of the document. A view with none of the three shows the groups between the person's words and the sources, joined by lines. When `views` is missing the board has that view and the tree.
 - A thing stands in a picture when it has a value on every axis the view uses. An idea without one that hangs under an idea with one goes along with it. The rest is folded into one line under the picture. A picture shows no words and sources until an idea is opened; then those it rests on come beside it.
 - `links`: `from` and `to` are ideas, `joins` is `and`, `but`, `so` or `because` (default `so`).
 

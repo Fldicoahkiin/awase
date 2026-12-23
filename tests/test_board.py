@@ -4,6 +4,7 @@ The browser tests run when Playwright and its Chromium are installed, and are sk
 Run from the repository root: python3 -m unittest discover tests
 """
 import base64
+import io
 import json
 import os
 import shutil
@@ -14,6 +15,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -207,6 +209,8 @@ OVERLAPS = """() => { const e = [...document.querySelectorAll('.n')], r = e.map(
 class Browser(Case):
     """A board opened in a browser."""
 
+    view = ""
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -222,7 +226,7 @@ class Browser(Case):
         page = self.browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion=reduced_motion)
         self.addCleanup(page.close)
         page.set_default_timeout(20000)
-        page.goto(url or self.serve())
+        page.goto((url or self.serve()) + self.view)
         page.wait_for_selector(".idea, .work")
         return page
 
@@ -258,6 +262,10 @@ class Browser(Case):
 
 @unittest.skipUnless(sync_playwright, "Playwright is not installed")
 class InTheBrowser(Browser):
+    """The list between the person's words and the sources."""
+
+    view = "#trace"
+
     def test_whole_board_is_in_the_first_view(self):
         page = self.open()
         self.assertTrue(page.evaluate("() => [...document.querySelectorAll('.n')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })"))
@@ -605,6 +613,8 @@ class InTheBrowser(Browser):
 class AnotherQuestion(Browser):
     """The same ideas, placed by what is asked."""
 
+    view = "#why"
+
     example = SKILL / "example" / "birthday" / "exhibit.json"
 
     def ask(self, page, number, view):
@@ -622,12 +632,12 @@ class AnotherQuestion(Browser):
         page = self.open()
         self.ask(page, 3, "where")
         expect(self.thing(page, "money")).to_be_hidden()
-        page.get_by_role("button", name="13 more are not part of this question").click()
+        page.get_by_role("button", name="more are not part of this question").click()
         expect(self.thing(page, "money")).to_be_visible()
 
     def test_nothing_overlaps_in_a_picture(self):
         page = self.open()
-        for number, view in ((2, "pulls"), (3, "where"), (4, "days")):
+        for number, view in ((3, "where"), (4, "days")):
             with self.subTest(view):
                 self.ask(page, number, view)
                 self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
@@ -654,23 +664,19 @@ class AnotherQuestion(Browser):
         self.thing(page, "lake-ros").focus()
         page.keyboard.press("Alt+ArrowRight")
         self.saved(page)
-        self.assertIn("moved “14 steps to the door” from “Lake house”, “Aunt Ros gets in” to “Restaurant in town”, “Aunt Ros gets in”", self.agent("read").stdout)
+        self.assertIn("moved “14 steps, no ramp” from “Lake house”, “Aunt Ros gets in” to “Restaurant in town”, “Aunt Ros gets in”", self.agent("read").stdout)
 
     def test_open_idea_brings_the_words_it_rests_on(self):
         page = self.open()
         self.ask(page, 3, "where")
         expect(self.thing(page, "src-talk")).to_be_hidden()
-        self.thing(page, "train").click()
+        self.thing(page, "lake-calm").click()
         expect(self.thing(page, "src-talk")).to_be_visible()
 
-    def test_long_board_folds_a_group_that_another_question_lays_out(self):
-        b = self.board()
-        for i in range(8):
-            b["nodes"]["more%d" % i] = dict(b["nodes"]["money"], id="more%d" % i, order=10 + i)
-        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
+    def test_long_list_shows_the_first_points_until_they_are_opened(self):
         page = self.open()
         expect(self.thing(page, "train")).to_be_hidden()
-        self.thing(page, "where").get_by_role("button", name="open here").click()
+        self.thing(page, "money").get_by_role("button", name="Unfold 4").click()
         expect(self.thing(page, "train")).to_be_visible()
 
     def test_question_the_agent_adds_appears_beside_the_others(self):
@@ -694,9 +700,173 @@ class AnotherQuestion(Browser):
     def test_open_idea_stays_open_under_another_question(self):
         page = self.open()
         self.ask(page, 3, "where")
-        self.thing(page, "train").click()
+        self.thing(page, "lake-calm").click()
         page.locator("#ask-why").click()
-        expect(page.locator(".idea.sel")).to_have_attribute("data-id", "train")
+        expect(page.locator(".idea.sel")).to_have_attribute("data-id", "lake-calm")
+
+
+@unittest.skipUnless(sync_playwright, "Playwright is not installed")
+class Tree(Browser):
+    """How the thinking goes on: ideas that grow from one another in any direction."""
+
+    example = SKILL / "example" / "birthday" / "exhibit.json"
+
+    def menu(self, page, nid, item):
+        self.thing(page, nid).click(button="right")
+        page.get_by_role("menuitem", name=item).click()
+
+    def written(self, text):
+        return next(n for n in self.board()["nodes"].values() if n["text"] == text)
+
+    def test_board_opens_on_the_thinking(self):
+        page = self.open()
+        expect(page.locator("#ask-tree")).to_have_attribute("aria-selected", "true")
+
+    def test_nothing_overlaps_whichever_way_the_tree_grows(self):
+        page = self.open()
+        for way in ("along a line", "to the right", "to both sides", "downward"):
+            with self.subTest(way):
+                if way != "along a line":
+                    page.mouse.click(8, 300, button="right")
+                    page.get_by_role("menuitem", name="Let it grow " + way).click()
+                self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
+
+    def test_idea_added_below_another_hangs_there(self):
+        page = self.open()
+        self.menu(page, "ros", "Add below")
+        page.keyboard.type("Could two of us carry her?")
+        page.keyboard.press("Enter")
+        self.saved(page)
+        new = self.written("Could two of us carry her?")
+        self.assertEqual((new["parent"], new["side"]), ("ros", "down"))
+        self.assertGreater(self.thing(page, new["id"]).bounding_box()["y"], self.thing(page, "ros").bounding_box()["y"])
+
+    def test_tab_goes_on_from_an_idea(self):
+        page = self.open()
+        self.thing(page, "money").focus()
+        page.keyboard.press("Tab")
+        page.keyboard.type("Share the cost")
+        page.keyboard.press("Enter")
+        self.saved(page)
+        self.assertEqual(self.written("Share the cost")["parent"], "money")
+
+    def test_branch_dropped_at_the_end_of_an_idea_goes_on_from_it(self):
+        page = self.open()
+        to = self.thing(page, "s-home").bounding_box()
+        self.drag(page, "ask", to["x"] + to["width"] + 45, to["y"] + 8)
+        self.saved(page)
+        self.assertEqual(self.node("ask")["parent"], "s-home")
+
+    def test_two_far_ideas_are_joined_from_the_menu(self):
+        page = self.open()
+        self.menu(page, "money", "Join it to something")
+        self.thing(page, "eat-cost").click()
+        self.saved(page)
+        self.assertIn(("money", "eat-cost"), [(x["a"], x["b"]) for x in self.board()["links"]])
+
+    def test_agent_is_asked_to_think_on_from_an_idea(self):
+        page = self.open()
+        self.menu(page, "fuss", "Ask the agent go on")
+        self.saved(page)
+        self.assertIn("asks you to think on from “That is a fuss”  [fuss]", self.agent("read").stdout)
+
+    def test_outline_pasted_under_an_idea_becomes_its_branch(self):
+        page = self.open()
+        self.thing(page, "money").focus()
+        page.evaluate("() => { const d = new DataTransfer(); d.setData('text/plain', '- one\\n  - two\\n- three'); document.activeElement.dispatchEvent(new ClipboardEvent('paste', {clipboardData: d, bubbles: true, cancelable: true})); }")
+        self.saved(page)
+        self.assertEqual((self.written("one")["parent"], self.written("two")["parent"]), ("money", self.written("one")["id"]))
+
+    def test_folded_branch_says_how_much_is_behind_it(self):
+        page = self.open()
+        self.menu(page, "want", "Fold 15")
+        expect(self.thing(page, "surprise")).to_be_hidden()
+        expect(self.thing(page, "want")).to_contain_text("+15")
+
+    def test_open_idea_leaves_the_way_to_it_in_view(self):
+        page = self.open()
+        self.agent("propose", "fuss", "--title", "Ask him first", "--why", "He said no fuss.", "--against", "It gives the surprise away.")
+        child = next(n["id"] for n in self.board()["nodes"].values() if n["key"] == "Ask him first")
+        self.thing(page, child).click()
+        for nid in ("want", "fuss", child):
+            expect(self.thing(page, nid)).not_to_contain_class("dim")
+            expect(self.thing(page, nid)).not_to_contain_class("under")
+
+    def test_what_waits_for_the_person_is_not_folded_away(self):
+        b = self.board()
+        for i in range(120):
+            b["nodes"]["more%d" % i] = dict(b["nodes"]["ask"], id="more%d" % i, parent="four", order=10 + i)
+        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
+        page = self.open()
+        expect(self.thing(page, "more1")).to_be_hidden()
+        expect(self.thing(page, "tell")).to_be_visible()
+
+    def test_words_and_sources_beside_an_open_idea_are_in_the_window(self):
+        page = self.open()
+        self.thing(page, "tomout").click()
+        source = self.thing(page, "src-chat").bounding_box()
+        self.assertGreaterEqual(source["x"], 0)
+        self.assertLessEqual(source["x"] + source["width"], 1440)
+
+    def test_menu_opens_on_the_focused_idea_from_the_keyboard(self):
+        page = self.open()
+        self.thing(page, "money").focus()
+        page.keyboard.press("Shift+F10")
+        expect(page.locator("#menu button").first).to_be_focused()
+
+    def test_selected_text_keeps_the_menu_of_the_browser(self):
+        page = self.open()
+        self.thing(page, "money").click()
+        page.locator(".drop textarea").click(button="right")
+        expect(page.locator("#menu")).to_be_hidden()
+
+
+class Outline(Case):
+    """A mind map or an outline taken over as a board."""
+
+    def make(self, name, data):
+        file, out = self.folder.parent / name, self.folder.parent / "map"
+        file.write_bytes(data)
+        r = subprocess.run([sys.executable, "-B", str(SCRIPT), "outline", str(file), str(out)], capture_output=True, text=True, timeout=60)
+        return r, json.loads((out / "board.json").read_text(encoding="utf-8")) if (out / "board.json").is_file() else None
+
+    def xmind(self, **sheet):
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, "w") as z:
+            z.writestr("content.json", json.dumps([sheet]))
+        return data.getvalue()
+
+    def deep(self, levels):
+        t = {"id": "end", "title": "end"}
+        for i in range(levels):
+            t = {"id": "t%d" % i, "title": "level %d" % i, "children": {"attached": [t]}}
+        return t
+
+    def test_mind_map_keeps_its_depth_its_jumps_and_how_it_grows(self):
+        root = self.deep(9)
+        root["structureClass"] = "org.xmind.ui.fishbone.leftHeaded"
+        r, b = self.make("a.xmind", self.xmind(rootTopic=root, relationships=[{"end1Id": "end", "end2Id": "t3"}]))
+        self.assertEqual((r.returncode, len([n for n in b["nodes"].values() if n["kind"] == "idea"]), len(b["links"]), b["views"][0]["grow"]), (0, 8, 1, "spine"))
+
+    def test_indented_text_becomes_branches(self):
+        _, b = self.make("a.md", "# Trip\n- When\n  - May\n- Where\n".encode())
+        n = {x["key"] or x["text"]: x for x in b["nodes"].values()}
+        self.assertEqual((b["title"], n["When"]["kind"], n["May"]["parent"]), ("Trip", "group", n["When"]["id"]))
+
+    def test_mind_map_packed_in_an_unusual_way_is_refused(self):
+        for way in (zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+            with self.subTest(way):
+                data = io.BytesIO()
+                with zipfile.ZipFile(data, "w", way) as z:
+                    z.writestr("content.json", json.dumps([{"rootTopic": self.deep(2)}]))
+                r, b = self.make("a.xmind", data.getvalue())
+                self.assertIn("packed in a way XMind does not use", r.stderr)
+                self.assertIsNone(b)
+
+    def test_file_that_is_no_mind_map_is_refused(self):
+        r, b = self.make("a.xmind", b"not a zip")
+        self.assertIn("cannot be read as a mind map", r.stderr)
+        self.assertIsNone(b)
 
 
 HEAD = '<!doctype html><title>%s</title>'

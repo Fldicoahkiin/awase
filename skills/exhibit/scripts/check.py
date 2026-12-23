@@ -22,7 +22,9 @@ LABELS = ("said", "ideas", "work", "pages", "loose")
 PAGES = (".html", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg")
 NODE_ID = re.compile(r"[a-z][A-Za-z0-9_-]{0,39}\Z")
 TITLE = 40
-DEPTH = 2
+DEPTH = 16
+SIDES = ("right", "left", "down", "up")
+GROW = ("spine", "both") + SIDES
 URL = re.compile(r"https?://\S{1,300}\Z")
 SOURCE_ID = re.compile(r"[A-Za-z0-9_.-]{1,40}\Z")
 WORD = re.compile(r"[A-Za-z0-9]")
@@ -363,7 +365,7 @@ class Check:
         return x
 
     def idea(self, x, where, depth=0):
-        if not self.only(x, {"id", "title", "text", "from", "why", "against", "proposed", "joins", "ideas", "at"}, where):
+        if not self.only(x, {"id", "title", "text", "from", "why", "against", "proposed", "joins", "ideas", "at", "side"}, where):
             return
         nid = self.name(x, where)
         title, text = self.text(x, "title", where), self.text(x, "text", where)
@@ -374,6 +376,8 @@ class Check:
             self.fail(where, "the title has %d characters; at most %d, since from far away the title is all that shows. Put the rest in text" % (len(title), TITLE))
         if "joins" in x and x["joins"] not in JOINS:
             self.fail(where, "joins must be one of %s" % ", ".join(JOINS))
+        if "side" in x and x["side"] not in SIDES:
+            self.fail(where, "side must be one of %s" % ", ".join(SIDES))
         if not isinstance(x.get("proposed", False), bool):
             self.fail(where, "proposed is true or false")
         self.at(x, where)
@@ -430,7 +434,7 @@ class Check:
             self.fail("views", "lists %d questions; at most %d" % (len(views), VIEWS))
         for i, v in enumerate(views):
             where = "views[%d]" % i
-            if not self.only(v, {"id", "title"} | set(AXIS), where):
+            if not self.only(v, {"id", "title", "grow"} | set(AXIS), where):
                 continue
             title = self.text(v, "title", where, True)
             if len(title) > TITLE:
@@ -439,6 +443,8 @@ class Check:
                 self.fail(where, "each view has an id of its own: 1 to 40 letters, digits, _ or -, starting with a lower-case letter")
             seen.add(str(v.get("id")))
             used = [v[k] for k in AXIS if k in v]
+            if "grow" in v and (v["grow"] not in GROW or used):
+                self.fail(where, "grow is one of %s, and goes with no axis" % ", ".join(GROW))
             for a in used:
                 if a != "group" and a not in self.axes:
                     self.fail(where, "names no axis: %r" % (a,))
@@ -446,7 +452,7 @@ class Check:
                 self.fail(where, "uses one axis twice")
             if used == ["group"]:
                 self.fail(where, "needs an axis beside group; a view with none of %s shows the groups with what they rest on" % ", ".join(AXIS))
-            plain += not used
+            plain += not used and "grow" not in v
         if plain > 1:
             self.fail("views", "has %d views without an axis; they would look the same" % plain)
 
@@ -512,7 +518,9 @@ class Check:
             self.fail("groups", "is missing: a board has at least one group of ideas")
         for i, g in enumerate(groups):
             where = "groups[%d]" % i
-            if self.only(g, {"id", "title", "ideas"}, where):
+            if self.only(g, {"id", "title", "ideas", "side"}, where):
+                if "side" in g and g["side"] not in SIDES:
+                    self.fail(where, "side must be one of %s" % ", ".join(SIDES))
                 self.name(g, where)
                 self.text(g, "title", where, True)
                 for k, x in enumerate(self.many(g.get("ideas"), where + " ideas")):
