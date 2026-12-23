@@ -199,8 +199,8 @@ class InTheBrowser(Case):
             raise unittest.SkipTest("Chromium for Playwright is not installed: %s" % e)
         cls.addClassCleanup(cls.browser.close)
 
-    def open(self, url=None):
-        page = self.browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    def open(self, url=None, reduced_motion="reduce"):
+        page = self.browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion=reduced_motion)
         self.addCleanup(page.close)
         page.set_default_timeout(20000)
         page.goto(url or self.serve())
@@ -216,6 +216,16 @@ class InTheBrowser(Case):
         page.mouse.down()
         page.mouse.move(x, y, steps=6)
         page.mouse.up()
+
+    def column(self, parent):
+        return sorted((n for n in self.board()["nodes"].values() if n["parent"] == parent and not n.get("off")), key=lambda n: n["order"])
+
+    def read_at_full_size(self, page):
+        """Brings the top left of the board into view at 100%."""
+        page.locator("#pct").click()
+        page.mouse.move(700, 450)
+        page.mouse.wheel(-3000, -3000)
+        page.wait_for_function("() => { const m = new DOMMatrix(getComputedStyle(document.getElementById('world')).transform); return m.a === 1 && m.e > 0 && m.f > 0; }")
 
     def aside(self, page, nid):
         """Drops an idea in the empty room under the statements."""
@@ -259,6 +269,59 @@ class InTheBrowser(Case):
         self.aside(page, "nightly")
         expect(self.thing(page, "nightly")).to_contain_class("loose")
         self.assertEqual(page.evaluate(OVERLAPS), [])
+
+    def test_source_is_moved_by_its_words(self):
+        page = self.open()
+        self.read_at_full_size(page)
+        before = [n["id"] for n in self.column("S")]
+        words = self.thing(page, before[0]).locator(".txt").bounding_box()
+        end = self.thing(page, before[-1]).bounding_box()
+        page.mouse.move(words["x"] + 40, words["y"] + 12)
+        page.mouse.down()
+        page.mouse.move(words["x"] + 40, end["y"] + end["height"] - 10, steps=8)
+        page.mouse.up()
+        self.saved(page)
+        self.assertEqual([n["id"] for n in self.column("S")][-1], before[0])
+
+    def test_drag_given_up_with_escape_changes_nothing(self):
+        page = self.open()
+        before = self.board()
+        b = self.thing(page, "form").bounding_box()
+        page.mouse.move(b["x"] + 14, b["y"] + 7)
+        page.mouse.down()
+        page.mouse.move(b["x"] + 14, b["y"] + 200, steps=6)
+        page.keyboard.press("Escape")
+        page.mouse.up()
+        expect(page.locator(".idea.sel")).to_have_count(0)
+        self.saved(page)
+        self.assertEqual(self.board(), before)
+
+    def test_group_is_moved_with_its_ideas_by_its_heading(self):
+        page = self.open()
+        before = [n["id"] for n in self.column("G")]
+        ideas = [n["id"] for n in self.column(before[0])]
+        end = self.thing(page, before[-1]).bounding_box()
+        self.drag(page, before[0], end["x"] + 14, end["y"] + 200)
+        self.saved(page)
+        self.assertEqual([n["id"] for n in self.column("G")][-1], before[0])
+        self.assertEqual([n["id"] for n in self.column(before[0])], ideas)
+
+    def test_board_let_go_in_motion_runs_on(self):
+        page = self.open(reduced_motion="no-preference")
+        self.read_at_full_size(page)
+        spot = page.evaluate("() => { for (let x = 200; x < 1200; x += 20) for (let y = 500; y < 760; y += 20) if (document.elementFromPoint(x, y).id === 'view') return [x, y]; }")
+        where = "() => new DOMMatrix(getComputedStyle(document.getElementById('world')).transform).e"
+        page.clock.install(time=0)
+        page.clock.pause_at(1000)
+        page.mouse.move(*spot)
+        page.mouse.down()
+        for i in range(1, 7):
+            page.mouse.move(spot[0] - i * 20, spot[1])
+            page.clock.run_for(16)
+        page.mouse.up()
+        let_go = page.evaluate(where)
+        page.clock.run_for(400)
+        self.assertLess(page.evaluate(where), let_go - 5)
 
     def test_idea_set_aside_can_be_put_back_where_it_came_from(self):
         page = self.open()
