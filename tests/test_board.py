@@ -261,6 +261,20 @@ class InTheBrowser(Case):
         self.thing(page, "nightly").click()
         expect(self.thing(page, "nightly").locator(".q mark").first).to_have_text("don't break the importer finance already runs every night")
 
+    def test_words_quoted_close_together_are_shown_in_one_passage(self):
+        self.agent("revise", "form", "--from", "ask", "Pick a format nobody can misread", "--from", "ask", "keep the files sortable", "--why", "Both ask for it.")
+        page = self.open()
+        self.thing(page, "form").click()
+        page.get_by_role("button", name="Take it").click()
+        expect(self.thing(page, "form").locator(".q")).to_have_count(1)
+        expect(self.thing(page, "form").locator(".q mark")).to_have_text(["Pick a format nobody can misread", "keep the files sortable"])
+
+    def test_column_headings_do_not_stand_over_an_open_page(self):
+        page = self.open()
+        self.thing(page, "forms").get_by_role("button", name="Open").click()
+        expect(page.locator(".live")).to_have_count(1)
+        self.assertEqual(page.locator(".col:visible").count(), 0)
+
     def test_idea_dropped_near_others_takes_its_place_among_them(self):
         page = self.open()
         b = self.thing(page, "form").bounding_box()
