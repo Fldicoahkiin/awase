@@ -10,6 +10,9 @@ An exhibit is one JSON file. `scripts/build.py` checks it and writes the board; 
   "sources": [ … ],
   "groups": [ {"id": "asked", "title": "What the date has to do", "ideas": [ … ]} ],
   "loose": [ … ],
+  "axes": {"when": {"title": "When", "of": [ … ]}},
+  "views": [ … ],
+  "links": [ … ],
   "pages": [ … ],
   "labels": {"work": "In the code"}
 }
@@ -38,6 +41,7 @@ Other paths in the document (`copy`, `out`, a page's `file`) are absolute or rel
 - `proposed`: `true` for a suggestion that waits for the person.
 - `why` and `against`: the reasons, and the strongest case against. Both are needed when the idea is `proposed` or carries `recommendation`; any idea may have them.
 - `ideas`: what hangs under this idea, at most two levels deep.
+- `at`: the idea's value on one or more axes, such as `{"when": "sunday", "who": "tom"}`.
 
 Groups are numbered in their order and drawn in it. `loose` is a list of ideas in the same form that have no place yet.
 
@@ -48,6 +52,35 @@ A basis is one of:
 
 A source and an own mark are two objects in `from`.
 
+## Axes, views and links
+
+```json
+"axes": {
+  "place": {"title": "Place", "of": [{"id": "lake", "title": "Lake house"}, {"id": "home", "title": "Dad's garden"}]},
+  "care": {"title": "What matters", "of": [{"id": "all", "title": "Everyone can come"}, {"id": "cost", "title": "What it costs"}]}
+},
+"views": [
+  {"id": "why", "title": "What I made of it"},
+  {"id": "where", "title": "Where to have it", "across": "place", "down": "care"}
+],
+"links": [{"from": "small", "to": "all", "joins": "but"}]
+```
+
+- `axes`: each axis under its name, with a `title` and at least two values in `of`, in the order they stand in. The title of a value, at most 40 characters, stands over its column, beside its row or over its panel. For quantities, use ranges as values.
+- `views`: at most six questions, in the order of their tabs; the first is open when the board opens. `title` has at most 40 characters. `across` names the axis whose values stand side by side, `down` the one whose values stand one below the other, `each` the one whose values get a panel each. Any of them may be left out, and one of them may be `group`, which stands for the groups of the document. A view with none of the three shows the groups between the person's words and the sources, joined by lines. When `views` is missing the board has that view alone.
+- A thing stands in a picture when it has a value on every axis the view uses. An idea without one that hangs under an idea with one goes along with it. The rest is folded into one line under the picture. A picture shows no words and sources until an idea is opened; then those it rests on come beside it.
+- `links`: `from` and `to` are ideas, `joins` is `and`, `but`, `so` or `because` (default `so`).
+
+`board.py view <board folder> <file>` gives a board that is already open another view. The file holds the view, the axes it needs that the board does not have yet, the values of the ideas on them, and links if there are any:
+
+```json
+{"view": {"id": "risk", "title": "What could go wrong", "across": "chance"},
+ "axes": {"chance": {"title": "How likely", "of": [{"id": "low", "title": "Unlikely"}, {"id": "high", "title": "Likely"}]}},
+ "at": {"garden": {"chance": "high"}, "tell": {"chance": "low"}}}
+```
+
+A view with an `id` the board has already replaces that one.
+
 ## Pages
 
 ```json
@@ -56,10 +89,12 @@ A source and an own mark are two objects in `from`.
  "from": [{"src": "ruling", "q": "Year first looks right"}], "shows": ["one-way"], "misses": []}
 ```
 
-- `file`: an HTML file, a picture (`.png`, `.jpg`, `.webp`, `.gif`, `.svg`), or a folder with `index.html`. The build copies it beside the board. It is drawn 1440 pixels wide and 812 high, and a longer page scrolls. It runs in a frame with no storage of its own, no access to the board and no way to read other files with `fetch`, so a page carries its data inside it. `board.py export` takes in the HTML file alone, so a page meant for export is one file.
+- `file`: an HTML file, a picture (`.png`, `.jpg`, `.webp`, `.gif`, `.svg`), or a folder with `index.html`. The build copies it beside the board. It is drawn 1440 pixels wide and 812 high unless `size` says otherwise, and a longer page scrolls. It runs in a frame with no storage of its own, no access to the board and no way to read other files with `fetch`, so a page carries its data inside it. `board.py export` takes in the HTML file alone, so a page meant for export is one file.
 - `from`: what the person said about this page, in their words. Optional.
 - `shows` and `misses`: the ideas it carries out and those it fails.
 - `group`: the id of the group this page lays out. The heading of that group opens the page.
+- `size`: `[width, height]` in pixels, each from 100 to 4096. Default `[1440, 812]`.
+- `at`: the page's value on the axes, as for an idea.
 
 ### What a page tells the board
 

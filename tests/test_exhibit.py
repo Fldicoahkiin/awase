@@ -13,6 +13,7 @@ SKILL = Path(__file__).resolve().parent.parent / "skills" / "exhibit"
 BUILD = SKILL / "scripts" / "build.py"
 EXAMPLE = SKILL / "example" / "exhibit.json"
 
+WHEN = {"when": {"title": "When", "of": [{"id": "monday", "title": "Monday"}, {"id": "sunday", "title": "Sunday"}]}}
 SAID = {"id": "ask", "kind": "said", "text": "Keep the files sortable and do not break the importer.", "date": "2026-03-02"}
 
 
@@ -186,6 +187,18 @@ class Refuses(unittest.TestCase):
         text = "The profile fixes one order, year then month then day, with a fixed width for each of them."
         f.write("copy.txt", text)
         self.refused("paraphrase it", [{"id": "page", "kind": "passage", "by": "A", "url": "https://example.com/a", "gist": text, "copy": "copy.txt"}], idea({"src": "page"}), folder=f)
+
+    def test_place_on_an_axis_that_does_not_exist(self):
+        self.refused("at names no axis: 'who'", [SAID], idea(words("Keep the files sortable"), at={"who": "me"}))
+
+    def test_value_that_is_not_on_the_axis(self):
+        self.refused("'tuesday' is not on the axis when, which has monday, sunday", [SAID], idea(words("Keep the files sortable"), at={"when": "tuesday"}), axes=WHEN)
+
+    def test_question_that_names_no_axis(self):
+        self.refused("names no axis: 'who'", [SAID], idea(words("Keep the files sortable")), axes=WHEN, views=[{"id": "days", "title": "Who does what", "across": "who"}])
+
+    def test_link_to_no_idea(self):
+        self.refused("to names no idea: 'two'", [SAID], idea(words("Keep the files sortable")), links=[{"from": "one", "to": "two"}])
 
     def test_page_that_is_not_there(self):
         self.refused("no file at", [SAID], idea(words("files sortable")), pages=[{"id": "a", "title": "A", "about": "One way.", "file": "gone.html"}])

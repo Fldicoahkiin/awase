@@ -16,6 +16,8 @@ from pathlib import Path
 OWN = ("reading", "inference", "recommendation")
 JOINS = ("and", "but", "so", "because")
 LANGS = ("en", "zh")
+AXIS = {"across": "what stands side by side", "down": "what stands one below the other", "each": "what gets a panel of its own"}
+VIEWS = 6
 LABELS = ("said", "ideas", "work", "pages", "loose")
 PAGES = (".html", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg")
 NODE_ID = re.compile(r"[a-z][A-Za-z0-9_-]{0,39}\Z")
@@ -85,6 +87,7 @@ class Check:
         self.unread = set()
         self.used = []
         self.names = set()
+        self.axes = {}
         self.stats = {"ideas": 0, "sourced": 0, "mixed": 0, "own": 0, "proposed": 0, "pages": 0}
 
     def fail(self, where, what):
@@ -360,7 +363,7 @@ class Check:
         return x
 
     def idea(self, x, where, depth=0):
-        if not self.only(x, {"id", "title", "text", "from", "why", "against", "proposed", "joins", "ideas"}, where):
+        if not self.only(x, {"id", "title", "text", "from", "why", "against", "proposed", "joins", "ideas", "at"}, where):
             return
         nid = self.name(x, where)
         title, text = self.text(x, "title", where), self.text(x, "text", where)
@@ -373,6 +376,7 @@ class Check:
             self.fail(where, "joins must be one of %s" % ", ".join(JOINS))
         if not isinstance(x.get("proposed", False), bool):
             self.fail(where, "proposed is true or false")
+        self.at(x, where)
         why, against = self.text(x, "why", where), self.text(x, "against", where)
         kinds, own = self.basis(x.get("from"), where)
         if (x.get("proposed") or "recommendation" in own) and not (why and against):
@@ -387,14 +391,77 @@ class Check:
         for i, k in enumerate(below):
             self.idea(k, "%s ideas[%d]" % (where, i), depth + 1)
 
+    def at(self, x, where):
+        """Where a thing belongs on the axes: {axis: value}."""
+        at = x.get("at", {})
+        if not isinstance(at, dict):
+            return self.fail(where, 'at is an object such as {"when": "monday"}')
+        for axis, value in at.items():
+            if axis not in self.axes:
+                self.fail(where, "at names no axis: %r" % axis)
+            elif value not in self.axes[axis]:
+                self.fail(where, "%r is not on the axis %s, which has %s" % (value, axis, ", ".join(self.axes[axis])))
+
+    def axis(self, name, x):
+        where = "axis %s" % name
+        self.axes[name] = []
+        if not NODE_ID.match(name) or name == "group":
+            self.fail(where, "the name must be 1 to 40 letters, digits, _ or -, starting with a lower-case letter, and not group, which every board has")
+        if not self.only(x, {"title", "of"}, where):
+            return
+        self.text(x, "title", where, True)
+        values = self.many(x.get("of"), where + " of")
+        if len(values) < 2:
+            self.fail(where, "of lists at least two values, in the order in which they stand")
+        for v in values:
+            if self.only(v, {"id", "title"}, where + " of"):
+                self.text(v, "title", where + " of", True)
+                if len(v.get("title") or "") > TITLE:
+                    self.fail(where, "「%s」 has more than %d characters; it stands over a column or beside a row" % (short(v["title"], 30), TITLE))
+                if not isinstance(v.get("id"), str) or not NODE_ID.match(v["id"]) or v["id"] in self.axes[name]:
+                    self.fail(where, "each value has an id of its own: 1 to 40 letters, digits, _ or -, starting with a lower-case letter")
+                else:
+                    self.axes[name].append(v["id"])
+
+    def views(self, views):
+        """The questions the board can be asked, and what across, down and each panel stand for in the answer."""
+        seen, plain = set(), 0
+        if len(views) > VIEWS:
+            self.fail("views", "lists %d questions; at most %d" % (len(views), VIEWS))
+        for i, v in enumerate(views):
+            where = "views[%d]" % i
+            if not self.only(v, {"id", "title"} | set(AXIS), where):
+                continue
+            title = self.text(v, "title", where, True)
+            if len(title) > TITLE:
+                self.fail(where, "the title has %d characters; at most %d" % (len(title), TITLE))
+            if not isinstance(v.get("id"), str) or not NODE_ID.match(v["id"]) or v["id"] in seen:
+                self.fail(where, "each view has an id of its own: 1 to 40 letters, digits, _ or -, starting with a lower-case letter")
+            seen.add(str(v.get("id")))
+            used = [v[k] for k in AXIS if k in v]
+            for a in used:
+                if a != "group" and a not in self.axes:
+                    self.fail(where, "names no axis: %r" % (a,))
+            if len(set(map(str, used))) < len(used):
+                self.fail(where, "uses one axis twice")
+            if used == ["group"]:
+                self.fail(where, "needs an axis beside group; a view with none of %s shows the groups with what they rest on" % ", ".join(AXIS))
+            plain += not used
+        if plain > 1:
+            self.fail("views", "has %d views without an axis; they would look the same" % plain)
+
     def page(self, x, where):
-        if not self.only(x, {"id", "title", "about", "file", "date", "from", "shows", "misses", "group"}, where):
+        if not self.only(x, {"id", "title", "about", "file", "date", "from", "shows", "misses", "group", "at", "size"}, where):
             return
         nid = self.name(x, where)
         where = "page %s" % nid
         for f in ("title", "about", "file"):
             self.text(x, f, where, True)
         self.text(x, "date", where)
+        self.at(x, where)
+        size = x.get("size", [1440, 812])
+        if not isinstance(size, list) or len(size) != 2 or not all(isinstance(n, int) and not isinstance(n, bool) and 100 <= n <= 4096 for n in size):
+            self.fail(where, "size is [width, height] in pixels, each from 100 to 4096")
         if "from" in x:
             kinds, own = self.basis(x["from"], where)
             if own or kinds - {"said", "unread"}:
@@ -413,7 +480,7 @@ class Check:
         if not isinstance(doc, dict):
             self.fail("exhibit", "the file holds one object")
             return False
-        self.only(doc, {"lang", "root", "title", "labels", "sources", "groups", "loose", "pages"}, "exhibit")
+        self.only(doc, {"lang", "root", "title", "labels", "sources", "groups", "loose", "pages", "axes", "views", "links"}, "exhibit")
         if doc.get("lang", "en") not in LANGS:
             self.fail("lang", "must be one of %s" % ", ".join(LANGS))
         self.text(doc, "title", "exhibit", True)
@@ -433,6 +500,13 @@ class Check:
         else:
             for i, s in enumerate(doc["sources"]):
                 self.source(s, "sources[%d]" % i)
+        axes = doc.get("axes", {})
+        if not isinstance(axes, dict):
+            self.fail("axes", "must be an object: each axis under its name")
+        else:
+            for name, x in axes.items():
+                self.axis(name, x)
+        self.views(self.many(doc.get("views"), "views"))
         groups = self.many(doc.get("groups"), "groups")
         if not groups:
             self.fail("groups", "is missing: a board has at least one group of ideas")
@@ -454,6 +528,16 @@ class Check:
                         self.fail("page %s" % x.get("id"), "%s names no idea: %r" % (f, k))
             if isinstance(x, dict) and x.get("group") is not None and x["group"] not in [g.get("id") for g in self.many(doc.get("groups"), "groups") if isinstance(g, dict)]:
                 self.fail("page %s" % x.get("id"), "group names no group: %r" % x["group"])
+        for i, x in enumerate(self.many(doc.get("links"), "links")):
+            where = "links[%d]" % i
+            if self.only(x, {"from", "to", "joins"}, where):
+                if x.get("joins", "so") not in JOINS:
+                    self.fail(where, "joins must be one of %s" % ", ".join(JOINS))
+                for f in ("from", "to"):
+                    if x.get(f) not in known or x[f] in [g.get("id") for g in groups if isinstance(g, dict)]:
+                        self.fail(where, "%s names no idea: %r" % (f, x.get(f)))
+                if x.get("from") == x.get("to"):
+                    self.fail(where, "joins an idea to itself")
         cited = [self.sources[sid] for sid in self.used]
         self.stats["sources"] = len(cited)
         self.stats["unused"] = len(self.sources) - len(cited)

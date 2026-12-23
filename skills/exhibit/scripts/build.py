@@ -69,6 +69,8 @@ def board(doc, c):
             f["own"] = own[0]
         if "joins" in x:
             f["rel"] = x["joins"]
+        if "at" in x:
+            f["at"] = x["at"]
         add(x["id"], "idea", parent, key=x.get("title", ""), text=x.get("text", ""), why=x.get("why", ""), against=x.get("against", ""), quotes=quotes, state="proposed" if x.get("proposed") else "set", **f)
         for k in x.get("ideas", []):
             idea(k, x["id"])
@@ -88,11 +90,13 @@ def board(doc, c):
         add(n.pop("id"), n.pop("kind"), "S" if n["of"] == "said" else "W", by="you" if n["of"] == "said" else "source", **n)
     for x in doc.get("pages", []):
         words = [dict(quote(b, c.sources), text=c.sources[b["src"]]["text"], date=c.sources[b["src"]].get("date", "")) for b in x.get("from", [])]
-        add(x["id"], "page", pages, key=x["title"], text=x["about"], date=x.get("date", ""), file=x["file"], said=words, group=x.get("group"))
+        add(x["id"], "page", pages, key=x["title"], text=x["about"], date=x.get("date", ""), file=x["file"], said=words, group=x.get("group"), **{k: x[k] for k in ("at", "size") if k in x})
         for rel, field in (("has", "shows"), ("lacks", "misses")):
             for k in x.get(field, []):
                 links.append({"id": k + "-" + x["id"], "a": k, "b": x["id"], "rel": rel, "by": "agent"})
-    return {"rev": 1, "lang": doc.get("lang", "en"), "title": doc["title"], "nodes": nodes, "links": links, "log": [], "waiting": False}
+    for x in doc.get("links", []):
+        links.append({"id": x["from"] + "-" + x["to"], "a": x["from"], "b": x["to"], "rel": x.get("joins", "so"), "by": "agent"})
+    return {"rev": 1, "lang": doc.get("lang", "en"), "title": doc["title"], "axes": doc.get("axes", {}), "views": doc.get("views", []), "nodes": nodes, "links": links, "log": [], "waiting": False}
 
 
 def place(src, works, nid):

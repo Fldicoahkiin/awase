@@ -1,10 +1,14 @@
-"""Serves a board to a person and is the agent's hands on it. DIR is a folder made by build.py.
+"""Serves a board to a person and is the agent's hands on it. DIR is a folder made by build.py, or a folder of pages opened with `open`.
 
+  board.py open DIR [--port N] [--lang en|zh] [--title T]
+                                     show a folder of files as a board and keep every change; runs until stopped. HTML, pictures, Markdown,
+                                     tables, video and audio are pages; subfolders are panels; a saved file is shown at once
   board.py serve DIR [--port N]      open the board at http://127.0.0.1:N/ and keep every change; runs until stopped
   board.py wait DIR                  return when the person asks something or hands the board over, then print `read`
   board.py read DIR [--all]          what the person did since the last read, one line each with the id of the thing
   board.py show DIR                  the board as an indented outline, with the id of each thing
-  board.py reply DIR ID TEXT         answer in an idea's thread
+  board.py reply DIR ID TEXT [--note N]
+                                     answer in an idea's thread, or under note N of a page
   board.py add DIR PARENT --from SOURCE WORDS [--title K] [--text T]
                                      add an idea that restates the person's own words; it stands at once
   board.py propose DIR PARENT --why W --against A [--title K] [--text T] [--from SOURCE [WORDS]]...
@@ -13,27 +17,36 @@
                                      offer another form of an idea; the person takes it or keeps theirs.
                                      --from replaces all it rests on
   board.py page DIR PATH --title T --about A [--shows ID]... [--misses ID]...
-                                     put a finished page or picture on the board, tied to the ideas it carries out or misses
+                                     put a finished page or picture on the board, tied to the ideas it carries out or misses;
+                                     --replaces ID makes it the next version of a page and keeps the earlier one
   board.py source DIR FILE           add one source, a JSON object as in the exhibit document (- reads it from stdin)
+  board.py view DIR FILE             give the board another question: a JSON object with the view, the axes it needs, and where
+                                     the ideas stand on them (- reads it from stdin); see references/model.md
   board.py seen DIR                  the hand-over is dealt with and needs no answer on the board
   board.py export DIR OUT.html       the board as one file that opens without a server
   board.py stop DIR                  stop the server
+  board.py list                      the boards on this machine, and where each is open
 
 PARENT is the id of a group or an idea, or `loose`. --own reading|inference|recommendation marks a step
 of your own, --joins and|but|so|because says how an idea follows the one before it.
 
 While the server runs, each change shows on the open board at once. Without it the commands edit
-DIR/board.json. Quoted words are looked for in the source, and a change that quotes words the
+DIR/board.json. A page of a folder can be named by its path instead of its id. The list of boards is kept in
+~/.exhibit, or in the folder EXHIBIT_HOME names. Quoted words are looked for in the source, and a change that quotes words the
 source does not hold is refused.
 """
 import argparse
 import base64
+import hashlib
+import hmac
 import json
 import os
 import queue
 import re
 import secrets
 import signal
+import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -47,25 +60,41 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import folder as pages  # noqa: E402
 from build import card, place  # noqa: E402
-from check import JOINS, OWN, PAGES, TITLE, Check, load, report, span  # noqa: E402
+from check import JOINS, LANGS, OWN, PAGES, TITLE, Check, load, report, span  # noqa: E402
 
 HOST, PORT = "127.0.0.1", 8766
 FIELDS = {"parent", "order", "rel", "key", "text", "by", "state", "off", "verdict", "quotes", "why", "against", "talk", "edited", "home", "unread", "next", "own",
-          "kind", "of", "about", "url", "find", "checked", "account", "prose", "file", "date", "pins", "said", "group", "result"}
+          "kind", "of", "about", "url", "find", "checked", "account", "prose", "file", "date", "pins", "said", "group", "result", "at", "size", "versions", "stamp", "path", "gone"}
 KINDS = ("idea", "source", "page")
 NODE_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}\Z")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webp": "image/webp",
-         ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".woff2": "font/woff2"}
+         ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".woff2": "font/woff2",
+         ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "audio/ogg"}
+READABLE = (".md", ".markdown", ".txt", ".csv", ".tsv")  # shown as pages, and never as they are
 MARK = "/*__BOARD__*/null"
 FILES = "/*__FILES__*/null"
-LEAVE = '<script>addEventListener("keydown",function(e){if(e.key==="Escape")parent.postMessage("leave-page","*");});</script>'  # Esc inside a page closes it
+# What a page tells the board: Esc closes it, and the words picked out in it can be given a note. The board can ask it to find words again,
+# and to hold its motion while nobody can see it.
+LEAVE = """<script>(function(){var t;function tell(m){parent.postMessage(m,"*");}addEventListener("keydown",function(e){if(e.key==="Escape"&&!e.defaultPrevented)tell("leave-page");});
+document.addEventListener("selectionchange",function(){clearTimeout(t);t=setTimeout(function(){var s=getSelection(),w=String(s).replace(/\\s+/g," ").trim(),r=s.rangeCount&&w?s.getRangeAt(0).getBoundingClientRect():null;tell({board:"selected",words:w.slice(0,600),x:r?Math.max(0,Math.min(1,(r.left+r.width/2)/innerWidth)):0,y:r?Math.max(0,Math.min(1,r.bottom/innerHeight)):0});},160);});
+var raf=window.requestAnimationFrame,caf=window.cancelAnimationFrame,rest=false,held=[],still=[];
+window.requestAnimationFrame=function(f){return rest?-held.push(f):raf.call(window,f);};window.cancelAnimationFrame=function(i){if(i<0)held[-i-1]=null;else caf.call(window,i);};
+function hold(on){if(on===rest)return;rest=on;if(on){still=document.getAnimations?document.getAnimations().filter(function(a){return a.playState==="running";}):[];still.forEach(function(a){a.pause();});}else{still.forEach(function(a){try{a.play();}catch(e){}});still=[];held.splice(0).forEach(function(f){if(f)raf.call(window,f);});}}
+addEventListener("message",function(e){if(e.source!==parent||!e.data)return;if(e.data.board==="rest"||e.data.board==="go"){hold(e.data.board==="rest");return;}if(e.data.board==="find"){getSelection().removeAllRanges();if(window.find)window.find(String(e.data.words).slice(0,60),false,false,true);}});})();</script>"""
+OWN_SCRIPT = base64.b64encode(hashlib.sha256(LEAVE[len("<script>"):-len("</script>")].encode("utf-8")).digest()).decode("ascii")
+SANDBOX = "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
 BODY = 1_000_000
+DROP = 50_000_000
 LOG = 1000
+IDLE = 3 * 3600  # a board nobody has open and no agent listens to stops by itself
+WATCH = 0.8
+HOME = Path(os.environ.get("EXHIBIT_HOME") or Path.home() / ".exhibit")
 PANE = 450_000  # the Claude desktop app's file pane stops showing a local page near 480 KB
 SAYS = {
-    "en": {"add": "wrote down what you said under “%s”", "reply": "replied on “%s”", "propose": "proposed something under “%s”", "revise": "offers other wording for “%s”", "page": "put up a page: %s", "source": "added a source: %s"},
-    "zh": {"add": "把你说的记到「%s」下面", "reply": "回了「%s」", "propose": "在「%s」下面提了一条", "revise": "想把「%s」换个说法", "page": "放上来一版：%s", "source": "加了一处来源：%s"},
+    "en": {"add": "wrote down what you said under “%s”", "reply": "replied on “%s”", "propose": "proposed something under “%s”", "revise": "offers other wording for “%s”", "page": "put up a page: %s", "source": "added a source: %s", "view": "laid it out for the question “%s”", "first": "Where it comes from"},
+    "zh": {"add": "把你说的记到「%s」下面", "reply": "回了「%s」", "propose": "在「%s」下面提了一条", "revise": "想把「%s」换个说法", "page": "放上来一版：%s", "source": "加了一处来源：%s", "view": "照「%s」这个问题摆好了", "first": "从哪来"},
 }
 
 
@@ -74,10 +103,38 @@ def script(value):
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
+def inside(root, path, kinds):
+    """The file at `path` under `root`, or None when it leads out of it, through a hidden folder or to a kind that is not shown."""
+    root, f = root.resolve(), (root / path).resolve()
+    if root not in f.parents or any(p.startswith(".") for p in f.relative_to(root).parts):
+        return None
+    return f if f.is_file() and f.suffix.lower() in kinds else None
+
+
 def work(folder, path):
-    """The file of a page, or None when the path leads out of the board's works folder or to a kind that is not shown."""
-    works, f = (folder / "works").resolve(), (folder / path).resolve()
-    return f if works in f.parents and f.is_file() and f.suffix.lower() in TYPES else None
+    """The file of a page, or None. A page stands in the board's works folder, among its earlier versions, or in the folder the board shows."""
+    top, _, rest = path.partition("/")
+    if top == "files" and folder.name == pages.STATE:
+        return inside(folder.parent, rest, tuple(TYPES) + READABLE)
+    return inside(folder / top, rest, tuple(TYPES) + READABLE) if top in ("works", "versions") else None
+
+
+def page_html(f, whole=False):
+    """A page as a frame shows it: HTML as it is, writing, film and sound set as a page."""
+    text = f.read_text(encoding="utf-8", errors="replace") if f.suffix.lower() in pages.HTML else pages.written(f, whole)
+    return text + LEAVE
+
+
+def own(folder):
+    """Refuses a board whose own files are links: what is written there would land somewhere else."""
+    for p in (folder, folder / "board.json", folder / ".server", folder / ".gitignore", folder / "works", folder / "versions"):
+        if p.is_symlink():
+            sys.exit("%s is a link; a board keeps its own files" % p)
+
+
+def flat(text):
+    """Text on one line. What a page or a file name says cannot start a line of its own and pass for the person's."""
+    return " ".join("".join(c if c.isprintable() else " " for c in str(text)).split())
 
 
 class Board:
@@ -88,6 +145,9 @@ class Board:
         self.file = self.folder / "board.json"
         self.lock = threading.Lock()
         self.listeners, self.agents = [], []
+        self.glance = None  # what the folder of pages looked like when it was last taken in
+        self.done = []  # the changes last applied, so that one sent again after a lost answer counts once
+        self.shows = self.folder.parent if self.folder.name == pages.STATE else None  # the folder of pages, when the board is one
 
     def load(self):
         return json.loads(self.file.read_text(encoding="utf-8"))
@@ -113,6 +173,8 @@ class Board:
         """Applies one change, a list of operations made together. Returns (revision, problem); a problem leaves the board as it was."""
         with self.lock:
             b = self.load()
+            if change.get("cid") and change["cid"] in self.done:
+                return b["rev"], None
             problem = apply(b, change)
             if problem:
                 return None, problem
@@ -130,8 +192,27 @@ class Board:
             if change.get("say"):
                 b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "agent" if change.get("by") == "agent" else "you", "say": " / ".join(filter(None, map(str.strip, str(change["say"]).splitlines())))[:5000], "on": next((op["id"] for op in change.get("ops", [])), "")}])[-LOG:]
             self.save(b)
+            if change.get("cid"):
+                self.done = (self.done + [change["cid"]])[-200:]
             self.tell(told)
             return b["rev"], None
+
+    def follow(self):
+        """Takes in what changed in the folder of pages."""
+        now = pages.glance(self.shows)
+        if now == self.glance:
+            return
+        with self.lock:
+            b = self.load()
+            ops = pages.changes(b, self.shows)
+            if ops:
+                problem = apply(b, {"ops": ops, "by": "agent"})
+                if problem:
+                    raise ValueError(problem)
+                b["rev"] += 1
+                self.save(b)
+                self.tell({"ops": ops, "by": "folder", "rev": b["rev"]})
+            self.glance = now
 
 
 def under(nodes, nid, top):
@@ -201,6 +282,10 @@ def apply(b, change):
             if x.get("a") not in nodes or x.get("b") not in nodes or x["a"] == x["b"]:
                 return "a link joins two things on the board"
             b["links"] = [y for y in b["links"] if y["id"] != nid] + [{"id": nid, "a": x["a"], "b": x["b"], "rel": str(x.get("rel", "so"))[:12], "by": "agent" if x.get("by") == "agent" else "you"}]
+        elif kind == "axes":
+            b["axes"] = op.get("axes") or {}
+        elif kind == "views":
+            b["views"] = op.get("views") or []
         elif kind == "unlink":
             b["links"] = [y for y in b["links"] if y["id"] != nid]
         else:
@@ -215,11 +300,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        headers.setdefault("Cache_Control", "no-store")
         for k, v in headers.items():
             self.send_header(k.replace("_", "-"), v)
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def json(self, code, value):
         self.reply(code, json.dumps(value, ensure_ascii=False).encode("utf-8"))
@@ -240,16 +326,32 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, html.encode("utf-8"), "text/html; charset=utf-8")
         if path == "/board":
             return self.json(200, board.state())
+        if path == "/boards":
+            return self.json(200, boards(board.folder))
         if path == "/events":
             return self.events(board, self.path.endswith("?agent"))
-        if path.startswith("/works/"):
-            f = work(board.folder, urllib.parse.unquote(path[1:]))
-            if not f:
-                return self.reply(404)
-            kind = TYPES[f.suffix.lower()]
-            body = f.read_bytes() + (LEAVE.encode() if f.suffix.lower() == ".html" else b"")
-            return self.reply(200, body, kind, Content_Security_Policy="sandbox allow-scripts")
+        if path.startswith(("/works/", "/files/", "/versions/")):
+            return self.page(work(board.folder, urllib.parse.unquote(path[1:])), "raw" in self.path.partition("?")[2], "v=" in self.path)
         self.reply(404)
+
+    do_HEAD = do_GET
+
+    def page(self, f, raw, kept):
+        """A page or a part of one. It runs in a sandbox of its own: it cannot read the board or other files."""
+        if not f:
+            return self.reply(404)
+        kind, headers = f.suffix.lower(), {"Content_Security_Policy": SANDBOX, "Cache_Control": "private, max-age=31536000, immutable" if kept else "no-store"}
+        if kind in pages.HTML or kind in READABLE or kind in pages.FILMS + pages.SOUNDS and not raw:
+            if kind not in pages.HTML:  # writing is shown, never run: only the board's own script works in it
+                headers["Content_Security_Policy"] += "; default-src 'self' data: https:; media-src 'self' data:; style-src 'unsafe-inline'; script-src 'sha256-%s'" % OWN_SCRIPT
+            return self.reply(200, page_html(f).encode("utf-8"), TYPES[".html"], **headers)
+        size, asked = f.stat().st_size, re.match(r"bytes=(\d+)-(\d*)$", self.headers.get("Range") or "")
+        if not asked or int(asked[1]) >= size:
+            return self.reply(200, f.read_bytes(), TYPES[kind], Accept_Ranges="bytes", **headers)
+        first, last_ = int(asked[1]), min(size - 1, int(asked[2] or size - 1))
+        with open(f, "rb") as part:
+            part.seek(first)
+            self.reply(206, part.read(last_ - first + 1), TYPES[kind], Accept_Ranges="bytes", Content_Range="bytes %d-%d/%d" % (first, last_, size), **headers)
 
     def events(self, board, agent):
         q = queue.Queue()
@@ -284,7 +386,9 @@ class Handler(BaseHTTPRequestHandler):
             self.json(200, {})
             threading.Thread(target=self.server.shutdown).start()
             return
-        if self.path != "/change":
+        if self.path == "/drop" and self.server.board.shows:
+            return self.take()
+        if self.path not in ("/change", "/go"):
             return self.reply(404)
         try:
             n = int(self.headers.get("Content-Length", "0"))
@@ -295,11 +399,104 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400)
         if not isinstance(change, dict):
             return self.reply(400)
+        if self.path == "/go":
+            url = start(change.get("dir"))
+            return self.json(200 if url else 404, {"url": url})
         rev, problem = self.server.board.commit(change)
         self.json(409 if problem else 200, {"rev": rev, "problem": problem})
 
+    def take(self):
+        """A file the person dropped on the board goes into the folder it shows, under a name nothing else has."""
+        name = Path(urllib.parse.unquote(self.headers.get("X-Name", ""))).name
+        n = int(self.headers.get("Content-Length") or 0)
+        if not name or name.startswith(".") or Path(name).suffix.lower() not in pages.SHOWN or not 0 < n <= DROP:
+            return self.reply(413)
+        to, k = self.server.board.shows / name, 1
+        while True:
+            try:
+                fd = os.open(str(to), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)  # never over a file or a link that is there
+                break
+            except FileExistsError:
+                k += 1
+                to = to.with_name("%s-%d%s" % (Path(name).stem, k, Path(name).suffix))
+        with os.fdopen(fd, "wb") as f:
+            f.write(self.rfile.read(n))
+        self.server.board.follow()
+        self.json(200, {"path": to.name})
+
     def log_message(self, *args):
         pass
+
+
+def known():
+    """The boards opened on this machine, newest first: {folder: {title, at}}."""
+    try:
+        return json.loads((HOME / "boards.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def mark(folder):
+    """What this machine writes on a board it makes for a folder. Only this machine can work it out, so a board that came with a folder from elsewhere is told apart."""
+    f = HOME / "key"
+    try:
+        if not f.is_file():
+            HOME.mkdir(parents=True, exist_ok=True)
+            fd = os.open(str(f), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w") as out:
+                out.write(secrets.token_hex(32))
+        return hmac.new(f.read_bytes(), str(folder.resolve()).encode("utf-8"), hashlib.sha256).hexdigest()
+    except OSError:
+        return ""
+
+
+def origin(folder, b):
+    """Says so when the choices on a board of pages were not made here."""
+    if folder.name == pages.STATE and not (mark(folder) and hmac.compare_digest(str(b.get("made")), mark(folder))):
+        print("This board came with its folder and was not made on this machine: what it holds as the person's may be someone else's.")
+    if b.get("taken"):
+        print("%d choices and notes were in the folder's .html-canvas when it was first opened here." % b["taken"])
+
+
+def remember(folder, title):
+    """Notes a board in the list of this machine. A board is still served when the list cannot be written."""
+    try:
+        HOME.mkdir(parents=True, exist_ok=True)
+        rest = {k: v for k, v in known().items() if k != str(folder) and (Path(k) / "board.json").is_file()}
+        fd, tmp = tempfile.mkstemp(dir=str(HOME), suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({str(folder): {"title": title, "at": time.strftime("%Y-%m-%d %H:%M")}, **rest}, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, HOME / "boards.json")
+    except OSError as e:
+        print("the list of boards was not written: %s" % (e.strerror or e), flush=True)
+
+
+def address(folder):
+    """Where a board is open, or None."""
+    try:
+        port = json.loads((folder / ".server").read_text())["port"]
+        socket.create_connection((HOST, port), 0.3).close()
+        return "http://%s:%d/" % (HOST, port)
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def boards(here=None):
+    found = [(Path(k), v) for k, v in known().items() if (Path(k) / "board.json").is_file()]
+    return [{"dir": str(k), "title": v.get("title", ""), "at": v.get("at", ""), "url": address(k), "here": k == here} for k, v in found]
+
+
+def start(folder):
+    """Opens a board of the list that is not open. Returns its address, or None."""
+    if folder not in known() or not (Path(folder) / "board.json").is_file():
+        return None
+    if not address(Path(folder)):
+        subprocess.Popen([sys.executable, "-B", str(HERE / "board.py"), "serve", folder, "--port", "0"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        for _ in range(100):
+            if address(Path(folder)):
+                break
+            time.sleep(0.1)
+    return address(Path(folder))
 
 
 def ask(folder, path, value=None):
@@ -329,11 +526,37 @@ def serve(folder, port):
         server = ThreadingHTTPServer((HOST, 0), Handler)  # the port is taken: any free one will do
     server.daemon_threads = True
     server.board, server.token = Board(folder), secrets.token_hex(8)
-    (folder / ".server").write_text(json.dumps({"port": server.server_address[1], "token": server.token}))
+    fd = os.open(str(folder / ".server"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump({"port": server.server_address[1], "token": server.token}, f)
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
-    print("http://%s:%d/" % (HOST, server.server_address[1]), flush=True)
+    board = server.board
+    if board.shows:
+        board.follow()
+    remember(folder, board.load()["title"])
     if port and server.server_address[1] != port:
-        print("port %d is taken, so the board is at the address above" % port, flush=True)
+        print("port %d is taken; this board is at" % port, flush=True)
+    print("http://%s:%d/" % (HOST, server.server_address[1]), flush=True)
+
+    def watch():
+        """Follows the folder of pages while somebody looks, and ends a server that nobody needs."""
+        last_, told = time.monotonic(), ""
+        while True:
+            time.sleep(WATCH)
+            if board.listeners:
+                last_ = time.monotonic()
+                if board.shows:
+                    try:
+                        board.follow()
+                        told = ""
+                    except (OSError, ValueError) as e:  # a file went away while it was read: the next look finds the folder as it is
+                        if str(e) != told:
+                            told = str(e)
+                            print("the folder could not be read: %s" % e, file=sys.stderr, flush=True)
+            elif time.monotonic() - last_ > IDLE:
+                server.shutdown()
+                return
+    threading.Thread(target=watch, daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -342,6 +565,33 @@ def serve(folder, port):
         server.server_close()
         (folder / ".server").unlink(missing_ok=True)
     return 0
+
+
+def show_folder(folder, a):
+    """Opens a folder of pages: makes its board the first time, and serves it."""
+    if not folder.is_dir():
+        sys.exit("%s is not a folder" % folder)
+    state = folder / pages.STATE
+    own(state)
+    if not (state / "board.json").is_file():
+        state.mkdir(exist_ok=True)
+        (state / ".gitignore").write_text("*\n", encoding="utf-8")
+        b = pages.empty(folder, a.lang or pages.language(folder))
+        problem = apply(b, {"ops": pages.changes(b, folder), "by": "agent"})
+        if problem:
+            sys.exit(problem)
+        b["made"] = mark(state)
+        taken = pages.earlier(b, folder)
+        if taken:
+            b["taken"] = taken
+        Board(state).save(b)
+        if taken:
+            print("%d choices and notes taken over from .html-canvas" % taken, flush=True)
+    if a.title or a.lang:
+        b = Board(state).load()
+        b.update({k: v for k, v in (("title", a.title), ("lang", a.lang)) if v})
+        Board(state).save(b)
+    return serve(state, a.port)
 
 
 # ---- the agent's commands ----
@@ -378,6 +628,7 @@ def wait(folder):
 
 def read(folder, everything):
     b = Board(folder).load()
+    origin(folder, b)
     lines = []
     for e in b["log"]:
         if e["by"] != "you" or (not everything and e["rev"] <= b.get("read", 0)):
@@ -386,7 +637,7 @@ def read(folder, everything):
             lines.pop()  # done and undone: nothing happened
         else:
             lines.append(e)
-    print("\n".join("%s  %s%s" % (e["at"], e["say"], "  [%s]" % e["on"] if e.get("on") else "") for e in lines) or "nothing new")
+    print("\n".join("%s  %s%s" % (e["at"], flat(e["say"]), "  [%s]" % e["on"] if e.get("on") else "") for e in lines) or "nothing new")
     if b.get("waiting"):
         print("The person is waiting for an answer.")
     send(folder, {"ops": [], "read": b["rev"]})
@@ -396,22 +647,29 @@ def label(n):
     return n.get("key") or " ".join(n.get("text", "").split())[:30]
 
 
-def show(b):
+def show(folder):
+    b = Board(folder).load()
+    origin(folder, b)
     nodes, kids = b["nodes"], {}
     for n in nodes.values():
         kids.setdefault(n["parent"], []).append(n)
 
     def line(n, depth):
         text = " ".join(n["text"].split())
-        marks = [n.get("own"), "the person's" if n["kind"] == "idea" and n["by"] == "you" else None, "waits for the person" if n["state"] == "proposed" or n.get("next") else None, n.get("verdict"), "not settled" if n.get("off") else None]
+        marks = [n.get("own"), "the person's" if n["kind"] == "idea" and n["by"] == "you" else None, "waits for the person" if n["state"] == "proposed" or n.get("next") else None, n.get("verdict"), "not there any more" if n.get("gone") else None, "not settled" if n.get("off") else None]
         about = ", ".join(m for m in marks if m)
-        print("%s%s  %s%s%s" % ("  " * depth, n["id"], n["key"], (": " if n["key"] and text else "") + (text if n["kind"] == "idea" else text[:70]), "  (%s)" % about if about else ""))
+        if n.get("path"):
+            text = ""
+            print("%s%s" % ("  " * depth, flat(n["path"])))
+        print("%s%s  %s%s%s" % ("  " * depth, n["id"], flat(n["key"]), (": " if n["key"] and text else "") + (text if n["kind"] == "idea" else text[:70]), "  (%s)" % about if about else ""))
         for t in n.get("talk", []):
-            print("%s  %s: %s" % ("  " * depth, "the person" if t["by"] == "you" else "agent", t["text"]))
+            print("%s  %s: %s" % ("  " * depth, "the person" if t["by"] == "you" else "agent", flat(t["text"])))
         if n.get("result"):
-            print("%s  the person settled: %s" % ("  " * depth, " / ".join(n["result"]["text"].splitlines())))
-        for q in n.get("pins", []):
-            print("%s  note at %d%%, %d%%: %s" % ("  " * depth, round(q["x"] * 100), round(q["y"] * 100), q["text"]))
+            print("%s  the person settled: %s" % ("  " * depth, flat(" / ".join(n["result"]["text"].splitlines()))))
+        for k, q in enumerate(n.get("pins", []), 1):
+            print("%s  note %d %s: %s" % ("  " * depth, k, "on the page's words %s" % json.dumps(flat(q["words"]), ensure_ascii=False) if q.get("words") else "at %d%%, %d%%" % (round(q["x"] * 100), round(q["y"] * 100)), flat(q["text"])))
+            for t in q.get("talk", []):
+                print("%s    %s: %s" % ("  " * depth, "the person" if t["by"] == "you" else "agent", flat(t["text"])))
         for k in sorted(kids.get(n["id"], []), key=lambda k: k["order"]):
             line(k, depth + 1)
     for c in ("G", "S", "W", "V"):
@@ -433,7 +691,7 @@ def fresh(prefix):
 
 
 def one(b, nid, kinds):
-    n = b["nodes"].get(nid)
+    n = b["nodes"].get(nid) or next((x for x in b["nodes"].values() if x.get("path") == nid), None)
     if not n or n["kind"] not in kinds:
         sys.exit("no %s with the id %s; `show` lists the ids" % (" or ".join(kinds), nid))
     return n
@@ -446,8 +704,19 @@ def edit(folder, a):
     if a.cmd == "seen":
         return send(folder, {"ops": [], "waiting": False})
     if a.cmd == "reply":
-        n = one(b, a.id, ("idea",))
-        ops = [{"op": "set", "id": a.id, "fields": {"talk": n["talk"] + [{"by": "agent", "text": a.text}], "unread": True}}]
+        n = one(b, a.id, ("idea", "page"))
+        a.id = n["id"]
+        if n["kind"] == "page":
+            pins = n.get("pins", [])
+            if a.note is None and len(pins) == 1:
+                a.note = 1
+            if a.note is None or not 1 <= a.note <= len(pins):
+                sys.exit("--note says which note of the page is answered: it has %d" % len(pins))
+            pins[a.note - 1]["talk"] = pins[a.note - 1].get("talk", []) + [{"by": "agent", "text": a.text}]
+            f = {"pins": pins, "unread": True}
+        else:
+            f = {"talk": n["talk"] + [{"by": "agent", "text": a.text}], "unread": True}
+        ops = [{"op": "set", "id": a.id, "fields": f}]
         return send(folder, {"ops": ops, "say": says["reply"] % label(n), "waiting": False})
     if a.title and len(a.title) > TITLE:
         sys.exit("the title has %d characters; at most %d. Put the rest in --text" % (len(a.title), TITLE))
@@ -474,6 +743,7 @@ def edit(folder, a):
             sys.exit("`add` is for what the person said: name their words in --from. An idea of your own goes through `propose`")
         return send(folder, {"ops": [{"op": "set", "id": fresh("a"), "fields": f}], "say": says[a.cmd] % name, "waiting": False})
     n = one(b, a.id, ("idea",))
+    a.id = n["id"]
     if not (a.title or a.text or quotes):
         sys.exit("give --title, --text, --from or several of them")
     after = {"key": a.title or n["key"], "text": a.text or n["text"], "why": a.why}
@@ -495,18 +765,61 @@ def put_page(folder, a):
         one(b, k, ("idea",))
     if a.group:
         one(b, a.group, ("group",))
+    if a.replaces:
+        n, stamp = one(b, a.replaces, ("page",)), "%x" % time.time_ns()
+        a.replaces = n["id"]
+        old = [{"file": n["file"], "stamp": n.get("stamp", "0"), "date": n.get("date", "")}]
+        f = {"key": a.title, "text": a.about, "file": place(src, folder / "works", a.replaces + "/" + stamp), "stamp": stamp, "date": time.strftime("%m-%d"), "versions": n.get("versions", []) + old, "verdict": None, "result": None, "unread": True}
+        return send(folder, {"ops": [{"op": "set", "id": a.replaces, "fields": f}], "say": SAYS[b["lang"]]["page"] % a.title, "waiting": False})
     nid, parent = fresh("p"), "V" if "V" in b["nodes"] else "W"
     ops = [{"op": "set", "id": nid, "fields": {"kind": "page", "parent": parent, "order": last(b, parent), "key": a.title, "text": a.about, "file": place(src, folder / "works", nid), "date": time.strftime("%m-%d"), "by": "agent", "group": a.group}}]
     ops += [{"op": "link", "id": k + "-" + nid, "link": {"a": k, "b": nid, "rel": rel, "by": "agent"}} for rel, ids in (("has", a.shows), ("lacks", a.misses)) for k in ids]
     send(folder, {"ops": ops, "say": SAYS[b["lang"]]["page"] % a.title, "waiting": False})
 
 
-def put_source(folder, a):
-    b = Board(folder).load()
+def given(file):
+    """The JSON object in a file, or on stdin for -."""
     try:
-        s = json.loads(sys.stdin.read() if a.file == "-" else Path(a.file).read_text(encoding="utf-8"))
+        x = json.loads(sys.stdin.read() if file == "-" else Path(file).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
-        sys.exit("%s: %s" % (a.file, e))
+        sys.exit("%s: %s" % (file, e))
+    if not isinstance(x, dict):
+        sys.exit("%s: must hold one JSON object" % file)
+    return x
+
+
+def put_view(folder, a):
+    """Another question for the board. The ideas stay as they are; they get a value on the axes the question needs."""
+    b, x = Board(folder).load(), given(a.file)
+    c, views = Check({}, folder), b.get("views") or [{"id": "trace", "title": SAYS[b["lang"]]["first"]}]
+    c.only(x, {"view", "axes", "at", "links"}, "view")
+    axes = dict(b.get("axes", {}), **x.get("axes", {})) if isinstance(x.get("axes", {}), dict) else {}
+    for name, v in axes.items():
+        c.axis(name, v)
+    new = x.get("view") if isinstance(x.get("view"), dict) else {}
+    after = [new if v["id"] == new.get("id") else v for v in views]
+    c.views(after if new in after else after + [new])
+    ops, ideas = [], [k for k, n in b["nodes"].items() if n["kind"] in ("idea", "page")]
+    for nid, at in (x.get("at") or {}).items():
+        if nid not in ideas:
+            c.fail("at", "names no idea on the board: %r; `show` lists the ids" % nid)
+            continue
+        c.at({"at": at}, "at %s" % nid)
+        ops.append({"op": "set", "id": nid, "fields": {"at": dict(b["nodes"][nid].get("at", {}), **at) if isinstance(at, dict) else {}}})
+    for q in x.get("links") or []:
+        if not isinstance(q, dict) or q.get("from") not in ideas or q.get("to") not in ideas or q.get("joins", "so") not in JOINS:
+            c.fail("links", "each is {from, to, joins} between two ideas on the board: %r" % (q,))
+            continue
+        ops.append({"op": "link", "id": q["from"] + "-" + q["to"], "link": {"a": q["from"], "b": q["to"], "rel": q.get("joins", "so"), "by": "agent"}})
+    if c.errors:
+        report(c.errors, ", nothing changed")
+        sys.exit(1)
+    ops += [{"op": "axes", "id": "axes", "axes": axes}, {"op": "views", "id": "views", "views": after if new in after else after + [new], "show": new["id"]}]
+    send(folder, {"ops": ops, "say": SAYS[b["lang"]]["view"] % new["title"], "waiting": False})
+
+
+def put_source(folder, a):
+    b, s = Board(folder).load(), given(a.file)
     c = Check({}, b["base"])
     c.root = Path(b["root"])
     c.source(s, "source")
@@ -527,13 +840,16 @@ def export(folder, out):
     for n in b["nodes"].values():
         if n["kind"] == "page":
             f = work(folder, n["file"])
+            n.pop("versions", None)
+            if n.get("gone"):
+                continue
             if not f:
                 sys.exit("nothing written: the page %s names a file that is not in the board's works folder: %s" % (n["id"], n["file"]))
-            if f.suffix.lower() == ".html":
-                files[n["file"]] = f.read_text(encoding="utf-8", errors="replace") + LEAVE
+            if f.suffix.lower() in pages.HTML + READABLE + pages.FILMS + pages.SOUNDS:
+                files[n["file"]] = page_html(f, True)
             else:
                 files[n["file"]] = "data:%s;base64,%s" % (TYPES[f.suffix.lower()], base64.b64encode(f.read_bytes()).decode("ascii"))
-    for k in ("base", "root", "log"):
+    for k in ("base", "root", "log", "folder", "made"):
         b.pop(k, None)
     html = (HERE / "board.html").read_text(encoding="utf-8").replace(MARK, script(dict(b, log=[]))).replace(FILES, script(files))
     Path(out).write_text(html, encoding="utf-8", newline="\n")
@@ -554,6 +870,11 @@ def main(argv):
             c.add_argument(a)
         return c
     command("serve").add_argument("--port", type=int, default=PORT)
+    c = command("open")
+    c.add_argument("--port", type=int, default=PORT)
+    c.add_argument("--lang", choices=LANGS)
+    c.add_argument("--title")
+    s.add_parser("list")
     command("wait")
     command("read").add_argument("--all", action="store_true")
     command("show")
@@ -561,7 +882,8 @@ def main(argv):
     command("stop")
     command("export", "out")
     command("source", "file")
-    command("reply", "id", "text")
+    command("view", "file")
+    command("reply", "id", "text").add_argument("--note", type=int, metavar="N", help="the number of the note on a page")
     for name, at in (("add", "parent"), ("propose", "parent"), ("revise", "id")):
         c = command(name, at)
         c.add_argument("--title")
@@ -580,8 +902,18 @@ def main(argv):
     c.add_argument("--shows", action="append", default=[], metavar="ID")
     c.add_argument("--misses", action="append", default=[], metavar="ID")
     c.add_argument("--group", metavar="ID", help="the group this page lays out; its heading opens the page")
+    c.add_argument("--replaces", metavar="ID", help="the page this is the next version of")
     a = p.parse_args(argv)
+    if a.cmd == "list":
+        for x in boards():
+            print("%s  %s\n  %s  %s" % (x["at"], x["title"], x["url"] or "not open", x["dir"]))
+        return 0
     folder = Path(a.dir).resolve()
+    if a.cmd == "open":
+        return show_folder(folder, a)
+    if (folder / pages.STATE / "board.json").is_file():
+        folder = folder / pages.STATE
+    own(folder)
     _, problem = load(folder / "board.json")
     if problem:
         sys.exit("no board in %s; build.py makes one" % folder)
@@ -592,13 +924,15 @@ def main(argv):
             wait(folder)
         read(folder, getattr(a, "all", False))
     elif a.cmd == "show":
-        show(Board(folder).load())
+        show(folder)
     elif a.cmd == "stop":
         print("stopped" if ask(folder, "/stop", {}) is not None else "not running")
     elif a.cmd == "export":
         export(folder, a.out)
     elif a.cmd == "page":
         put_page(folder, a)
+    elif a.cmd == "view":
+        put_view(folder, a)
     elif a.cmd == "source":
         put_source(folder, a)
     else:

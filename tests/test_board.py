@@ -5,6 +5,7 @@ Run from the repository root: python3 -m unittest discover tests
 """
 import base64
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -31,12 +32,15 @@ def agree(idea):
 class Case(unittest.TestCase):
     """Each test works on a board of its own, built from the example."""
 
+    example = SKILL / "example" / "exhibit.json"
+
     @classmethod
     def setUpClass(cls):
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         cls.built = Path(tmp.name) / "board"
-        subprocess.run([sys.executable, "-B", str(SKILL / "scripts" / "build.py"), str(SKILL / "example" / "exhibit.json"), str(cls.built)], check=True, capture_output=True, timeout=120)
+        os.environ["EXHIBIT_HOME"] = str(Path(tmp.name) / "home")  # the list of this machine's boards stays out of it
+        subprocess.run([sys.executable, "-B", str(SKILL / "scripts" / "build.py"), str(cls.example), str(cls.built)], check=True, capture_output=True, timeout=120)
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -44,12 +48,12 @@ class Case(unittest.TestCase):
         self.folder = Path(tmp.name) / "board"
         shutil.copytree(self.built, self.folder)
 
-    def serve(self):
-        server = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "serve", str(self.folder), "--port", "0"], stdout=subprocess.PIPE, text=True)
+    def serve(self, command="serve"):
+        server = subprocess.Popen([sys.executable, "-B", str(SCRIPT), command, str(self.folder), "--port", "0"], stdout=subprocess.PIPE, text=True)
         self.addCleanup(server.stdout.close)
         self.addCleanup(server.wait, 30)
         self.addCleanup(server.terminate)
-        self.url = server.stdout.readline().strip()
+        self.url = next(line for line in server.stdout if line.startswith("http")).strip()
         return self.url
 
     def agent(self, command, *args):
@@ -62,7 +66,8 @@ class Case(unittest.TestCase):
             return json.loads(answer.read())
 
     def board(self):
-        return json.loads((self.folder / "board.json").read_text(encoding="utf-8"))
+        kept = self.folder / ".exhibit"
+        return json.loads(((kept if kept.is_dir() else self.folder) / "board.json").read_text(encoding="utf-8"))
 
     def node(self, nid):
         return self.board()["nodes"].get(nid)
@@ -153,6 +158,12 @@ class Commands(Case):
         self.assertFalse((self.folder.parent / "one.html").exists())
 
 
+    def test_question_about_an_idea_that_is_not_there_is_refused(self):
+        view = self.folder / "view.json"
+        view.write_text(json.dumps({"view": {"id": "risk", "title": "Risk", "across": "chance"}, "axes": {"chance": {"title": "Chance", "of": [{"id": "low", "title": "Low"}, {"id": "high", "title": "High"}]}}, "at": {"nobody": {"chance": "low"}}}), encoding="utf-8")
+        self.assertIn("names no idea on the board", self.agent("view", str(view)).stdout)
+
+
 class Server(Case):
     def status(self, path, **headers):
         try:
@@ -191,8 +202,9 @@ OVERLAPS = """() => { const e = [...document.querySelectorAll('.n')], r = e.map(
   return o; }"""
 
 
-@unittest.skipUnless(sync_playwright, "Playwright is not installed")
-class InTheBrowser(Case):
+class Browser(Case):
+    """A board opened in a browser."""
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -209,7 +221,7 @@ class InTheBrowser(Case):
         self.addCleanup(page.close)
         page.set_default_timeout(20000)
         page.goto(url or self.serve())
-        page.wait_for_selector(".idea")
+        page.wait_for_selector(".idea, .work")
         return page
 
     def thing(self, page, nid):
@@ -241,6 +253,9 @@ class InTheBrowser(Case):
         """Waits until the server has everything the page did."""
         page.evaluate("() => fetch('/board').then(r => r.json())")
 
+
+@unittest.skipUnless(sync_playwright, "Playwright is not installed")
+class InTheBrowser(Browser):
     def test_whole_board_is_in_the_first_view(self):
         page = self.open()
         self.assertTrue(page.evaluate("() => [...document.querySelectorAll('.n')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })"))
@@ -415,6 +430,14 @@ class InTheBrowser(Case):
         idea = self.node("one-way")
         self.assertEqual(([q["src"] for q in idea["quotes"]], idea.get("verdict"), idea.get("own")), (["src-ask"], None, None))
 
+    def test_board_is_back_when_a_page_is_closed(self):
+        page = self.open()
+        self.thing(page, "forms").get_by_role("button", name="Open").click()
+        expect(page.locator(".live")).to_have_count(1)
+        page.keyboard.press("Escape")
+        expect(self.thing(page, "one-way")).to_be_visible()
+        expect(self.thing(page, "S")).to_be_visible()
+
     def test_agent_looking_at_the_board_leaves_no_trace(self):
         self.serve()
         self.agent("reply", "form", "Done.")
@@ -512,6 +535,358 @@ class InTheBrowser(Case):
         self.agent("export", str(out))
         page = self.open("data:text/html;charset=utf-8;base64," + base64.b64encode(out.read_bytes()).decode("ascii"))
         expect(page.frame_locator(".work iframe").get_by_role("button", name="Sort as text")).to_be_attached()
+
+    def test_change_made_without_a_connection_is_handed_in_when_it_is_back(self):
+        page = self.open()
+        page.context.set_offline(True)
+        self.thing(page, "form").click()
+        page.keyboard.press("y")
+        expect(page.locator("#state")).to_contain_text("1 changes wait here")
+        page.context.set_offline(False)
+        expect(page.locator("#state")).not_to_contain_text("Not connected")
+        self.saved(page)
+        self.assertEqual(self.node("form")["verdict"], "agree")
+
+    def test_change_made_without_a_connection_survives_closing_the_page(self):
+        page = self.open()
+        page.route("**/change", lambda route: route.abort())
+        self.thing(page, "form").click()
+        page.keyboard.press("y")
+        expect(page.locator("#state")).to_contain_text("wait here")
+        page.unroute("**/change")
+        page.reload()
+        expect(self.thing(page, "form")).to_contain_text("Agree")
+        expect(page.locator("#state")).not_to_contain_text("Not connected")
+        self.saved(page)
+        self.assertEqual(self.node("form")["verdict"], "agree")
+
+    def test_what_was_undone_can_be_done_again(self):
+        page = self.open()
+        self.thing(page, "form").click()
+        page.keyboard.press("y")
+        page.keyboard.press("ControlOrMeta+z")
+        page.keyboard.press("ControlOrMeta+Shift+z")
+        self.saved(page)
+        self.assertEqual(self.node("form")["verdict"], "agree")
+
+    def test_idea_is_found_by_its_words(self):
+        page = self.open()
+        page.keyboard.press("/")
+        page.keyboard.type("falls back")
+        page.keyboard.press("Enter")
+        expect(page.locator(".idea.sel")).to_have_attribute("data-id", "nightly")
+
+    def test_walk_goes_from_the_first_idea_to_the_next(self):
+        page = self.open()
+        page.keyboard.press("w")
+        expect(page.locator(".idea.sel")).to_have_attribute("data-id", "one-way")
+        page.keyboard.press("Space")
+        expect(page.locator(".idea.sel")).to_have_attribute("data-id", "sorts")
+
+    def test_idea_taken_off_comes_back_from_the_bar(self):
+        page = self.open()
+        self.thing(page, "form").click()
+        page.keyboard.press("Backspace")
+        page.locator("#tell").get_by_role("button", name="Undo").click()
+        expect(self.thing(page, "form")).to_be_visible()
+
+
+@unittest.skipUnless(sync_playwright, "Playwright is not installed")
+class AnotherQuestion(Browser):
+    """The same ideas, placed by what is asked."""
+
+    example = SKILL / "example" / "birthday" / "exhibit.json"
+
+    def ask(self, page, number, view):
+        page.keyboard.press(str(number))
+        expect(page.locator("#ask-" + view)).to_have_attribute("aria-selected", "true")
+
+    def test_options_stand_side_by_side(self):
+        page = self.open()
+        self.ask(page, 3, "where")
+        lake, eat = self.thing(page, "lake-ros").bounding_box(), self.thing(page, "eat-ros").bounding_box()
+        self.assertAlmostEqual(lake["y"], eat["y"], delta=2)
+        self.assertGreater(eat["x"], lake["x"] + lake["width"])
+
+    def test_ideas_the_question_does_not_use_are_one_line_until_opened(self):
+        page = self.open()
+        self.ask(page, 3, "where")
+        expect(self.thing(page, "money")).to_be_hidden()
+        page.get_by_role("button", name="13 more are not part of this question").click()
+        expect(self.thing(page, "money")).to_be_visible()
+
+    def test_nothing_overlaps_in_a_picture(self):
+        page = self.open()
+        for number, view in ((2, "pulls"), (3, "where"), (4, "days")):
+            with self.subTest(view):
+                self.ask(page, number, view)
+                self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
+
+    def test_card_dropped_in_another_cell_takes_its_value(self):
+        page = self.open()
+        self.ask(page, 3, "where")
+        to = self.thing(page, "home-cost").bounding_box()
+        self.drag(page, "eat-ros", to["x"] + 40, to["y"] + 10)
+        self.saved(page)
+        self.assertEqual(self.node("eat-ros")["at"], {"place": "home", "care": "cost"})
+
+    def test_card_is_moved_to_the_next_column_from_the_keyboard(self):
+        page = self.open()
+        self.ask(page, 3, "where")
+        self.thing(page, "lake-ros").focus()
+        page.keyboard.press("Alt+ArrowRight")
+        self.saved(page)
+        self.assertEqual(self.node("lake-ros")["at"]["place"], "eat")
+
+    def test_agent_reads_where_a_card_went(self):
+        page = self.open()
+        self.ask(page, 3, "where")
+        self.thing(page, "lake-ros").focus()
+        page.keyboard.press("Alt+ArrowRight")
+        self.saved(page)
+        self.assertIn("moved “14 steps to the door” from “Lake house”, “Aunt Ros gets in” to “Restaurant in town”, “Aunt Ros gets in”", self.agent("read").stdout)
+
+    def test_open_idea_brings_the_words_it_rests_on(self):
+        page = self.open()
+        self.ask(page, 3, "where")
+        expect(self.thing(page, "src-talk")).to_be_hidden()
+        self.thing(page, "train").click()
+        expect(self.thing(page, "src-talk")).to_be_visible()
+
+    def test_long_board_folds_a_group_that_another_question_lays_out(self):
+        b = self.board()
+        for i in range(8):
+            b["nodes"]["more%d" % i] = dict(b["nodes"]["money"], id="more%d" % i, order=10 + i)
+        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
+        page = self.open()
+        expect(self.thing(page, "train")).to_be_hidden()
+        self.thing(page, "where").get_by_role("button", name="open here").click()
+        expect(self.thing(page, "train")).to_be_visible()
+
+    def test_question_the_agent_adds_appears_beside_the_others(self):
+        page = self.open()
+        view = self.folder / "view.json"
+        view.write_text(json.dumps({"view": {"id": "risk", "title": "What could go wrong", "across": "chance"}, "axes": {"chance": {"title": "How likely", "of": [{"id": "low", "title": "Unlikely"}, {"id": "high", "title": "Likely"}]}},
+                                    "at": {"garden": {"chance": "high"}}}), encoding="utf-8")
+        self.agent("view", str(view))
+        page.locator("#tell").get_by_role("button", name="Go").click()
+        expect(page.locator("#ask-risk")).to_have_attribute("aria-selected", "true")
+        expect(self.thing(page, "garden")).to_be_visible()
+
+    def test_question_typed_on_the_board_reaches_the_agent(self):
+        page = self.open()
+        page.keyboard.press("/")
+        page.keyboard.type("what could go wrong")
+        page.keyboard.press("Enter")
+        self.saved(page)
+        self.assertIn("laid out for the question: what could go wrong", self.agent("read").stdout)
+
+    def test_open_idea_stays_open_under_another_question(self):
+        page = self.open()
+        self.ask(page, 3, "where")
+        self.thing(page, "train").click()
+        page.locator("#ask-why").click()
+        expect(page.locator(".idea.sel")).to_have_attribute("data-id", "train")
+
+
+HEAD = '<!doctype html><title>%s</title>'
+
+
+class Folder(Case):
+    """A folder of pages as a board."""
+
+    def setUp(self):
+        super().setUp()
+        self.folder = self.folder.parent / "pages"
+        (self.folder / "list").mkdir(parents=True)
+        self.write("list/1-before.html", HEAD % "Before" + "<p>Some words here</p>")
+        self.write("list/2-after.html", HEAD % "After" + '<meta name="canvas-parent" content="1-before.html"><meta name="canvas-width" content="390"><p>Fewer</p>')
+        self.write("notes.md", "# What changed\n\nThe **list**.\n")
+
+    def write(self, name, text):
+        (self.folder / name).write_text(text, encoding="utf-8")
+
+    def page(self, path):
+        return next((n for n in self.board()["nodes"].values() if n.get("path") == path), None)
+
+    def get(self, path):
+        with urllib.request.urlopen(self.url + path, timeout=30) as answer:
+            return answer.read().decode("utf-8")
+
+    def follow(self):
+        """Looks at the board once, as a page does, so that the server takes in what changed in the folder."""
+        events = urllib.request.urlopen(self.url + "events", timeout=30)
+        self.addCleanup(events.close)
+        return next(json.loads(x[5:]) for x in events if x.startswith(b"data:"))
+
+
+class FolderOfPages(Folder):
+    def test_page_made_from_another_stands_one_step_on(self):
+        self.serve("open")
+        before, after = self.page("list/1-before.html"), self.page("list/2-after.html")
+        self.assertEqual((before["at"]["row"], before["at"]["step"], after["at"]["step"]), (after["at"]["row"], "s0", "s1"))
+
+    def test_page_says_how_wide_it_is(self):
+        self.serve("open")
+        self.assertEqual(self.page("list/2-after.html")["size"], [390, 800])
+
+    def test_markdown_is_a_page(self):
+        self.serve("open")
+        self.assertIn("<b>list</b>", self.get("files/notes.md"))
+
+    def test_script_in_markdown_is_only_text(self):
+        self.write("notes.md", "<script>alert(1)</script> [x](javascript:alert(1))")
+        self.serve("open")
+        text = self.get("files/notes.md")
+        self.assertNotIn("<script>alert", text)
+        self.assertNotIn('href="javascript:', text)
+
+    def test_picture_used_by_a_page_is_part_of_it(self):
+        (self.folder / "list" / "dot.png").write_bytes(b"x")
+        self.write("list/1-before.html", HEAD % "Before" + '<img src="dot.png">')
+        self.serve("open")
+        self.assertIsNone(self.page("list/dot.png"))
+
+    def test_saved_file_is_taken_in_and_the_version_before_is_kept(self):
+        self.serve("open")
+        self.write("notes.md", "# Changed again, and longer\n")
+        self.follow()
+        self.assertIn("What changed", self.get(self.page("notes.md")["versions"][0]["file"]))
+
+    def test_page_with_a_choice_stays_when_its_file_is_gone(self):
+        self.serve("open")
+        self.person({"ops": [{"op": "set", "id": self.page("notes.md")["id"], "fields": {"verdict": "adopt"}}], "by": "you"})
+        (self.folder / "notes.md").unlink()
+        self.follow()
+        self.assertTrue(self.page("notes.md")["gone"])
+
+    def test_choices_made_in_html_canvas_are_taken_over(self):
+        (self.folder / ".html-canvas").mkdir()
+        self.write(".html-canvas/state.json", json.dumps({"version": 1, "frames": {"list/2-after.html": {"status": "adopt", "notes": [{"id": "n", "x": 0.2, "y": 0.4, "text": "too grey"}]}}}))
+        self.serve("open")
+        after = self.page("list/2-after.html")
+        self.assertEqual((after["verdict"], after["pins"][0]["text"]), ("adopt", "too grey"))
+
+    def test_answer_stands_under_the_note(self):
+        self.serve("open")
+        nid = self.page("notes.md")["id"]
+        self.person({"ops": [{"op": "set", "id": nid, "fields": {"pins": [{"x": 0, "y": 0, "text": "which list?"}]}}], "by": "you"})
+        self.agent("reply", nid, "The one on the left.", "--note", "1")
+        self.assertEqual(self.page("notes.md")["pins"][0]["talk"], [{"by": "agent", "text": "The one on the left."}])
+
+    def test_page_is_answered_by_its_path(self):
+        self.serve("open")
+        self.person({"ops": [{"op": "set", "id": self.page("notes.md")["id"], "fields": {"pins": [{"x": 0, "y": 0, "text": "which list?"}]}}], "by": "you"})
+        self.agent("reply", "notes.md", "The left one.")
+        self.assertEqual(self.page("notes.md")["pins"][0]["talk"][0]["text"], "The left one.")
+
+    def test_show_names_pages_by_path_with_what_was_chosen(self):
+        self.serve("open")
+        self.person({"ops": [{"op": "set", "id": self.page("notes.md")["id"], "fields": {"verdict": "reject"}}], "by": "you"})
+        self.assertRegex(self.agent("show").stdout, r"notes\.md\n.*\(reject\)")
+
+    def test_exported_document_has_its_pictures_inside(self):
+        (self.folder / "dot.png").write_bytes(b"dot")
+        self.write("notes.md", "# Notes\n\n![a dot](dot.png)\n")
+        self.serve("open")
+        out = self.folder.parent / "one.html"
+        self.agent("export", str(out))
+        self.assertIn("data:image/png;base64," + base64.b64encode(b"dot").decode(), out.read_text(encoding="utf-8"))
+
+    def test_file_behind_a_link_out_of_the_folder_is_not_shown(self):
+        (self.folder.parent / "private.html").write_text("secret", encoding="utf-8")
+        (self.folder / "link.html").symlink_to(self.folder.parent / "private.html")
+        self.serve("open")
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            self.get("files/link.html")
+        refused.exception.close()
+        self.assertEqual(refused.exception.code, 404)
+
+    def test_board_kept_behind_a_link_is_refused(self):
+        (self.folder / ".exhibit").symlink_to(self.folder.parent)
+        self.assertIn("is a link", self.agent("open").stderr)
+
+    def test_board_that_came_with_its_folder_says_so(self):
+        self.serve("open")
+        b = self.board()
+        b["made"] = "elsewhere"
+        (self.folder / ".exhibit" / "board.json").write_text(json.dumps(b), encoding="utf-8")
+        self.assertIn("was not made on this machine", self.agent("read").stdout)
+
+
+@unittest.skipUnless(sync_playwright, "Playwright is not installed")
+class FolderInTheBrowser(Folder, Browser):
+    def see(self, page, title):
+        page.locator(".work", has=page.locator(".key", has_text=title)).get_by_role("button", name="Open").click()
+        expect(page.locator("#viewer")).to_contain_text(title)
+
+    def test_page_is_adopted_with_a_key(self):
+        page = self.open(self.serve("open"))
+        self.see(page, "After")
+        page.keyboard.press("a")
+        self.saved(page)
+        self.assertEqual(self.page("list/2-after.html")["verdict"], "adopt")
+
+    def test_page_before_is_shown_in_the_same_place(self):
+        self.write("list/2-after.html", HEAD % "After" + '<meta name="canvas-parent" content="list/1-before.html">')
+        page = self.open(self.serve("open"))
+        self.see(page, "After")
+        after = page.locator(".live .shot").bounding_box()
+        page.keyboard.press("c")
+        expect(page.locator("#viewer b")).to_have_text("Before")
+        before = page.locator(".live .shot").bounding_box()
+        for side in after:
+            self.assertAlmostEqual(before[side], after[side], delta=1.5)
+
+    def test_form_in_a_page_works(self):
+        self.write("form.html", HEAD % "Form" + '<form onsubmit="event.preventDefault();document.title=1;this.outerHTML=\'<p>Saved</p>\'"><button>Save</button></form>')
+        page = self.open(self.serve("open"))
+        self.see(page, "Form")
+        page.frame_locator(".live iframe").get_by_role("button", name="Save").click()
+        expect(page.frame_locator(".live iframe").get_by_text("Saved")).to_be_visible()
+
+    def test_page_too_small_to_see_holds_still_until_it_is_opened(self):
+        for i in range(12):
+            self.write("list/%02d.html" % (i + 10), HEAD % ("Page %d" % i))
+        self.write("a.html", HEAD % "Clock" + "<p>0</p><script>var n=0;(function f(){document.querySelector('p').textContent=++n;requestAnimationFrame(f)})()</script>")
+        page = self.open(self.serve("open"))
+        count = "() => new Promise(r => { const p = document.querySelector('p'), a = +p.textContent; setTimeout(() => r(+p.textContent - a), 400); })"
+        inside = page.locator(".work", has=page.locator(".key", has_text="Clock")).frame_locator("iframe").locator("body")
+        expect(inside.locator("p")).not_to_have_text("0")
+        page.wait_for_function("() => document.querySelector('#world').className === 'far'")
+        page.wait_for_function("() => [...document.querySelectorAll('.wait')].every(e => e.hidden)")
+        self.assertEqual(inside.evaluate(count), 0)
+        self.see(page, "Clock")
+        self.assertGreater(inside.evaluate(count), 3)
+
+    def test_arrow_goes_to_the_next_page(self):
+        page = self.open(self.serve("open"))
+        self.see(page, "Before")
+        page.keyboard.press("ArrowRight")
+        expect(page.locator("#viewer b")).to_have_text("After")
+
+    def test_note_is_pinned_to_the_words_picked_in_a_page(self):
+        page = self.open(self.serve("open"))
+        self.see(page, "Before")
+        page.frame_locator(".live iframe").locator("p").dblclick()
+        page.get_by_role("button", name="Note on these words").click()
+        page.keyboard.type("which ones?")
+        page.keyboard.press("Enter")
+        self.saved(page)
+        self.assertRegex(self.page("list/1-before.html")["pins"][0]["words"], r"^\w+$")
+
+    def test_file_saved_while_the_board_is_open_appears(self):
+        page = self.open(self.serve("open"))
+        self.write("new.html", HEAD % "Fresh one")
+        expect(page.locator(".work .key", has_text="Fresh one")).to_be_visible()
+
+    def test_empty_folder_says_what_to_do(self):
+        for f in list(self.folder.rglob("*.*")):
+            f.unlink()
+        page = self.browser.new_page()
+        self.addCleanup(page.close)
+        page.goto(self.serve("open"))
+        expect(page.locator("#empty")).to_contain_text("drop one here")
 
 
 if __name__ == "__main__":
