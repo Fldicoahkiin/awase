@@ -43,7 +43,7 @@ In Claude Code the commands are named `/awase:<name>`, for example `/awase:probe
 
 ## Commands
 
-**`awase`** — The entry point. Divides the work by what each side does best: the agent finds out (on the web and in other products as well as in the project), widens the options, builds finished versions to look at, and checks them; you set the purpose and choose. It goes by its own recommendation on anything that does not block, asks only what blocks or cannot be undone, and keeps its record in a file you do not have to read. Use it before substantial work, when a request is half-said, when the direction changes, or when a result feels wrong. Output: the work, with what was found and what is left for you to decide.
+**`awase`** — The entry point. Divides the work by what each side does best: the agent finds out (on the web and in other products as well as in the project), widens the options, builds finished versions to look at, and checks them; you set the purpose and choose. It goes by its own recommendation on anything that does not block, asks only what blocks or cannot be undone, and keeps its record in a file you do not have to read. Use it before substantial work, when a request is half-said, when the direction changes, or when a result feels wrong. Output: the work, with what was found and what is left for you to decide. [docs/why.md](docs/why.md) gives the reason for each of its rules, where it came from and whether it was tested.
 
 **`terms`** — Gives the expert terms for what you are describing, the neighbouring fields that solved the same problem, and your request restated in those terms. Output: the restated request.
 
@@ -95,7 +95,7 @@ The producing context sees only the brief.
 python3 -m unittest discover tests
 ```
 
-The tests build `exhibit`'s example board, check what the build accepts and refuses, and run the agent's commands against a served board. They need `git`. With Playwright and its Chromium installed, they also use the board in a browser; without, those tests are skipped.
+The tests build `exhibit`'s example board, check what the build accepts and refuses, and run the agent's commands against a served board. They need `git`. With Playwright and its Chromium installed, they also use the board in a browser; without, those tests are skipped. One test holds [docs/why.md](docs/why.md) to the text of the entry skill, so a changed rule needs its reason changed with it.
 
 ## License
 
