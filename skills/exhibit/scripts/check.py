@@ -388,7 +388,7 @@ class Check:
             self.idea(k, "%s ideas[%d]" % (where, i), depth + 1)
 
     def page(self, x, where):
-        if not self.only(x, {"id", "title", "about", "file", "date", "from", "shows", "misses"}, where):
+        if not self.only(x, {"id", "title", "about", "file", "date", "from", "shows", "misses", "group"}, where):
             return
         nid = self.name(x, where)
         where = "page %s" % nid
@@ -452,6 +452,8 @@ class Check:
                 for k in self.many(x.get(f), "pages[%d] %s" % (i, f)):
                     if k not in known:
                         self.fail("page %s" % x.get("id"), "%s names no idea: %r" % (f, k))
+            if isinstance(x, dict) and x.get("group") is not None and x["group"] not in [g.get("id") for g in self.many(doc.get("groups"), "groups") if isinstance(g, dict)]:
+                self.fail("page %s" % x.get("id"), "group names no group: %r" % x["group"])
         cited = [self.sources[sid] for sid in self.used]
         self.stats["sources"] = len(cited)
         self.stats["unused"] = len(self.sources) - len(cited)

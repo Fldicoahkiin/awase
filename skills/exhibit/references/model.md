@@ -59,6 +59,24 @@ A source and an own mark are two objects in `from`.
 - `file`: an HTML file, a picture (`.png`, `.jpg`, `.webp`, `.gif`, `.svg`), or a folder with `index.html`. The build copies it beside the board. It is drawn 1440 pixels wide and 812 high, and a longer page scrolls. It runs in a frame with no storage of its own, no access to the board and no way to read other files with `fetch`, so a page carries its data inside it. `board.py export` takes in the HTML file alone, so a page meant for export is one file.
 - `from`: what the person said about this page, in their words. Optional.
 - `shows` and `misses`: the ideas it carries out and those it fails.
+- `group`: the id of the group this page lays out. The heading of that group opens the page.
+
+### What a page tells the board
+
+A page in which the person settles something hands the result over from the click on its own button:
+
+```js
+parent.postMessage({board: "say", text: "Keep: the short form. Drop: the zone.", data: {short: "keep", zone: "drop"}}, "*");
+```
+
+The board closes the page, keeps `text` on its card as what the person settled, and hands over to the agent. Write `text` so that it can be read without the page: at most 4000 characters, one line for each decision. `data` is anything JSON can hold, up to about 40,000 characters. To start again from it, a page asks when it is ready, and is answered if something was settled before:
+
+```js
+addEventListener("message", (e) => { if (e.source === parent && e.data?.board === "data") restore(e.data.data); });
+parent.postMessage({board: "ready"}, "*");
+```
+
+The board takes a result only from the page the person has open and only right after a click or a key press. When the page is opened outside a board, `parent === window`; show the text there to be copied.
 
 ## Sources
 

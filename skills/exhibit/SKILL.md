@@ -44,6 +44,8 @@ Mark what you want the person to rule on as `proposed`. It is drawn dashed and w
 
 A page is something finished that the person can judge by using it: a prototype, a variant, a chart, a picture. It runs inside a frame on the board, and the person opens it, rejects it or pins a note to a spot. Tie it to the ideas it carries out (`shows`) and to those it fails (`misses`). What they said about it goes in its `from`. Make a chart or a drawing when a set of figures or a shape explains an idea better than a sentence, and leave the rest as text.
 
+When a group comes down to choices only the person can make, lay it out as a page too, because a list lets them read about a choice and a page lets them try it. Show what you found about each choice, and beside it the thing the choice changes, changing as they choose: the text with the sentence struck out, the screen with the other layout. Start it from your recommendation, marked as yours, with the strongest case against it. Take the shape from the subject: things sorted by what becomes of them, two sides set against each other, steps on a line, options against criteria. Name the group in `group`, so that its heading opens the page, and give the page a button that hands what they settled back to the board ([how](references/model.md#what-a-page-tells-the-board)). A group that only explains stays a list.
+
 ## Build and open it
 
 1. Collect the sources into files: statements copied character for character, saved copies of articles, command output written by the shell. Keep them and the document outside the person's repository unless they want the board kept with it, and never in this skill's folder.
@@ -64,6 +66,7 @@ Run `board.py wait <board folder>` as a second background task. It returns when 
 - Bring in new words of theirs, from the conversation or from what they wrote on the board, as a `said` source: `source`. Then tie them in: `add` writes down what they said as an idea that stands at once, and `revise` rests an idea on them.
 - Add an idea of your own: `propose`. It waits for them.
 - Put up the next version of something: `page`.
+- Carry out what they settled in a page. It is printed with what they did, and it stands as their word.
 - When the hand-over needs no answer on the board: `seen`.
 
 `board.py --help` gives the form of each, and `show` prints the whole board with the ids. Afterwards start `wait` again. What the person moved, rewrote or dropped stands as they left it: read it as a correction of your understanding, and carry it into the work the board is about.

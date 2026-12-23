@@ -190,6 +190,11 @@ class Refuses(unittest.TestCase):
     def test_page_that_is_not_there(self):
         self.refused("no file at", [SAID], idea(words("files sortable")), pages=[{"id": "a", "title": "A", "about": "One way.", "file": "gone.html"}])
 
+    def test_page_that_lays_out_no_group(self):
+        f = Folder(self)
+        f.write("a.html", "<h1>A</h1>")
+        self.refused("names no group", [SAID], idea(words("files sortable")), folder=f, pages=[{"id": "a", "title": "A", "about": "One way.", "file": "a.html", "group": "two"}])
+
     def test_page_tied_to_no_idea(self):
         f = Folder(self)
         f.write("a.html", "<h1>A</h1>")

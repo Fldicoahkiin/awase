@@ -413,6 +413,41 @@ class InTheBrowser(Case):
         page.keyboard.press("Escape")
         expect(page.locator(".live")).to_have_count(0)
 
+    def put_page(self, body, *args):
+        """A page of the agent's on the board. Returns its id."""
+        file = self.folder.parent / "choice.html"
+        file.write_text(body, encoding="utf-8")
+        self.agent("page", str(file), "--title", "Pick a form", "--about", "One choice.", *args)
+        return next(n["id"] for n in self.board()["nodes"].values() if n["key"] == "Pick a form")
+
+    def test_what_is_settled_in_a_page_comes_back_to_the_board_and_to_the_page(self):
+        self.serve()
+        nid = self.put_page("""<button onclick="parent.postMessage({board:'say',text:'Year first',data:{form:'iso'}},'*')">Year first</button><p></p>
+<script>addEventListener("message",function(e){document.querySelector("p").textContent="was "+e.data.data.form});parent.postMessage({board:"ready"},"*")</script>""")
+        page = self.open(self.url)
+        self.thing(page, nid).get_by_role("button", name="Open").click()
+        page.frame_locator('[data-id="%s"] iframe' % nid).get_by_role("button", name="Year first").click()
+        expect(self.thing(page, nid).locator(".result")).to_contain_text("Year first")
+        self.saved(page)
+        self.assertIn("settled in “Pick a form”: Year first", self.agent("read").stdout)
+        again = self.open(self.url)
+        expect(again.frame_locator('[data-id="%s"] iframe' % nid).get_by_text("was iso")).to_be_attached()
+
+    def test_page_cannot_speak_for_the_person(self):
+        self.serve()
+        nid = self.put_page("""<p>quiet</p><script>parent.postMessage({board:"say",text:"I agree"},"*");addEventListener("message",function(){});</script>""")
+        page = self.open(self.url)
+        expect(page.frame_locator('[data-id="%s"] iframe' % nid).get_by_text("quiet")).to_be_attached()
+        self.saved(page)
+        self.assertIsNone(self.node(nid).get("result"))
+
+    def test_heading_opens_the_page_that_lays_out_its_group(self):
+        self.serve()
+        nid = self.put_page("<p>One choice</p>", "--group", "asked")
+        page = self.open(self.url)
+        self.thing(page, "asked").get_by_role("button", name="Open “Pick a form”").click()
+        expect(page.locator(".work.live")).to_have_attribute("data-id", nid)
+
     def test_board_in_chinese_speaks_chinese(self):
         b = self.board()
         b["lang"] = "zh"

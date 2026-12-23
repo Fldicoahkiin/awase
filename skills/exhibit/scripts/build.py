@@ -88,7 +88,7 @@ def board(doc, c):
         add(n.pop("id"), n.pop("kind"), "S" if n["of"] == "said" else "W", by="you" if n["of"] == "said" else "source", **n)
     for x in doc.get("pages", []):
         words = [dict(quote(b, c.sources), text=c.sources[b["src"]]["text"], date=c.sources[b["src"]].get("date", "")) for b in x.get("from", [])]
-        add(x["id"], "page", pages, key=x["title"], text=x["about"], date=x.get("date", ""), file=x["file"], said=words)
+        add(x["id"], "page", pages, key=x["title"], text=x["about"], date=x.get("date", ""), file=x["file"], said=words, group=x.get("group"))
         for rel, field in (("has", "shows"), ("lacks", "misses")):
             for k in x.get(field, []):
                 links.append({"id": k + "-" + x["id"], "a": k, "b": x["id"], "rel": rel, "by": "agent"})

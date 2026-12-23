@@ -52,7 +52,7 @@ from check import JOINS, OWN, PAGES, TITLE, Check, load, report, span  # noqa: E
 
 HOST, PORT = "127.0.0.1", 8766
 FIELDS = {"parent", "order", "rel", "key", "text", "by", "state", "off", "verdict", "quotes", "why", "against", "talk", "edited", "home", "unread", "next", "own",
-          "kind", "of", "about", "url", "find", "checked", "account", "prose", "file", "date", "pins", "said"}
+          "kind", "of", "about", "url", "find", "checked", "account", "prose", "file", "date", "pins", "said", "group", "result"}
 KINDS = ("idea", "source", "page")
 NODE_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}\Z")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webp": "image/webp",
@@ -408,6 +408,8 @@ def show(b):
         print("%s%s  %s%s%s" % ("  " * depth, n["id"], n["key"], (": " if n["key"] and text else "") + (text if n["kind"] == "idea" else text[:70]), "  (%s)" % about if about else ""))
         for t in n.get("talk", []):
             print("%s  %s: %s" % ("  " * depth, "the person" if t["by"] == "you" else "agent", t["text"]))
+        if n.get("result"):
+            print("%s  the person settled: %s" % ("  " * depth, " / ".join(n["result"]["text"].splitlines())))
         for q in n.get("pins", []):
             print("%s  note at %d%%, %d%%: %s" % ("  " * depth, round(q["x"] * 100), round(q["y"] * 100), q["text"]))
         for k in sorted(kids.get(n["id"], []), key=lambda k: k["order"]):
@@ -491,8 +493,10 @@ def put_page(folder, a):
         sys.exit("%s: a page is a folder with index.html, or a file ending in %s" % (src, ", ".join(sorted(PAGES))))
     for k in a.shows + a.misses:
         one(b, k, ("idea",))
+    if a.group:
+        one(b, a.group, ("group",))
     nid, parent = fresh("p"), "V" if "V" in b["nodes"] else "W"
-    ops = [{"op": "set", "id": nid, "fields": {"kind": "page", "parent": parent, "order": last(b, parent), "key": a.title, "text": a.about, "file": place(src, folder / "works", nid), "date": time.strftime("%m-%d"), "by": "agent"}}]
+    ops = [{"op": "set", "id": nid, "fields": {"kind": "page", "parent": parent, "order": last(b, parent), "key": a.title, "text": a.about, "file": place(src, folder / "works", nid), "date": time.strftime("%m-%d"), "by": "agent", "group": a.group}}]
     ops += [{"op": "link", "id": k + "-" + nid, "link": {"a": k, "b": nid, "rel": rel, "by": "agent"}} for rel, ids in (("has", a.shows), ("lacks", a.misses)) for k in ids]
     send(folder, {"ops": ops, "say": SAYS[b["lang"]]["page"] % a.title, "waiting": False})
 
@@ -575,6 +579,7 @@ def main(argv):
     c.add_argument("--about", required=True)
     c.add_argument("--shows", action="append", default=[], metavar="ID")
     c.add_argument("--misses", action="append", default=[], metavar="ID")
+    c.add_argument("--group", metavar="ID", help="the group this page lays out; its heading opens the page")
     a = p.parse_args(argv)
     folder = Path(a.dir).resolve()
     _, problem = load(folder / "board.json")
