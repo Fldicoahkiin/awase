@@ -2,35 +2,50 @@
 
 See which of your words the agent built on, and what the rest stands on.
 
-![A long voice message about a father's seventieth birthday, taken apart on a board. One idea is opened and lights up the words it came from and the fares that contradict them; then the same ideas take new places as a table of three venues.](exhibit-demo.webp)
+![A voice message about a father's seventieth birthday as a tree of thoughts. One idea is opened: the way to it stays lit, and the words it came from and the fares that contradict them stand beside it. Then the same ideas take new places as a table of three venues.](exhibit-demo.webp)
 
 You talk for a minute, the agent answers with two pages, and you say "fine, go ahead" to something you have not checked. The points you made are in there somewhere, reworded, between things the agent assumed and things it looked up, and nothing on the page tells them apart.
 
-`exhibit` lays the same answer out on a board on your own machine. On the left stand your words, as you said them. In the middle stand the claims the agent took from them. On the right stands what else those rest on: lines of a file, a command's output, a commit, an article. A line runs from the exact words to the claim and on to its source.
+`exhibit` lays the same answer out on a board on your own machine, as a tree. A line runs from the subject. The questions it turns on leave the line as branches, and from each branch one idea leads to the next, as deep as the thought goes. A full line leads to an idea that stands on your words or on a source; a broken one leads to an idea the agent added itself.
 
-## One message, four questions
+## One message, thought through
 
 This is somebody planning their father's birthday:
 
 > So Dad turns seventy in May and the more I think about it the more tangled it gets. I want everyone there, the three of us and the kids and Aunt Ros too, but it has to be small, he can't stand a fuss. […] The train to the lake is cheaper than driving anyway. And everyone's free that Sunday. Oh, and it has to be a surprise.
 
-**What did the agent make of it?** The first view answers that, claim by claim. Open "The train costs more, not less" and two things light up: "The train to the lake is cheaper than driving", in the message, and the fares, 732 against 236.
+Follow one branch: it is a surprise; so ten people wait behind a door; that is a fuss; and Dad has written "no fuss this year". The branch ends in a suggestion: surprise him with one thing. Every step from the wish to the reason against it can be read, and argued with, on its own.
 
-**What pulls apart?** The same cards move into two columns, towards a party and towards a quiet day. "It is a surprise" now stands across from "A surprise is a fuss", which rests on a message from Dad: no fuss this year, just a meal together.
+Open "Three times the price" and two things come to its sides: "The train to the lake is cheaper than driving", in your own message a step before, and the fares, 732 against 236.
 
-**Where to have it?** Three places side by side, four things that matter one below the other. One cell is empty: nobody has looked whether Aunt Ros can get into the garden.
+![The birthday as a tree: a line from the subject, four branches, and ideas that follow from one another up to six deep](exhibit-tree.webp)
+
+## The same ideas, other questions
+
+**Where to have it?** The cards move into a table: three places side by side, four things that matter one below the other. One cell is empty, because nobody has looked whether Aunt Ros can get into the garden.
 
 ![Three venues compared on four points; the cell for Aunt Ros and the garden is empty](exhibit-table.webp)
 
 **Who does what, when?** Days across, people down.
 
-Across and down mean something different each time, and the agent picks what they mean from the question. The cards are the same ones, so a card you open under one question stays open under the next.
+**Where does it come from?** Your message on the left, word for word, the ideas in the middle, the sources on the right, joined by lines.
+
+The cards are the same ones, so a card you open under one question stays open under the next. Ask a question the board has no answer for, and the agent lays the ideas out for it.
 
 ## You change it, and the agent reads what you changed
 
-Drag a card into another cell and you have said it belongs there: another day, another option, the other side. Agree, reject, rewrite, add your own, or write a line under a card. The agent reads each change as a sentence ("moved “14 steps to the door” from “Lake house” to “Restaurant in town”") and answers on the board. What it adds itself is dashed until you keep it.
+Right-click an idea to go on from it to the right, the left, up or down, to join it to one in another branch, or to have the agent think on, say why, or argue the other side. Drag a branch to the end of another one, or a card into another cell of a table. Agree, reject, rewrite, or write a line under an idea. The agent reads each change as a sentence ("“Six still to ask” now goes on from “This week”") and answers on the board. What it adds itself is dashed until you keep it.
 
 The keys stand on the buttons, <kbd>⌘K</kbd> finds any card or command, and every change can be undone. Changes made while the connection is gone are kept and handed in later.
+
+## Start from a mind map
+
+```
+python3 skills/exhibit/scripts/board.py outline plan.xmind ./board
+python3 skills/exhibit/scripts/board.py serve ./board
+```
+
+An XMind file or an indented outline becomes a board in its own shape, with its depth and the lines between branches. You and the agent think it further from there. Any branch can be copied out as an outline again.
 
 ## A folder of pages
 
