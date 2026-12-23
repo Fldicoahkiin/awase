@@ -837,7 +837,7 @@ function edit(i,isNew,onKey){
 }
 function caret(t,whole){t.focus({preventScroll:true});var r=document.createRange();r.selectNodeContents(t);if(!whole)r.collapse(false);getSelection().removeAllRanges();getSelection().addRange(r);}
 function stopEdit(drop){
-  var h=stopEdit.how;if(!h||!editing)return;editing=null;stopEdit.how=null;flush();var n=node(h.i),g={},said=[];
+  var h=stopEdit.how;if(!h||!editing)return;editing=null;stale(h.i);stopEdit.how=null;flush();var n=node(h.i),g={},said=[];
   function v(t){return t.textContent.replace(/\s+/g," ").trim();}
   if(h.isNew){var f=Object.assign({},n),w=v(h.T[0]);delete B.nodes[h.i];delete f.id;if(w&&!drop){f.text=w;commit([{op:"set",id:h.i,fields:f}],f.off?_("wrote something not settled: {0}",w):_("added under “{0}”: {1}",name(f.parent),w));}else render();return;}
   if(!drop)h.T.forEach(function(t){var k=t.classList.contains("key")?"key":"text",w=v(t),was=n[k];if(w===was||!w&&(k==="key"||!n.key))return;g[k]=w;said.push(_("changed “{0}” to “{1}”",was||_("(empty)"),w||_("(empty)")));});

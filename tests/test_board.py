@@ -387,6 +387,14 @@ class InTheBrowser(Browser):
         self.saved(page)
         self.assertEqual(self.node("form")["key"], "Write the year first")
 
+    def test_idea_given_up_while_writing_is_as_it_was(self):
+        page = self.open()
+        b = self.thing(page, "form").bounding_box()
+        page.mouse.dblclick(b["x"] + 40, b["y"] + 12)
+        expect(self.thing(page, "form").locator("[contenteditable]")).not_to_have_count(0)
+        page.keyboard.press("Escape")
+        expect(self.thing(page, "form").locator("[contenteditable]")).to_have_count(0)
+
     def test_words_picked_from_a_statement_become_an_idea_that_points_at_them(self):
         page = self.open()
         self.thing(page, "src-ruling").click()
