@@ -10,9 +10,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 try:
@@ -251,7 +253,7 @@ class Browser(Case):
 
     def saved(self, page):
         """Waits until the server has everything the page did."""
-        page.evaluate("() => fetch('/board').then(r => r.json())")
+        page.wait_for_function("() => !Object.keys(localStorage).some(k => k.startsWith('exhibit '))")
 
 
 @unittest.skipUnless(sync_playwright, "Playwright is not installed")
@@ -858,6 +860,27 @@ class FolderInTheBrowser(Folder, Browser):
         self.assertEqual(inside.evaluate(count), 0)
         self.see(page, "Clock")
         self.assertGreater(inside.evaluate(count), 3)
+
+    def test_page_of_the_board_cannot_be_framed_by_another_site(self):
+        frame = ('<iframe src="%sfiles/notes.md"></iframe>' % self.serve("open")).encode()
+
+        class Other(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(frame)
+
+            def log_message(self, *args):
+                pass
+        other = ThreadingHTTPServer(("127.0.0.1", 0), Other)
+        threading.Thread(target=other.serve_forever, daemon=True).start()
+        self.addCleanup(other.server_close)
+        self.addCleanup(other.shutdown)
+        page = self.browser.new_page()
+        self.addCleanup(page.close)
+        with page.expect_console_message(lambda m: "frame-ancestors" in m.text, timeout=20000):
+            page.goto("http://127.0.0.1:%d/" % other.server_address[1])
 
     def test_arrow_goes_to_the_next_page(self):
         page = self.open(self.serve("open"))

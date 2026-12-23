@@ -337,10 +337,10 @@ class Handler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def page(self, f, raw, kept):
-        """A page or a part of one. It runs in a sandbox of its own: it cannot read the board or other files."""
+        """A page or a part of one. It runs in a sandbox of its own: it cannot read the board or other files, and only the board can hold it in a frame."""
         if not f:
             return self.reply(404)
-        kind, headers = f.suffix.lower(), {"Content_Security_Policy": SANDBOX, "Cache_Control": "private, max-age=31536000, immutable" if kept else "no-store"}
+        kind, headers = f.suffix.lower(), {"Content_Security_Policy": "%s; frame-ancestors %s" % (SANDBOX, " ".join("http://%s:%d" % (h, self.server.server_address[1]) for h in (HOST, "localhost"))), "Cache_Control": "private, max-age=31536000, immutable" if kept else "no-store"}
         if kind in pages.HTML or kind in READABLE or kind in pages.FILMS + pages.SOUNDS and not raw:
             if kind not in pages.HTML:  # writing is shown, never run: only the board's own script works in it
                 headers["Content_Security_Policy"] += "; default-src 'self' data: https:; media-src 'self' data:; style-src 'unsafe-inline'; script-src 'sha256-%s'" % OWN_SCRIPT
