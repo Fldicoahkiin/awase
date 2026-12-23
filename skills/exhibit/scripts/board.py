@@ -128,7 +128,7 @@ class Board:
             told = {k: change[k] for k in ("ops", "by", "say", "waiting", "picked", "read", "from") if k in change}
             told["rev"] = b["rev"]
             if change.get("say"):
-                b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "agent" if change.get("by") == "agent" else "you", "say": str(change["say"])[:1000], "on": next((op["id"] for op in change.get("ops", [])), "")}])[-LOG:]
+                b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "agent" if change.get("by") == "agent" else "you", "say": " / ".join(filter(None, map(str.strip, str(change["say"]).splitlines())))[:5000], "on": next((op["id"] for op in change.get("ops", [])), "")}])[-LOG:]
             self.save(b)
             self.tell(told)
             return b["rev"], None

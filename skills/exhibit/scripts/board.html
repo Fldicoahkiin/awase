@@ -115,7 +115,7 @@ svg.w .hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:point
 .work .words b{color:var(--pin);font-weight:600;margin-right:6px}
 .work .words mark{background:color-mix(in srgb,var(--pin) 26%,transparent);color:inherit}
 .work .words .result span{white-space:pre-line}.work .words b{white-space:nowrap}
-#tell .choice{max-width:min(640px,60vw);font-size:13px;line-height:1.4;padding:0 8px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#tell .choice{max-width:min(640px,60vw);font-size:13px;line-height:1.4;max-height:3.1em;padding:0 8px;white-space:pre-line;overflow:auto;overscroll-behavior:contain}
 .group .enter{margin-left:auto}.far .group .enter{font-size:20px;padding:4px 14px}
 .work .words p{margin:0;display:flex;gap:2px;align-items:baseline}
 .work .words .quiet{margin-left:auto;padding-left:8px;white-space:nowrap}
@@ -666,12 +666,14 @@ addEventListener("message",function(ev){
   if(d==="leave-page"){if(using===i)leave();return;}
   if(d.board==="ready"&&node(i).result)ev.source.postMessage({board:"data",data:node(i).result.data},"*");
   if(d.board!=="choice"||typeof d.text!=="string")return;
-  r={text:d.text.trim().slice(0,4000),data:d.data===undefined?null:d.data};if(JSON.stringify(r).length>40000)r.data=null;offers[i]=r.text?r:null;if(using===i)offer(i);
+  r={text:d.text.trim().slice(0,4000),data:d.data===undefined?null:d.data};if(JSON.stringify(r).length>40000)r.data=null;offers[i]=r.text?r:null;if(using===i&&!$("tell").matches(":hover,:focus-within"))offer(i);
 });
+// what is about to be handed over holds still while the person reads it or reaches for the button
+["pointerleave","focusout"].forEach(function(k){$("tell").addEventListener(k,function(){if(using)setTimeout(function(){if(using&&!$("tell").matches(":hover,:focus-within"))offer(using);},0);});});
 /* The bar over an open page: its name and a way out, or what its choices come to and a way to hand that over. */
 function offer(i){
   var r=offers[i],e=$("tell"),w,b;tell(/\.html?$/.test(node(i).file)?_("Using “{0}”",name(i)):_("Looking at “{0}”",name(i)),_("Close it"),leave);clearTimeout(tellT);if(!r)return;
-  w=el("span","choice",r.text);w.title=r.text;e.replaceChild(w,e.firstChild);b=btn(live?_("Hand this to the agent"):_("Settle it"),"go",function(){leave();commit([{op:"set",id:i,fields:{result:r}}],_("settled in “{0}”: {1}",name(i),r.text));if(live)$("handover").click();});b.id="settle";e.lastChild.className="";e.appendChild(b);
+  w=el("span","choice",r.text);w.tabIndex=0;e.replaceChild(w,e.firstChild);b=btn(live?_("Hand this to the agent"):_("Settle it"),"go",function(){leave();commit([{op:"set",id:i,fields:{result:r}}],_("settled in “{0}”: {1}",name(i),r.text));if(live)$("handover").click();});b.id="settle";e.lastChild.className="";e.appendChild(b);
 }
 function leave(){if(!using)return;var i=using;using=null;$("tell").hidden=true;["top","tools","mini","head"].forEach(function(k){$(k).hidden=false;});choose(null);if(els[i])els[i].focus({preventScroll:true});}
 
