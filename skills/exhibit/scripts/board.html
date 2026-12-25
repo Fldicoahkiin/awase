@@ -1079,7 +1079,7 @@ function FAR(){return tree()?.9:.78;}
 function READ(){return tree()?1:Math.max(.8,Math.min(1,(innerWidth-48)/(X0.W+WID.W)));}
 function choose(i){
   if(walking&&walking!==i){walking=null;$("tell").hidden=true;}
-  if(editing)stopEdit();unwire();if(i&&!goal[i]){var to=placeOf(i);if(to&&to!==V)turn(to);else if(tree()){var up=node(i);while(up){delete shut[up.id];up=node(up.parent);}render();}else if(trace()&&top(i)){opened[top(i).id]=true;render();}else{unused[V.id]=true;render();}}
+  if(editing)stopEdit();unwire();if(i&&!goal[i]){var to=placeOf(i);if(to&&to!==V)turn(to);if(goal[i]);else if(tree()){var up=node(i);while(up){delete shut[up.id];up=node(up.parent);}render();if(!goal[i])return;}else if(trace()&&top(i)){opened[top(i).id]=true;render();}else{unused[V.id]=true;render();}}
   if(i&&!sel&&!before)before={X:X,Y:Y,Z:Z,fit:fitted};sel=i;if(i&&node(i).unread)commit([{op:"set",id:i,fields:{unread:null}}],"",true);
   if(i){if(Z<FAR()){var a=at(i);if(a){var px=a.x*Z+X+a.w*Z/2,py=a.y*Z+Y;zoom(READ(),px,py);}}render();els[i].focus({preventScroll:true});show(i);}
   else{render();if(before){var b=before;before=null;if(b.fit)fit(true);else{Z=b.Z;refocus();X=b.X;Y=b.Y;fitted=false;limit(true);}}}
