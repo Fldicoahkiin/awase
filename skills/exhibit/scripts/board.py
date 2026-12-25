@@ -92,7 +92,7 @@ SANDBOX = "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape
 BODY = 1_000_000
 DROP = 50_000_000
 LOG = 1000
-IDLE = 3 * 3600  # a board nobody has open and no agent listens to stops by itself
+IDLE = 3 * 24 * 3600  # long enough to come back to after a night or a weekend: a board nobody has open and no agent listens to stops by itself
 WATCH = 0.8
 HOME = Path(os.environ.get("EXHIBIT_HOME") or Path.home() / ".exhibit")
 PANE = 450_000  # the Claude desktop app's file pane stops showing a local page near 480 KB
@@ -433,7 +433,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def known():
-    """The boards opened on this machine, newest first: {folder: {title, at}}."""
+    """The boards opened on this machine, newest first: {folder: {title, at, port}}."""
     try:
         return json.loads((HOME / "boards.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -462,14 +462,14 @@ def origin(folder, b):
         print("%d choices and notes were in the folder's .html-canvas when it was first opened here." % b["taken"])
 
 
-def remember(folder, title):
+def remember(folder, title, port):
     """Notes a board in the list of this machine. A board is still served when the list cannot be written."""
     try:
         HOME.mkdir(parents=True, exist_ok=True)
         rest = {k: v for k, v in known().items() if k != str(folder) and (Path(k) / "board.json").is_file()}
         fd, tmp = tempfile.mkstemp(dir=str(HOME), suffix=".tmp")
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump({str(folder): {"title": title, "at": time.strftime("%Y-%m-%d %H:%M")}, **rest}, f, ensure_ascii=False, indent=1)
+            json.dump({str(folder): {"title": title, "at": time.strftime("%Y-%m-%d %H:%M"), "port": port}, **rest}, f, ensure_ascii=False, indent=1)
         os.replace(tmp, HOME / "boards.json")
     except OSError as e:
         print("the list of boards was not written: %s" % (e.strerror or e), flush=True)
@@ -485,6 +485,12 @@ def address(folder):
         return None
 
 
+def usual(folder):
+    """The port a board had the last time, so that its address stays the same. A new board gets one that belongs to no other."""
+    taken = {k: v.get("port") for k, v in known().items()}
+    return taken.get(str(folder)) or (0 if PORT in taken.values() else PORT)
+
+
 def boards(here=None):
     found = [(Path(k), v) for k, v in known().items() if (Path(k) / "board.json").is_file()]
     return [{"dir": str(k), "title": v.get("title", ""), "at": v.get("at", ""), "url": address(k), "here": k == here} for k, v in found]
@@ -495,7 +501,7 @@ def start(folder):
     if folder not in known() or not (Path(folder) / "board.json").is_file():
         return None
     if not address(Path(folder)):
-        subprocess.Popen([sys.executable, "-B", str(HERE / "board.py"), "serve", folder, "--port", "0"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen([sys.executable, "-B", str(HERE / "board.py"), "serve", folder], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         for _ in range(100):
             if address(Path(folder)):
                 break
@@ -524,6 +530,8 @@ def serve(folder, port):
     if running:
         print("already open at http://%s:%d/" % (HOST, json.loads((folder / ".server").read_text())["port"]), flush=True)
         return 0
+    if port is None:
+        port = usual(folder)
     try:
         server = ThreadingHTTPServer((HOST, port), Handler)
     except OSError:
@@ -537,7 +545,7 @@ def serve(folder, port):
     board = server.board
     if board.shows:
         board.follow()
-    remember(folder, board.load()["title"])
+    remember(folder, board.load()["title"], server.server_address[1])
     if port and server.server_address[1] != port:
         print("port %d is taken; this board is at" % port, flush=True)
     print("http://%s:%d/" % (HOST, server.server_address[1]), flush=True)
@@ -593,6 +601,9 @@ def show_folder(folder, a):
     if not folder.is_dir():
         sys.exit("%s is not a folder" % folder)
     state = folder / pages.STATE
+    if not (state / "board.json").is_file() and not load(folder / "board.json")[1]:
+        own(folder)
+        return serve(folder, a.port)  # a board made by build.py or from an outline, not a folder of pages
     own(state)
     if not (state / "board.json").is_file():
         state.mkdir(exist_ok=True)
@@ -890,9 +901,9 @@ def main(argv):
         for a in args:
             c.add_argument(a)
         return c
-    command("serve").add_argument("--port", type=int, default=PORT)
+    command("serve").add_argument("--port", type=int, help="the one it had before, unless given")
     c = command("open")
-    c.add_argument("--port", type=int, default=PORT)
+    c.add_argument("--port", type=int, help="the one it had before, unless given")
     c.add_argument("--lang", choices=LANGS)
     c.add_argument("--title")
     s.add_parser("list")

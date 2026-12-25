@@ -52,8 +52,8 @@ class Case(unittest.TestCase):
         self.folder = Path(tmp.name) / "board"
         shutil.copytree(self.built, self.folder)
 
-    def serve(self, command="serve"):
-        server = subprocess.Popen([sys.executable, "-B", str(SCRIPT), command, str(self.folder), "--port", "0"], stdout=subprocess.PIPE, text=True)
+    def serve(self, command="serve", port="0"):
+        server = subprocess.Popen([sys.executable, "-B", str(SCRIPT), command, str(self.folder), *(["--port", port] if port else [])], stdout=subprocess.PIPE, text=True)
         self.addCleanup(server.stdout.close)
         self.addCleanup(server.wait, 30)
         self.addCleanup(server.terminate)
@@ -136,6 +136,16 @@ class Commands(Case):
         self.agent("source", str(source))
         r = self.agent("propose", "asked", "--text", "Name the zone.", "--why", "Asked for.", "--against", "One more field.", "--from", "later", "Name the time zone")
         self.assertEqual((r.returncode, self.node("src-later")["parent"]), (0, "S"))
+
+    def test_board_has_the_address_it_had_before(self):
+        first = self.serve()
+        self.agent("stop")
+        self.assertEqual(self.serve(port=None), first)
+
+    def test_made_board_is_opened_as_it_is(self):
+        self.serve("open")
+        self.assertIn("form", self.agent("show").stdout)
+        self.assertFalse((self.folder / ".exhibit").exists())
 
     def test_page_is_copied_beside_the_board(self):
         page = self.folder.parent / "next.html"
