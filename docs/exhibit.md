@@ -2,41 +2,41 @@
 
 See which of your words the agent built on, and what the rest stands on.
 
-![A voice message about a father's seventieth birthday as a tree of thoughts. One idea is opened: the way to it stays lit, and the words it came from and the fares that contradict them stand beside it. Then the same ideas take new places as three venues that each run through what matters.](exhibit-demo.webp)
+![A voice message about a father's seventieth birthday, whole and marked with numbers, beside what an agent made of it. The view moves along the ideas: what carries each stands to its left, what follows to its right, what speaks against it below. Then three venues that each run through what matters, and the whole board at once.](exhibit-demo.webp)
 
 You talk for a minute, the agent answers with two pages, and you say "fine, go ahead" to something you have not checked. The points you made are in there somewhere, reworded, between things the agent assumed and things it looked up, and nothing on the page tells them apart.
 
-`exhibit` lays the same answer out on a board on your own machine, as a tree. A line runs from the subject. The questions it turns on leave the line as branches, and from each branch one idea leads to the next, as deep as the thought goes. A full line leads to an idea that stands on your words or on a source; a broken one leads to an idea the agent added itself. In a narrow window the line runs down instead of across, and a number stands where a branch is folded.
+`exhibit` lays the same answer out on a board on your own machine. Your words and what the agent found stand on the left, whole. What the agent made of them stands on the right. A stretch of your message that an idea rests on has a number, and the idea has the same number. All of it is there from the start: you move over the board and read, and there is nothing to unfold.
 
-## One message, thought through
+## The shape follows the thought
+
+An idea stands where its part in the reasoning puts it. What follows from another idea is to its right. What carries it comes in from the left. What speaks against it stands below and faces it. Other possibilities leave a fork, and details stand close underneath. The word is on the line: so, supports, but, or, and.
 
 This is somebody planning their father's birthday:
 
 > So Dad turns seventy in May and the more I think about it the more tangled it gets. I want everyone there, the three of us and the kids and Aunt Ros too, but it has to be small, he can't stand a fuss. […] The train to the lake is cheaper than driving anyway. And everyone's free that Sunday. Oh, and it has to be a surprise.
 
-Follow one branch: it is a surprise; so ten people wait behind a door; that is a fuss; and Dad has written "no fuss this year". The branch ends in a suggestion: surprise him with one thing. Every step from the wish to the reason against it can be read, and argued with, on its own.
+It has to be a surprise, so ten people wait behind a door, but that is a fuss, because Dad has written "no fuss this year". So: surprise him with one thing. Every step from the wish to the reason against it can be read, and argued with, on its own.
 
-Open "Three times the price" and two things come to its sides: "The train to the lake is cheaper than driving", in your own message a step before, and the fares, 732 against 236.
+"The train is cheaper?" meets "Three times the price" below it, and the two fares, 732 and 236, come in from the left. The number on it leads to your own words, where you said the opposite in passing.
 
-![The birthday as a tree: a line from the subject, four branches, and ideas that follow from one another; a number says how many are folded behind an idea](exhibit-tree.webp)
+![The whole birthday board: the voice message and five sources on the left; on the right the goal, two limits, three venues that each run through four things that matter, and who does what in which week](exhibit-tree.webp)
 
-## The same ideas, other questions
+## Where ideas have to be compared
 
-**Where to have it?** Your words run together into one sentence, and three places go on from it, each through the four things that matter. The line has a gap where a place does not hold: Tom would miss the lake house, Aunt Ros cannot get in, and it costs too much. It has a question mark where nobody knows yet, with the step that would find out below it: look at the garden gate.
+**Where to have it?** Three places leave the question, and each runs through the four things that matter. The line has a gap where a place does not hold: Tom would miss the lake house, Aunt Ros cannot get in, and it costs too much. It has a question mark where nobody knows yet, and "look at the garden gate" in next week's list points at it. Each thing that matters is tied to the idea it comes from.
 
-![Six quotations run together into "Everyone there, and no fuss"; from there three venues each run through four things that matter, with crosses where they do not hold and a question mark where nobody looked](exhibit-ways.webp)
+![Three venues each run through four things that matter, with crosses where they do not hold and a question mark where nobody looked](exhibit-ways.webp)
 
-The board does not pick a winner. Say that eating and leaving is fine, and that gap closes; say that money is not the point after all, and it falls away for every place. The line you choose turns thick. One button shows the same cards as a table.
+The board does not pick a winner. Say that eating and leaving is fine, and that gap closes; say that money is not the point after all, and it falls away for every place. The line you choose turns thick. The same cells can be read as a table.
 
 **Who does what, when?** Days across, people down.
 
-**Where does it come from?** Your message on the left, word for word, the ideas in the middle, the sources on the right, joined by lines.
-
-The cards are the same ones, so a card you open under one question stays open under the next. Ask a question the board has no answer for, and the agent lays the ideas out for it.
+Each of these is drawn in the place of its own question, among the rest. A question that cuts across the whole board gets a tab, where the same ideas take other places. Ask one the board has no answer for, and the agent lays the ideas out for it.
 
 ## You change it, and the agent reads what you changed
 
-Right-click an idea to go on from it to the right, the left, up or down, to join it to one in another branch, or to have the agent think on, say why, or argue the other side. Drag a branch to the end of another one, or a card into another cell of a table. Agree, reject, rewrite, or write a line under an idea. The agent reads each change as a sentence ("“Six still to ask” now goes on from “This week”") and answers on the board. What it adds itself is dashed until you keep it.
+Drag an idea to the left of another, and it now carries it; below, and it speaks against it; into another cell, and it says that of another option. Press an idea, and a bar at the edge of the window takes your yes, your no or a line to the agent, while the board stays as it is. Right-click to add an idea with its word, to join two that stand apart, or to have the agent think on, say why, or argue the other side. The agent reads each change as a sentence ("“That is a fuss” because “Dad: no fuss this year”") and answers on the board. What it adds itself waits for you, on a broken line.
 
 The keys stand on the buttons, <kbd>⌘K</kbd> finds any card or command, and every change can be undone. Changes made while the connection is gone are kept and handed in later.
 
@@ -47,7 +47,7 @@ python3 skills/exhibit/scripts/board.py outline plan.xmind ./board
 python3 skills/exhibit/scripts/board.py serve ./board
 ```
 
-An XMind file or an indented outline becomes a board in its own shape, with its depth and the lines between branches. You and the agent think it further from there. Any branch can be copied out as an outline again.
+An XMind file or an indented outline becomes a board in its own shape, with its depth and the lines between branches, all of it unfolded. You and the agent think it further from there. Any branch can be copied out as an outline again.
 
 ## A folder of pages
 
