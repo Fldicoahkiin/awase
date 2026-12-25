@@ -7,6 +7,7 @@ import base64
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -689,6 +690,11 @@ class AnotherQuestion(Browser):
         self.thing(page, "money").get_by_role("button", name="Unfold 4").click()
         expect(self.thing(page, "train")).to_be_visible()
 
+    def test_number_of_hidden_points_stands_inside_the_card(self):
+        page = self.open()
+        card, mark = self.thing(page, "money").bounding_box(), self.thing(page, "money").get_by_role("button", name="Unfold 4").bounding_box()
+        self.assertLess(mark["x"] + mark["width"], card["x"] + card["width"])
+
     def test_question_the_agent_adds_appears_beside_the_others(self):
         page = self.open()
         view = self.folder / "view.json"
@@ -829,7 +835,21 @@ class Tree(Browser):
         page = self.open()
         self.menu(page, "want", "Fold 15")
         expect(self.thing(page, "surprise")).to_be_hidden()
-        expect(self.thing(page, "want")).to_contain_text("+15")
+        expect(self.thing(page, "want").get_by_role("button", name="Unfold 15")).to_have_text("15")
+
+    def test_number_of_a_folded_branch_stands_clear_whichever_way_the_tree_grows(self):
+        page = self.open()
+        self.menu(page, "do", re.compile("^Fold"))
+        for way in ("along a line", "to the right", "to both sides", "downward"):
+            with self.subTest(way):
+                if way != "along a line":
+                    page.mouse.click(8, 300, button="right")
+                    page.get_by_role("menuitem", name="Let it grow " + way).click()
+                self.assertEqual(page.evaluate("""() => {
+                    const box = e => e.getBoundingClientRect(), all = [...document.querySelectorAll('.n:not([hidden])')];
+                    return [...document.querySelectorAll('.n:not([hidden]) > .twist.shut')].filter(m => { const b = box(m);
+                        return b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight || all.some(e => { const o = box(e);
+                            return b.left < o.right - 1 && o.left < b.right - 1 && b.top < o.bottom - 1 && o.top < b.bottom - 1; }); }).map(m => m.parentNode.dataset.id); }"""), [])
 
     def test_open_idea_leaves_the_way_to_it_in_view(self):
         page = self.open()
