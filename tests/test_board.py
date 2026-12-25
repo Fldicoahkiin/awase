@@ -211,7 +211,7 @@ class Server(Case):
         self.assertEqual(self.status("works/%2e%2e/board.json"), 404)
 
 
-OVERLAPS = """() => { const e = [...document.querySelectorAll('.n')], r = e.map(x => x.getBoundingClientRect()), o = [];
+OVERLAPS = """() => { const e = [...document.querySelectorAll('.n:not([hidden])')], r = e.map(x => x.getBoundingClientRect()), o = [];
   e.forEach((a, i) => e.slice(i + 1).forEach((b, k) => { const p = r[i], q = r[i + 1 + k];
     if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) o.push(a.dataset.id + ' ' + b.dataset.id); }));
   return o; }"""
@@ -259,12 +259,12 @@ class Browser(Case):
         page.locator("#pct").click()
         page.mouse.move(700, 450)
         page.mouse.wheel(-3000, -3000)
-        page.wait_for_function("() => { const m = new DOMMatrix(getComputedStyle(document.getElementById('world')).transform); return m.a === 1 && m.e > 0 && m.f > 0; }")
+        page.wait_for_function("() => new DOMMatrix(getComputedStyle(document.getElementById('world')).transform).a === 1")
 
     def aside(self, page, nid):
-        """Drops an idea in the empty room under the statements."""
-        b = self.thing(page, "src-ruling").bounding_box()
-        self.drag(page, nid, b["x"] + 40, b["y"] + b["height"] + 160)
+        """Drops an idea in the open, below everything."""
+        page.locator("#fit").click()
+        self.drag(page, nid, 1250, 600)
 
     def saved(self, page):
         """Waits until the server has everything the page did."""
@@ -273,37 +273,70 @@ class Browser(Case):
 
 @unittest.skipUnless(sync_playwright, "Playwright is not installed")
 class InTheBrowser(Browser):
-    """The list between the person's words and the sources."""
+    """Everything at once: the words and sources in a zone of their own, and what was made of them."""
 
-    view = "#trace"
-
-    def test_whole_board_is_in_the_first_view(self):
+    def test_everything_is_on_the_board_without_opening_anything(self):
         page = self.open()
-        self.assertTrue(page.evaluate("() => [...document.querySelectorAll('.n')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })"))
+        board = self.board()["nodes"]
+        for nid, n in board.items():
+            if n["kind"] in ("idea", "source", "group", "page"):
+                with self.subTest(nid):
+                    expect(self.thing(page, nid)).to_be_visible()
+        expect(self.thing(page, "src-ask")).to_contain_text(board["src-ask"]["text"])
+        expect(self.thing(page, "warn")).to_contain_text(board["warn"]["why"])
+        expect(self.thing(page, "warn")).to_contain_text(board["warn"]["against"])
 
-    def test_nothing_overlaps_when_an_idea_is_open(self):
+    def test_board_opens_at_the_size_for_reading_where_the_words_end_and_the_ideas_begin(self):
+        url = self.serve()
+        for size in ((1440, 900), (820, 900), (390, 844)):
+            with self.subTest(size):
+                page = self.open(url, size=size)
+                self.assertGreaterEqual(page.evaluate("() => new DOMMatrix(getComputedStyle(document.getElementById('world')).transform).a"), .94)
+                expect(self.thing(page, "one-way")).to_be_in_viewport()
+
+    def test_whole_board_can_be_seen_at_once(self):
         page = self.open()
-        self.thing(page, "nightly").click()
+        page.keyboard.press("f")
+        self.assertTrue(page.evaluate("() => [...document.querySelectorAll('.n:not([hidden])')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })"))
+
+    def test_picking_out_an_idea_moves_and_covers_nothing(self):
+        page = self.open()
+        where = "() => [...document.querySelectorAll('.n:not([hidden])')].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.id, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; })"
+        before = page.evaluate(where)
+        self.thing(page, "one-way").click()
+        expect(page.locator("#dock")).to_be_visible()
+        self.assertEqual(page.evaluate(where), before)
         self.assertEqual(page.evaluate(OVERLAPS), [])
 
-    def test_statement_an_open_idea_rests_on_stands_beside_it(self):
+    def test_words_and_the_idea_that_rests_on_them_have_the_same_number(self):
         page = self.open()
-        self.thing(page, "release").click()
-        idea, words = self.thing(page, "release").bounding_box(), self.thing(page, "src-ruling").bounding_box()
-        self.assertAlmostEqual(idea["y"], words["y"], delta=2)
+        number = self.thing(page, "release").locator(".ref").first.inner_text()
+        words = page.locator('.said mark[data-no="%s"]' % number)
+        expect(words).to_have_text(next(q["words"] for q in self.node("release")["quotes"]))
 
-    def test_open_idea_shows_the_words_it_rests_on(self):
+    def test_picked_out_idea_marks_the_words_it_rests_on(self):
         page = self.open()
-        self.thing(page, "nightly").click()
-        expect(self.thing(page, "nightly").locator(".q mark").first).to_have_text("don't break the importer finance already runs every night")
+        self.thing(page, "one-way").click()
+        expect(page.locator("mark.on")).to_have_text(["Pick a format nobody can misread"])
 
-    def test_words_quoted_close_together_are_shown_in_one_passage(self):
-        self.agent("revise", "form", "--from", "ask", "Pick a format nobody can misread", "--from", "ask", "keep the files sortable", "--why", "Both ask for it.")
+    def test_number_leads_to_the_words(self):
+        page = self.open(size=(820, 900))
+        self.thing(page, "one-way").locator(".ref").first.click()
+        expect(page.locator("mark.on").first).to_be_in_viewport(ratio=.99)
+
+    def test_line_picked_out_can_be_changed_from_the_bar(self):
         page = self.open()
-        self.thing(page, "form").click()
-        page.get_by_role("button", name="Take it").click()
-        expect(self.thing(page, "form").locator(".q")).to_have_count(1)
-        expect(self.thing(page, "form").locator(".q mark")).to_have_text(["Pick a format nobody can misread", "keep the files sortable"])
+        self.agent("add", "form", "--title", "Year first", "--from", "ruling", "Year first looks right")
+        new = next(n["id"] for n in self.board()["nodes"].values() if n["key"] == "Year first")
+        page.keyboard.press("f")
+        self.thing(page, new).click(button="right")
+        page.get_by_role("menuitem", name="Join it to something").click()
+        self.thing(page, "sorts").click()
+        self.saved(page)
+        page.evaluate("id => document.querySelector(`.hit[data-l='${id}']`).dispatchEvent(new MouseEvent('click', {bubbles: true}))", new + "-sorts")
+        page.locator("#dock").get_by_role("button", name="but").click()
+        self.saved(page)
+        self.assertEqual([x["rel"] for x in self.board()["links"] if x["id"] == new + "-sorts"], ["but"])
 
     def test_column_headings_do_not_stand_over_an_open_page(self):
         page = self.open()
@@ -313,11 +346,26 @@ class InTheBrowser(Browser):
 
     def test_idea_dropped_near_others_takes_its_place_among_them(self):
         page = self.open()
+        page.keyboard.press("f")
         b = self.thing(page, "form").bounding_box()
-        self.drag(page, "nightly", b["x"] + 14, b["y"] + 4)
+        self.drag(page, "nightly", b["x"] + 14, b["y"])
         expect(page.locator("#undo")).to_be_enabled()
         self.saved(page)
         self.assertEqual(self.node("nightly")["parent"], "next")
+
+    def test_side_on_which_an_idea_is_dropped_says_what_it_does(self):
+        url = self.serve()
+        for side, joins in (("right", "so"), ("left", "because"), ("below", "but")):
+            with self.subTest(side):
+                page = self.open(url)
+                page.keyboard.press("f")
+                b, z = self.thing(page, "form").bounding_box(), page.evaluate("() => new DOMMatrix(getComputedStyle(document.getElementById('world')).transform).a")
+                at = {"right": (b["x"] + b["width"] + 62 * z, b["y"]), "left": (b["x"] - 176 * z, b["y"]), "below": (b["x"] + 28 * z, b["y"] + b["height"] + 40 * z)}[side]
+                self.drag(page, "sorts", at[0] + 14, at[1] + 7)
+                self.saved(page)
+                self.assertEqual((self.node("sorts")["parent"], self.node("sorts").get("rel")), ("form", joins))
+                page.keyboard.press("ControlOrMeta+z")
+                self.saved(page)
 
     def test_idea_dropped_in_the_open_rests_there_and_covers_nothing(self):
         page = self.open()
@@ -325,23 +373,15 @@ class InTheBrowser(Browser):
         expect(self.thing(page, "nightly")).to_contain_class("loose")
         self.assertEqual(page.evaluate(OVERLAPS), [])
 
-    def test_source_is_moved_by_its_words(self):
-        page = self.open()
-        self.read_at_full_size(page)
-        before = [n["id"] for n in self.column("S")]
-        words = self.thing(page, before[0]).locator(".txt").bounding_box()
-        end = self.thing(page, before[-1]).bounding_box()
-        page.mouse.move(words["x"] + 40, words["y"] + 12)
-        page.mouse.down()
-        page.mouse.move(words["x"] + 40, end["y"] + end["height"] - 10, steps=8)
-        page.mouse.up()
-        self.saved(page)
-        self.assertEqual([n["id"] for n in self.column("S")][-1], before[0])
+    def test_browser_finds_words_anywhere_on_the_board(self):
+        page = self.open(size=(820, 900))
+        page.evaluate("() => document.querySelector('[data-id=warn]').scrollIntoView()")
+        expect(self.thing(page, "warn")).to_be_in_viewport()
 
     def test_drag_given_up_with_escape_changes_nothing(self):
         page = self.open()
         before = self.board()
-        b = self.thing(page, "form").bounding_box()
+        b = self.thing(page, "one-way").bounding_box()
         page.mouse.move(b["x"] + 14, b["y"] + 7)
         page.mouse.down()
         page.mouse.move(b["x"] + 14, b["y"] + 200, steps=6)
@@ -353,6 +393,7 @@ class InTheBrowser(Browser):
 
     def test_group_is_moved_with_its_ideas_by_its_heading(self):
         page = self.open()
+        page.keyboard.press("f")
         before = [n["id"] for n in self.column("G")]
         ideas = [n["id"] for n in self.column(before[0])]
         end = self.thing(page, before[-1]).bounding_box()
@@ -398,21 +439,21 @@ class InTheBrowser(Browser):
 
     def test_double_click_opens_title_and_text_for_writing(self):
         page = self.open()
-        b = self.thing(page, "form").bounding_box()
+        b = self.thing(page, "one-way").bounding_box()
         page.mouse.dblclick(b["x"] + 40, b["y"] + 12)
         page.keyboard.press("ControlOrMeta+a")
         page.keyboard.type("Write the year first")
         page.keyboard.press("Enter")
         self.saved(page)
-        self.assertEqual(self.node("form")["key"], "Write the year first")
+        self.assertEqual(self.node("one-way")["key"], "Write the year first")
 
     def test_idea_given_up_while_writing_is_as_it_was(self):
         page = self.open()
-        b = self.thing(page, "form").bounding_box()
+        b = self.thing(page, "one-way").bounding_box()
         page.mouse.dblclick(b["x"] + 40, b["y"] + 12)
-        expect(self.thing(page, "form").locator("[contenteditable]")).not_to_have_count(0)
+        expect(self.thing(page, "one-way").locator("[contenteditable]")).not_to_have_count(0)
         page.keyboard.press("Escape")
-        expect(self.thing(page, "form").locator("[contenteditable]")).to_have_count(0)
+        expect(self.thing(page, "one-way").locator("[contenteditable]")).to_have_count(0)
 
     def test_words_picked_from_a_statement_become_an_idea_that_points_at_them(self):
         page = self.open()
@@ -584,7 +625,7 @@ class InTheBrowser(Browser):
         expect(page.locator("#state")).to_contain_text("wait here")
         page.unroute("**/change")
         page.reload()
-        expect(self.thing(page, "form")).to_contain_text("Agree")
+        expect(self.thing(page, "form")).to_contain_text("✓")
         expect(page.locator("#state")).not_to_contain_text("Not connected")
         self.saved(page)
         self.assertEqual(self.node("form")["verdict"], "agree")
@@ -622,18 +663,24 @@ class InTheBrowser(Browser):
 
 @unittest.skipUnless(sync_playwright, "Playwright is not installed")
 class AnotherQuestion(Browser):
-    """The same ideas, placed by what is asked."""
+    """A question that cuts across the groups: the same ideas, placed by what is asked."""
 
-    view = "#why"
+    view = "#where"
 
     example = SKILL / "example" / "birthday" / "exhibit.json"
+
+    def setUp(self):
+        super().setUp()
+        b = self.board()  # with the lake house in another group, no group answers the question by itself
+        b["nodes"]["lake"]["parent"] = "fixed"
+        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
 
     def ask(self, page, number, view):
         page.keyboard.press(str(number))
         expect(page.locator("#ask-" + view)).to_have_attribute("aria-selected", "true")
 
     def table(self, page):
-        self.ask(page, 3, "where")
+        self.ask(page, 2, "where")
         page.get_by_role("button", name="As a table").click()
 
     def test_options_stand_side_by_side(self):
@@ -643,20 +690,17 @@ class AnotherQuestion(Browser):
         self.assertAlmostEqual(lake["y"], eat["y"], delta=2)
         self.assertGreater(eat["x"], lake["x"] + lake["width"])
 
-    def test_ideas_the_question_does_not_use_are_one_line_until_opened(self):
+    def test_ideas_the_question_does_not_use_stand_below_it(self):
         page = self.open()
         self.table(page)
-        expect(self.thing(page, "surprise")).to_be_hidden()
-        page.get_by_role("button", name="more are not part of this question").click()
         expect(self.thing(page, "surprise")).to_be_visible()
+        self.assertGreater(self.thing(page, "surprise").bounding_box()["y"], self.thing(page, "eat-cost").bounding_box()["y"])
 
     def test_nothing_overlaps_in_a_picture(self):
         page = self.open()
+        self.assertEqual(page.evaluate(OVERLAPS), [])
         self.table(page)
-        for number, view in ((3, "where"), (4, "days")):
-            with self.subTest(view):
-                self.ask(page, number, view)
-                self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
+        self.assertEqual(page.evaluate(OVERLAPS), [])
 
     def test_card_dropped_in_another_cell_takes_its_value(self):
         page = self.open()
@@ -682,29 +726,17 @@ class AnotherQuestion(Browser):
         self.saved(page)
         self.assertIn("moved “14 steps, no ramp” from “Lake house”, “Aunt Ros gets in” to “Restaurant in town”, “Aunt Ros gets in”", self.agent("read").stdout)
 
-    def test_open_idea_brings_the_words_it_rests_on(self):
+    def test_words_and_sources_stand_beside_every_question(self):
         page = self.open()
         self.table(page)
-        expect(self.thing(page, "src-talk")).to_be_hidden()
-        self.thing(page, "lake-calm").click()
         expect(self.thing(page, "src-talk")).to_be_visible()
-
-    def test_long_list_shows_the_first_points_until_they_are_opened(self):
-        page = self.open()
-        expect(self.thing(page, "train")).to_be_hidden()
-        self.thing(page, "money").get_by_role("button", name="Unfold 4").click()
-        expect(self.thing(page, "train")).to_be_visible()
-
-    def test_number_of_hidden_points_stands_inside_the_card(self):
-        page = self.open()
-        card, mark = self.thing(page, "money").bounding_box(), self.thing(page, "money").get_by_role("button", name="Unfold 4").bounding_box()
-        self.assertLess(mark["x"] + mark["width"], card["x"] + card["width"])
+        expect(self.thing(page, "src-lake")).to_be_visible()
 
     def test_question_the_agent_adds_appears_beside_the_others(self):
         page = self.open()
         view = self.folder / "view.json"
         view.write_text(json.dumps({"view": {"id": "risk", "title": "What could go wrong", "across": "chance"}, "axes": {"chance": {"title": "How likely", "of": [{"id": "low", "title": "Unlikely"}, {"id": "high", "title": "Likely"}]}},
-                                    "at": {"garden": {"chance": "high"}}}), encoding="utf-8")
+                                    "at": {"garden": {"chance": "high"}, "train": {"chance": "low"}, "surprise": {"chance": "high"}}}), encoding="utf-8")
         self.agent("view", str(view))
         page.locator("#tell").get_by_role("button", name="Go").click()
         expect(page.locator("#ask-risk")).to_have_attribute("aria-selected", "true")
@@ -718,19 +750,18 @@ class AnotherQuestion(Browser):
         self.saved(page)
         self.assertIn("laid out for the question: what could go wrong", self.agent("read").stdout)
 
-    def test_open_idea_stays_open_under_another_question(self):
+    def test_idea_picked_out_stays_so_under_another_question(self):
         page = self.open()
         self.table(page)
         self.thing(page, "lake-calm").click()
-        page.locator("#ask-why").click()
+        page.locator("#ask-tree").click()
         expect(page.locator(".idea.sel")).to_have_attribute("data-id", "lake-calm")
+
 
 
 @unittest.skipUnless(sync_playwright, "Playwright is not installed")
 class Ways(Browser):
-    """A choice: what matters runs together into one sentence, and each option goes on from it."""
-
-    view = "#where"
+    """A choice, drawn in the area of its group: each option runs through everything that matters."""
 
     example = SKILL / "example" / "birthday" / "exhibit.json"
 
@@ -790,21 +821,18 @@ class Ways(Browser):
         page.keyboard.press("ControlOrMeta+z")
         expect(self.thing(page, "eat")).to_contain_text("✓")
 
-    def test_what_stands_in_no_cell_cannot_be_dropped_in_one(self):
+    def test_option_cannot_be_dropped_in_a_cell(self):
         page = self.open()
-        cell = self.thing(page, "home-all").bounding_box()
-        for nid in ("lake", "money", "aim"):
-            with self.subTest(nid):
-                before = self.node(nid).get("at")
-                self.drag(page, nid, cell["x"] + 20, cell["y"] + 10)
-                self.assertEqual(self.node(nid).get("at"), before)
-        self.assertEqual(self.agent("read").stdout.strip(), "nothing new")
+        page.keyboard.press("f")
+        cell, before = self.thing(page, "home-all").bounding_box(), self.node("lake")["at"]
+        self.drag(page, "lake", cell["x"] + 20, cell["y"] + 5)
+        self.saved(page)
+        self.assertEqual(self.node("lake")["at"], before)
 
-    def test_option_is_opened_from_the_table(self):
+    def test_line_of_an_option_goes_on_to_what_it_leads_to(self):
         page = self.open()
-        page.get_by_role("button", name="As a table").click()
-        page.get_by_title("Open “Dad's garden”").click()
-        expect(self.thing(page, "garden").get_by_role("button", name="Choose it")).to_be_visible()
+        rain, cost = self.thing(page, "rain").bounding_box(), self.thing(page, "home-cost").bounding_box()
+        self.assertGreater(rain["x"], cost["x"] + cost["width"])
 
     def test_suggestion_about_an_option_stands_below_it(self):
         b = self.board()
@@ -838,38 +866,36 @@ class Ways(Browser):
         self.saved(page)
         self.assertEqual((self.node("eat-ros")["at"]["care"], self.node("eat-ros").get("holds")), ("cost", None))
 
+    def test_idea_dropped_in_a_cell_stands_there(self):
+        page = self.open()
+        page.keyboard.press("f")
+        cell = self.thing(page, "home-all").bounding_box()
+        self.drag(page, "ask", cell["x"] + 20, cell["y"] + 5)
+        self.saved(page)
+        self.assertEqual(self.node("ask")["at"], {"place": "home", "care": "all"})
+
     def test_nothing_overlaps_at_any_width(self):
         url = self.serve()
         for size in ((1440, 900), (820, 900), (390, 844)):
             with self.subTest(size):
                 page = self.open(url, size=size)
-                self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
+                self.assertEqual(page.evaluate(OVERLAPS), [])
 
-    def test_ways_that_run_down_open_at_a_size_to_read_and_can_be_seen_whole(self):
-        page = self.open(size=(820, 900))
-        self.assertGreaterEqual(int(page.locator("#pct").inner_text().rstrip("%")), 90)
-        page.keyboard.press("f")
-        page.wait_for_function("() => document.querySelector('[data-id=c400]').getBoundingClientRect().bottom < innerHeight")
-
-    def test_the_words_of_an_open_idea_come_beside_it(self):
+    def test_what_matters_is_tied_to_the_idea_it_comes_from(self):
         page = self.open()
         self.thing(page, "ros").click()
         expect(self.thing(page, "src-talk").locator("mark.on")).to_have_text("Ros can't do stairs any more")
 
     def test_table_and_back(self):
         page = self.open()
-        page.get_by_role("button", name="As a table").click()
-        expect(self.thing(page, "tomout")).to_contain_text("does not hold")
-        page.get_by_role("button", name="As ways").click()
-        expect(self.thing(page, "aim")).to_be_visible()
-
-    def test_table_leaves_out_what_no_longer_matters(self):
-        page = self.open()
-        self.thing(page, "money").focus()
-        page.keyboard.press("n")
-        page.get_by_role("button", name="As a table").click()
-        expect(self.thing(page, "tomout")).to_contain_text("does not hold")
-        expect(self.thing(page, "lake-cost")).not_to_contain_text("does not hold")
+        lake = self.thing(page, "lake")
+        self.thing(page, "where").click(button="right")
+        page.get_by_role("menuitem", name="As a table").click()
+        self.assertLess(self.thing(page, "lake").bounding_box()["y"], self.thing(page, "lake-all").bounding_box()["y"])
+        self.assertAlmostEqual(lake.bounding_box()["x"], self.thing(page, "lake-all").bounding_box()["x"], delta=12)
+        self.thing(page, "where").click(button="right")
+        page.get_by_role("menuitem", name="As ways").click()
+        self.assertGreater(self.thing(page, "lake-all").bounding_box()["x"], lake.bounding_box()["x"] + 60)
 
     def test_agent_says_what_holds_now(self):
         page = self.open()
@@ -887,7 +913,7 @@ class Ways(Browser):
 
 @unittest.skipUnless(sync_playwright, "Playwright is not installed")
 class Tree(Browser):
-    """How the thinking goes on: ideas that grow from one another in any direction."""
+    """The thinking: where an idea stands follows from what it does to the one it goes on from."""
 
     example = SKILL / "example" / "birthday" / "exhibit.json"
 
@@ -898,66 +924,78 @@ class Tree(Browser):
     def written(self, text):
         return next(n for n in self.board()["nodes"].values() if n["text"] == text)
 
-    def test_board_opens_on_the_thinking(self):
+    def box(self, page, nid):
+        return self.thing(page, nid).bounding_box()
+
+    def test_each_idea_stands_where_what_it_does_puts_it(self):
         page = self.open()
-        expect(page.locator("#ask-tree")).to_have_attribute("aria-selected", "true")
+        self.assertGreater(self.box(page, "ten")["x"], self.box(page, "all")["x"], "what follows is to the right")
+        self.assertLess(self.box(page, "free")["x"], self.box(page, "all")["x"], "what carries it is to the left")
+        self.assertGreater(self.box(page, "four")["y"], self.box(page, "free")["y"], "what speaks against it is below")
+        self.assertAlmostEqual(self.box(page, "nospeech")["x"], self.box(page, "leave")["x"], delta=1, msg="what belongs to it is a list")
 
-    def test_nothing_overlaps_whichever_way_the_tree_grows(self):
+    def test_other_word_puts_an_idea_on_the_other_side(self):
         page = self.open()
-        for way in ("along a line", "to the right", "to both sides", "downward"):
-            with self.subTest(way):
-                if way != "along a line":
-                    page.mouse.click(8, 300, button="right")
-                    page.get_by_role("menuitem", name="Let it grow " + way).click()
-                self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
+        self.thing(page, "ten").click(button="right")
+        page.get_by_role("menuitem", name="To the one it goes on from because").click()
+        self.saved(page)
+        self.assertEqual(self.node("ten")["rel"], "because")
+        self.assertLess(self.box(page, "ten")["x"], self.box(page, "all")["x"])
 
-    def test_tree_can_be_read_in_a_narrow_window(self):
-        page = self.open(size=(820, 900))
-        self.assertGreaterEqual(int(page.locator("#pct").inner_text().rstrip("%")), 60)
-        self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
-        expect(self.thing(page, "want")).to_be_in_viewport(ratio=.99)
-
-    def test_what_waits_for_the_person_shows_in_a_wide_and_in_a_narrow_window(self):
-        url = self.serve()
-        for size in ((1440, 900), (1000, 900), (820, 900)):
-            with self.subTest(size):
-                page = self.open(url, size=size)
-                for nid in ("tell", "summer", "garden"):
-                    expect(self.thing(page, nid)).to_be_visible()
-
-    def test_main_line_runs_across_in_a_wide_window(self):
+    def test_board_without_words_is_not_given_any_by_dragging(self):
+        b = self.board()
+        for n in b["nodes"].values():
+            n.pop("rel", None)
+        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
         page = self.open()
-        root, where = self.thing(page, "G").bounding_box(), self.thing(page, "where").bounding_box()
-        self.assertGreater(where["x"], root["x"] + 600)
-        self.assertLess(where["y"], root["y"])
+        self.thing(page, "ros").click(button="right")
+        page.get_by_role("menuitem", name="Add ←").click()
+        page.keyboard.type("Ask her")
+        page.keyboard.press("Enter")
+        page.keyboard.press("Escape")
+        page.keyboard.press("f")
+        to, z = self.thing(page, "steps").bounding_box(), page.evaluate("() => new DOMMatrix(getComputedStyle(document.getElementById('world')).transform).a")
+        self.drag(page, "ask", to["x"] + to["width"] + 62 * z + 14, to["y"] + 7)
+        self.saved(page)
+        self.assertEqual((self.node("ask")["parent"], self.written("Ask her")["side"]), ("steps", "left"))
+        self.assertEqual([n["id"] for n in self.board()["nodes"].values() if n.get("rel")], [])
 
-    def test_tree_takes_the_shape_of_the_window_when_that_changes(self):
-        page = self.open(size=(820, 900))
-        expect(self.thing(page, "where")).to_be_in_viewport()
-        self.assertLess(self.thing(page, "where").bounding_box()["x"], 200)
-        page.set_viewport_size({"width": 2400, "height": 900})
-        page.wait_for_function("() => document.querySelector('[data-id=where]').getBoundingClientRect().x > 1000")
-
-    def test_words_beside_an_open_idea_are_not_repeated_in_it(self):
+    def test_idea_in_a_group_follows_the_one_before_it(self):
+        b = self.board()
+        b["nodes"]["surprise"]["rel"] = "but"
+        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
         page = self.open()
-        self.thing(page, "four").click()
-        expect(self.thing(page, "src-chat")).to_be_visible()
-        expect(page.locator(".drop .q")).to_have_count(0)
+        self.assertGreater(self.box(page, "surprise")["y"], self.box(page, "all")["y"])
+        self.assertAlmostEqual(self.box(page, "surprise")["x"], self.box(page, "all")["x"], delta=40)
 
-    def test_open_idea_shows_its_words_where_the_window_has_no_room_beside_it(self):
-        page = self.open(size=(820, 900))
-        self.thing(page, "four").click()
-        expect(page.locator(".drop .q")).to_contain_text("10 people in the chat, 4 answers")
-
-    def test_idea_added_below_another_hangs_there(self):
+    def test_question_with_axes_is_drawn_in_the_area_of_its_group(self):
         page = self.open()
-        self.menu(page, "ros", "Add below")
+        expect(page.locator("#asks button")).to_have_count(0)
+        ask, tell = self.box(page, "d-ask"), self.box(page, "d-tell")
+        self.assertAlmostEqual(ask["y"], tell["y"], delta=2)
+        self.assertGreater(tell["x"], ask["x"] + ask["width"])
+
+    def test_nothing_overlaps_whatever_the_ideas_do(self):
+        joins = ["so", "because", "but", "or", "and", None]
+        for turn in range(3):
+            with self.subTest(turn):
+                self.folder = self.folder.parent / ("turn%d" % turn)
+                shutil.copytree(self.built, self.folder)
+                b = self.board()
+                for k, n in enumerate(sorted((n for n in b["nodes"].values() if n["kind"] == "idea"), key=lambda n: n["id"])):
+                    n["rel"] = joins[(k * 5 + turn * k) % 6]
+                (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
+                self.assertEqual(self.open().evaluate(OVERLAPS), [])
+
+    def test_idea_added_against_another_faces_it_from_below(self):
+        page = self.open()
+        self.menu(page, "ros", "Add but")
         page.keyboard.type("Could two of us carry her?")
         page.keyboard.press("Enter")
         self.saved(page)
         new = self.written("Could two of us carry her?")
-        self.assertEqual((new["parent"], new["side"]), ("ros", "down"))
-        self.assertGreater(self.thing(page, new["id"]).bounding_box()["y"], self.thing(page, "ros").bounding_box()["y"])
+        self.assertEqual((new["parent"], new["rel"]), ("ros", "but"))
+        self.assertGreater(self.box(page, new["id"])["y"], self.box(page, "ros")["y"])
 
     def test_tab_goes_on_from_an_idea(self):
         page = self.open()
@@ -970,13 +1008,15 @@ class Tree(Browser):
 
     def test_branch_dropped_at_the_end_of_an_idea_goes_on_from_it(self):
         page = self.open()
-        to = self.thing(page, "eat-cost").bounding_box()
-        self.drag(page, "ask", to["x"] + to["width"] + 45, to["y"] + 8)
+        page.keyboard.press("f")
+        to, z = self.thing(page, "steps").bounding_box(), page.evaluate("() => new DOMMatrix(getComputedStyle(document.getElementById('world')).transform).a")
+        self.drag(page, "ask", to["x"] + to["width"] + 62 * z + 14, to["y"] + 7)
         self.saved(page)
-        self.assertEqual(self.node("ask")["parent"], "eat-cost")
+        self.assertEqual((self.node("ask")["parent"], self.node("ask")["rel"]), ("steps", "so"))
 
     def test_two_far_ideas_are_joined_from_the_menu(self):
         page = self.open()
+        page.keyboard.press("f")
         self.menu(page, "money", "Join it to something")
         self.thing(page, "eat-cost").click()
         self.saved(page)
@@ -995,51 +1035,6 @@ class Tree(Browser):
         self.saved(page)
         self.assertEqual((self.written("one")["parent"], self.written("two")["parent"]), ("money", self.written("one")["id"]))
 
-    def test_folded_branch_says_how_much_is_behind_it(self):
-        page = self.open()
-        self.menu(page, "want", "Fold 16")
-        expect(self.thing(page, "surprise")).to_be_hidden()
-        expect(self.thing(page, "want").get_by_role("button", name="Unfold 16")).to_have_text("16")
-
-    def test_number_of_a_folded_branch_stands_clear_whichever_way_the_tree_grows(self):
-        page = self.open()
-        self.menu(page, "do", re.compile("^Fold"))
-        for way in ("along a line", "to the right", "to both sides", "downward"):
-            with self.subTest(way):
-                if way != "along a line":
-                    page.mouse.click(8, 300, button="right")
-                    page.get_by_role("menuitem", name="Let it grow " + way).click()
-                self.assertEqual(page.evaluate("""() => {
-                    const box = e => e.getBoundingClientRect(), all = [...document.querySelectorAll('.n:not([hidden])')];
-                    return [...document.querySelectorAll('.n:not([hidden]) > .twist.shut')].filter(m => { const b = box(m);
-                        return b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight || all.some(e => { const o = box(e);
-                            return b.left < o.right - 1 && o.left < b.right - 1 && b.top < o.bottom - 1 && o.top < b.bottom - 1; }); }).map(m => m.parentNode.dataset.id); }"""), [])
-
-    def test_open_idea_leaves_the_way_to_it_in_view(self):
-        page = self.open()
-        self.agent("propose", "fuss", "--title", "Ask him first", "--why", "He said no fuss.", "--against", "It gives the surprise away.")
-        child = next(n["id"] for n in self.board()["nodes"].values() if n["key"] == "Ask him first")
-        self.thing(page, child).click()
-        for nid in ("want", "fuss", child):
-            expect(self.thing(page, nid)).not_to_contain_class("dim")
-            expect(self.thing(page, nid)).not_to_contain_class("under")
-
-    def test_what_waits_for_the_person_is_not_folded_away(self):
-        b = self.board()
-        for i in range(120):
-            b["nodes"]["more%d" % i] = dict(b["nodes"]["ask"], id="more%d" % i, parent="four", order=10 + i)
-        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
-        page = self.open()
-        expect(self.thing(page, "more1")).to_be_hidden()
-        expect(self.thing(page, "tell")).to_be_visible()
-
-    def test_words_and_sources_beside_an_open_idea_are_in_the_window(self):
-        page = self.open()
-        self.thing(page, "four").click()
-        source = self.thing(page, "src-chat").bounding_box()
-        self.assertGreaterEqual(source["x"], 0)
-        self.assertLessEqual(source["x"] + source["width"], 1440)
-
     def test_menu_opens_on_the_focused_idea_from_the_keyboard(self):
         page = self.open()
         self.thing(page, "money").focus()
@@ -1049,7 +1044,7 @@ class Tree(Browser):
     def test_selected_text_keeps_the_menu_of_the_browser(self):
         page = self.open()
         self.thing(page, "money").click()
-        page.locator(".drop textarea").click(button="right")
+        page.locator("#dock textarea").click(button="right")
         expect(page.locator("#menu")).to_be_hidden()
 
 
@@ -1074,10 +1069,11 @@ class Touch(Browser):
                 screen.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * k / 4, "y": y + dy * k / 4}]})
         screen.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
-    def test_tap_opens_an_idea(self):
+    def test_tap_picks_out_an_idea(self):
         page = self.phone()
         self.thing(page, "surprise").tap()
-        expect(self.thing(page, "surprise").locator(".drop")).to_be_visible()
+        expect(self.thing(page, "surprise")).to_contain_class("sel")
+        expect(page.locator("#dock")).to_be_visible()
 
     def test_finger_that_slides_over_an_idea_moves_the_board(self):
         page = self.phone()
@@ -1090,7 +1086,7 @@ class Touch(Browser):
         page = self.phone()
         self.finger(page, "surprise", rest=1)
         expect(page.locator("#menu")).to_be_visible()
-        expect(page.locator(".drop")).to_have_count(0)
+        expect(page.locator("#dock")).to_be_hidden()
 
     def test_idea_that_a_finger_picked_up_goes_where_it_is_let_go(self):
         page = self.phone()

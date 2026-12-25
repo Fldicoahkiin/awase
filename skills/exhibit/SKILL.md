@@ -1,13 +1,25 @@
 ---
 name: exhibit
-description: "Lay your reasoning out for the person on a board you both change: a tree in which each idea grows from the one it follows, with their exact words and the sources behind it, and the same ideas placed anew for each question (options against criteria, who did what when, for and against). Takes over a mind map (.xmind) or an outline to think it further. Also shows a folder of HTML pages, pictures and Markdown side by side, with adopt or reject, pinned notes and earlier versions. Use to take apart an event, a text or a line of thought, to hand over an investigation, research or a design direction with its evidence, to compare design variants, prototypes or screens before and after, to settle a direction over several rounds, or when invoked as awase:exhibit. Not for a short answer, a one-line change or a report to another agent."
+description: "Lay your reasoning out for the person on a board you both change: their exact words and the sources in one zone, what follows from them in another, and each idea standing where its part in the reasoning puts it (what carries it, what follows, what speaks against it, what else is possible, options against criteria, who did what when). Everything is in view, with nothing to open. Takes over a mind map (.xmind) or an outline to think it further. Also shows a folder of HTML pages, pictures and Markdown side by side, with adopt or reject, pinned notes and earlier versions. Use to take apart an event, a text or a line of thought, to hand over an investigation, research or a design direction with its evidence, to compare design variants, prototypes or screens before and after, to settle a direction over several rounds, or when invoked as awase:exhibit. Not for a short answer, a one-line change or a report to another agent."
 ---
 
-A person can correct your thinking only when they can see it. In prose they have to rebuild it: which of their words you took to mean what, what each conclusion stands on, how one leads to the next. An exhibit is a board that shows this as one connected picture. It opens on the thinking: a line runs from the subject, the questions it turns on leave the line as branches, and from each branch one idea leads to the next, as deep as the thought goes. A full line leads to an idea that stands on words or a source, a broken one to an idea that is yours alone. When the person opens an idea, the way to it stays lit, and the exact words and sources it rests on come to its sides.
+A person can correct your thinking only when they can see it. In prose they have to rebuild it: which of their words you took to mean what, what each conclusion stands on, how one leads to the next. An exhibit is a board that shows this as one picture, all of it at once. The person moves over it as over a map and opens nothing.
 
-The board can be asked other questions too. Where does this come from, where to hold it, who did what on which day: for each the same ideas take new places, and the place says what the idea is.
+The board has two zones. On the left stand the raw words: what the person said, and what you found, whole. On the right stands what you made of them, in areas, one for each question the subject turns on. Each stretch of words an idea rests on has a number, and the idea carries the same number, so the two zones stay apart and tied.
 
-The person moves, rewrites, rejects and adds ideas on the board, and asks about them there. You answer there, and what you add stays a suggestion until they keep it.
+Inside an area you choose no layout. Where an idea stands follows from what it does to the one it goes on from:
+
+| It says | `joins` | Where it stands | The line |
+|---|---|---|---|
+| what follows | `so` | to the right | an arrow away |
+| what carries it | `because` | to the left | an arrow in, with the word supports |
+| what speaks against it | `but` | below, facing it | red, stopping at a bar |
+| another possibility | `or` | to the right, from a fork | an open ring |
+| a part, an instance, a detail | `and` | close under it | a short rail |
+
+So a chain of consequences runs across, evidence gathers from one side, an objection stands across from what it objects to, and an open choice fans out. A group whose ideas are weighed on two sides, such as options against what matters or people against days, is drawn as that in its own area. The picture has the shape of the thought, and no two boards look alike.
+
+The person moves, rewrites, rejects and adds ideas on the board, and asks about them there. Dropping an idea to the left of another says that it carries it. You answer there, and what you add stays a suggestion until they keep it.
 
 When there is nothing to take apart and the person only has to look at pages and choose, open the folder they are in: [A folder of pages](#a-folder-of-pages).
 
@@ -18,39 +30,38 @@ Give a quick answer, a small change or a single finding as a few sentences in th
 Work out the line of thought before you write the document:
 
 1. Read all of what the person said about the subject, the present request and earlier messages and sessions included, and the material itself. Work from the words, not from your memory of them.
-2. Find the few questions the subject turns on. Each becomes a group, a branch of the tree, in the order in which one answer leads to the next: what has to be solved, how, whether it holds, what follows. Three to seven groups; a group with one idea belongs in another.
-3. From each question think on, step by step. An idea goes in the `ideas` of the one it follows from: a consequence, a doubt, an answer, a part of it. Think in both directions. Along a branch, ask of each idea what follows, why, and whether it is true, until you reach something that can be done, decided or looked up. Across it, ask what else the same idea leads to. A branch that stops after one step was only listed; a branch where the third idea does not follow from the second is two branches.
-4. An idea is one claim. In the tree only its `title` shows, so write it as one would on a mind map: two to six words, or up to a dozen Chinese characters, that make sense after the idea before it. `text` adds what the title leaves out, in a sentence or two, when there is something to add. If the title states only a topic ("Performance"), write what is the case ("Twice as slow on the old phone"). A doubt is a good title too ("Is the train cheaper?"), with the answer after it.
+2. Find the questions the subject turns on. Each becomes a group. Take as many as the material has, in the order in which one answer leads to the next, and do not start from a standard set: "goal, limits, options, next steps" fits some subjects and bends the rest.
+3. Think outward from each question, in every direction that leads somewhere. Ask of each idea: what does this stand on? what follows? what speaks against it? what else could it be? what is it made of? Go on from the answers in the same way until you reach something that can be done, decided or looked up. An idea goes in the `ideas` of the one it answers to, and `joins` says which of these it answers. Where none of the five words is true, leave `joins` out and the line stays plain: a question an idea raises, a comparison, a task it calls for. A wrong word misleads more than none. An idea that only goes on, `so` after `so`, was thought in one direction; look for what it stands on and what speaks against it.
+4. An idea is one claim. Write its `title` in two to six words, or up to a dozen Chinese characters, so that it makes sense after the idea before it and the word between them: "Ten people / but / Not small". `text` adds what the title leaves out, in a sentence or two, when there is something to add. If the title states only a topic ("Performance"), write what is the case ("Twice as slow on the old phone"). A doubt is a good title too ("Is the train cheaper?"), with what answers it hanging from it.
 5. Tie each idea to the shortest stretch of words that carries it. One statement can carry several ideas, and an idea can rest on several places.
-6. Look for what does not fit: two statements that pull against each other, a wish nothing carries out yet, a claim with no support. These are what the person most needs to see. Write them as ideas where the thought runs into them.
-7. When an idea bears on one in another branch, join the two with `links`. It is drawn as a broken line across the tree. A few of these show what a list hides; more than one for every ten ideas hides the tree.
+6. Look for what does not fit: two statements that pull against each other, a wish nothing carries out yet, a claim with no support. These are what the person most needs to see. Write them as `but` where the thought runs into them.
+7. Thought also comes together. When an idea bears on one in another place, or several lead to one conclusion, join them with `links`, which carry the same words. The line crosses the board, so it shows what no list can; more than one for every ten ideas hides the rest.
 8. What has no clear place goes in `loose`. A guess at its place would read as a decision.
 
-Then read it as the person will: along each branch, titles alone, from the subject to the end. Every step has to follow. Where it does not, move the idea or write the missing one before you add detail.
+Then read it as the person will: from each question outward, titles and the words between them, aloud, along the arrows. Every step has to follow, and every word between two ideas has to be the true one. Where it does not, move the idea or write the missing one before you add detail.
 
 When the person has a mind map or an outline of the subject, start from it: `board.py outline <file> <board folder>` makes a board of it, in its own shape, with every idea theirs. Think it further there with `propose`.
 
-## Let the question decide where things stand
+## When ideas are weighed on two sides
 
-The tree shows how one thought leads to the next, and the board makes it from the groups by itself. In `views` stand the other questions. One without an axis shows the ideas in a list between the person's words and the sources, joined by lines: it answers "where does this come from". Ask what else the person will want to know, and give the board a view for each such question:
+Some ideas do not go on from one another. They answer the same few questions side by side, and the reader has to compare them. Give them values on axes, and the board places them by those values:
 
-| They ask | Side by side | One below the other |
+| The group asks | Side by side | One below the other |
 |---|---|---|
 | Which one? | the options | what matters to them |
-| What happened? | the points in time | who, or which part |
+| What happened, or will? | the points in time | who, or which part |
 | Does it hold? | for, against, cannot tell | the claims |
-| Why did it happen? | cause, event, effect | the lines of cause |
 | What changed? | before, after | the parts |
 
-Say in `axes` what the values are, in the order they stand in, and in each idea's `at` which value it has. A view names the axis that goes across and the one that goes down. An idea without a value there is folded away under the picture, so leave `at` out where it does not apply; do not force one. In a picture the `links` are drawn as arrows.
+Say in `axes` what the values are, in the order they stand in, and in each idea's `at` which value it has. A view in `views` names the axis that goes across and the one that goes down. When most of the ideas in it belong to one group, they are drawn this way in the area of that group, in place of growing from one another, and what has no value there goes on under it. A question that cuts across several groups gets a tab, where the same ideas take other places. Prefer the first: a tab is a second place to look.
 
-- A view earns its place when the arrangement shows something the tree does not: a conflict across from its counterpart, a step nobody has taken, an option with no answer in one row. An empty cell stays visible. Leave it empty, name it to the person, or find out.
-- Write the title of a view as what it answers, in the person's words. One to three beside the tree are enough; a subject with one question needs none.
-- For a choice, write the cells of all options in the same row about the same thing, so that they can be compared by reading across. In the tree they stand under an idea for their option, so a short title makes sense in both places. Give your suggestion a value too, so that it stands where the person decides. Where an option has nothing to say in a row, leave the cell empty.
-- A choice that turns on what each option has to meet is drawn as ways, with `ways` in its view ([how](references/model.md#a-choice-as-ways)). The person's words run together into one sentence, the options leave it, and each option's line has a gap where it does not hold and a question mark where nobody knows. The person can turn it into the table and back. Leave `ways` out where every option meets everything and the choice is a matter of taste or degree: the table compares, the ways rule out.
+- Use axes when the arrangement shows something the relations do not: a conflict across from its counterpart, a step nobody has taken, an option with no answer in one row. An empty cell stays visible. Leave it empty, name it to the person, or find out.
+- An idea with a value on one axis alone heads that column or row, so give the options and the dates that value.
+- For a choice, write the cells of all options in the same row about the same thing, so that they can be compared by reading across. Give your suggestion a value too, so that it stands where the person decides. Where an option has nothing to say in a row, leave the cell empty.
+- A choice that turns on what each option has to meet is drawn as ways, with `ways` in its view ([how](references/model.md#a-choice-as-ways)). The options leave the question, and each option's line runs through everything that matters, with a gap where it does not hold and a question mark where nobody knows; behind the last of them it goes on to what the option leads to. What matters is tied by a line to the idea it comes from. The person can turn it into the table and back. Leave `ways` out where every option meets everything and the choice is a matter of taste or degree: the table compares, the ways rule out.
 - Whether an option holds in a cell is a claim like any other. Say `no` only when what stands there makes the option miss what the person asked for, `open` when nobody has looked, and never `yes` because nothing speaks against it. Where something that matters does not apply to an option, write that it does not and why, with `yes`; an empty cell says that nobody looked. When the answer goes beyond the source, name in the cell what the source says and put your step under it. Tie the step that would find out to the open cell with a link. The board does not count or crown: an option without a gap is not yet chosen, and what is wrong with it belongs in its `against`.
 
-[example/birthday](example/birthday/exhibit.json) is one rambling message, thought through and seen four ways.
+[example/birthday](example/birthday/exhibit.json) is one rambling message, thought through: a goal that pulls against itself, two limits, a choice, and who does what. Those are the parts of that message. Yours has others.
 
 ## What an idea rests on
 
@@ -82,7 +93,7 @@ When a group comes down to choices only the person can make, lay it out as a pag
 2. Write the document. [references/model.md](references/model.md) defines it and lists what the build refuses; [example/exhibit.json](example/exhibit.json) is a small case with invented sources and a page. Set `lang` to the person's language (`en` or `zh`) and write the ideas in it.
 3. Build the board: `python3 "${CLAUDE_SKILL_DIR}/scripts/build.py" exhibit.json <board folder>`. It prints every problem and writes nothing until there are none. When a quotation is not in its source, open the source and copy the words out; if the source does not say it, change the idea.
 4. Serve it as a background task: `python3 "${CLAUDE_SKILL_DIR}/scripts/board.py" serve <board folder>`. It prints the address, which is the one to use: a board keeps its address when it is served again, unless something else has taken the port. A board that nobody has open stops by itself after three days. `board.py list` prints the address again, or `not open`.
-5. Look at it in a browser before the person does, once in a wide window and once in one 800 pixels wide, as a side pane is: the whole board, then each view, then an idea opened with a click, then each page. Add `?look` to the address, so that nothing you do there is kept. Read each idea against the words its lines lead to. Each view is a tab `#ask-<view id>` and each thing an element with `data-id`. After a new build, reload the page.
+5. Look at it in a browser before the person does, once in a wide window and once in one 800 pixels wide, as a side pane is: the board as it opens, then moved along to its end, then the whole of it with the F key, then each tab and each page. Add `?look` to the address, so that nothing you do there is kept. Read each idea against the words with its number. A view that has a tab is `#ask-<view id>`, and each thing is an element with `data-id`. After a new build, reload the page.
 6. Give the person the address and, in a line or two, what the board shows and what waits for them. Say whether you are listening there (next section) or they should tell you here when they are done.
 
 If a command shows a `${…}` placeholder where a folder belongs, your host did not fill it in: use `scripts/` in the folder this file is in. On Windows the interpreter is `python` or `py`. The scripts need Python 3.9 or later and nothing else; commits, and files as they were at a commit, need `git`.
@@ -95,8 +106,9 @@ Run `board.py wait <board folder>` as a second background task. It returns when 
 - A card the person moved in a picture now has another value: they say it happened on another day, belongs to another option, speaks for the other side. Take it as said and follow what it changes.
 - Offer another form of an idea they called wrong: `revise`. When their objection is to what it rests on, give the new basis with `--from`. They take it or keep theirs.
 - Bring in new words of theirs, from the conversation or from what they wrote on the board, as a `said` source: `source`. Then tie them in: `add` writes down what they said as an idea that stands at once, and `revise` rests an idea on them.
-- When they ask a question the board has no view for, there or in the conversation, add the view: `view`. The ideas stay as they are and take the places that answer it.
-- Add an idea of your own: `propose`. It waits for them. "Asks you to think on from" an idea, asks why, or asks for the other side: answer with one or several ideas proposed under it, each following from the last, and no essay.
+- When they ask a question the board has no place for, there or in the conversation, add the view: `view`. The ideas stay as they are and take the places that answer it.
+- An idea the person dropped on another side of its neighbour, or whose word they changed, now does something else to it: it carries it, or speaks against it. Take that as said, too.
+- Add an idea of your own: `propose`, with `--joins` for what it does to the one it stands under. It waits for them. "Asks you to think on from" an idea, asks why, or asks for the other side: answer with one or several ideas proposed under it, each with its word, and no essay.
 - Put up the next version of a page: `page --replaces`. The earlier one stays and can be looked at.
 - Carry out what they settled in a page. It is printed with what they did, and it stands as their word.
 - When the hand-over needs no answer on the board: `seen`. Each of the others ends the waiting too.

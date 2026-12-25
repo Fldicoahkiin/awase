@@ -14,7 +14,7 @@ import unicodedata
 from pathlib import Path
 
 OWN = ("reading", "inference", "recommendation")
-JOINS = ("and", "but", "so", "because")
+JOINS = ("so", "because", "but", "or", "and")
 LANGS = ("en", "zh")
 HOLDS = ("yes", "no", "open")
 AXIS = {"across": "what stands side by side", "down": "what stands one below the other", "each": "what gets a panel of its own"}
@@ -472,8 +472,6 @@ class Check:
             if self.errors or not isinstance(v, dict) or "ways" not in v:
                 continue
             where, a, d = "view %s" % v["id"], v["across"], v["down"]
-            if "aim" not in v["ways"]:
-                self.fail(where, "ways needs aim: the id of the idea that says in one sentence what the choice has to come to")
             for k in [v["ways"]["aim"]] * ("aim" in v["ways"]) + v["ways"].get("aside", []):
                 if k not in ideas:
                     self.fail(where, "ways names no idea: %r" % (k,))

@@ -16,42 +16,42 @@
   "who": {"title": "Who", "of": [{"id": "you", "title": "You"}, {"id": "tom", "title": "Tom"}, {"id": "dad", "title": "Dad"}]}
  },
  "views": [
-  {"id": "why", "title": "Where it comes from"},
   {"id": "where", "title": "Where to have it", "across": "place", "down": "care", "ways": {"aim": "aim", "aside": ["tell"]}},
   {"id": "days", "title": "Who does what, when", "across": "when", "down": "who"}
  ],
- "links": [{"from": "tomout", "to": "free", "joins": "but"}, {"from": "album", "to": "lake-calm", "joins": "because"}, {"from": "d-look", "to": "s-home", "joins": "so"}],
+ "links": [
+  {"from": "tomout", "to": "free", "joins": "but"},
+  {"from": "album", "to": "lake-calm", "joins": "because"},
+  {"from": "d-look", "to": "s-home", "joins": "so"},
+  {"from": "all", "to": "aim", "joins": "so"},
+  {"from": "dadsaid", "to": "aim", "joins": "so"}
+ ],
  "groups": [
   {"id": "want", "title": "What it is for", "ideas": [
-    {"id": "aim", "title": "Everyone there, and no fuss", "from": [{"src": "talk", "q": "I want everyone there"}, {"src": "dad", "q": "No fuss this year"}, {"own": "inference"}]},
     {"id": "all", "title": "Everyone is there", "from": [{"src": "talk", "q": "I want everyone there"}], "at": {"care": "all"}, "ideas": [
-      {"id": "ten", "title": "Ten people", "from": [{"src": "talk", "q": "the three of us and the kids and Aunt Ros too"}, {"own": "inference"}], "at": {"care": "all"}, "ideas": [
-        {"id": "notsmall", "title": "Not small", "from": [{"src": "talk", "q": "it has to be small"}, {"own": "reading"}], "ideas": [
-          {"id": "mean", "title": "Small as in no programme?", "from": [{"src": "talk", "q": "it has to be small, he can't stand a fuss"}, {"own": "reading"}], "at": {"care": "calm"}, "ideas": [
-            {"id": "nospeech", "title": "No speeches", "from": [{"own": "inference"}]},
-            {"id": "leave", "title": "Leave when you like", "from": [{"own": "inference"}]}]}]}]},
-      {"id": "free", "title": "Everyone is free?", "from": [{"src": "talk", "q": "everyone's free that Sunday"}], "ideas": [
-        {"id": "four", "title": "Four have said so", "from": [{"src": "chat", "q": "10 people in the chat, 4 answers"}], "ideas": [
-          {"id": "ask", "title": "Six still to ask", "from": [{"own": "inference"}]}]}]}]},
+      {"id": "free", "title": "Everyone is free?", "from": [{"src": "talk", "q": "everyone's free that Sunday"}], "joins": "because", "ideas": [
+        {"id": "four", "title": "Four have said so", "from": [{"src": "chat", "q": "10 people in the chat, 4 answers"}], "joins": "but", "ideas": [
+          {"id": "ask", "title": "Six still to ask", "from": [{"own": "inference"}], "joins": "so"}]}]},
+      {"id": "ten", "title": "Ten people", "from": [{"src": "talk", "q": "the three of us and the kids and Aunt Ros too"}, {"own": "inference"}], "at": {"care": "all"}, "joins": "so", "ideas": [
+        {"id": "notsmall", "title": "Not small", "from": [{"src": "talk", "q": "it has to be small"}, {"own": "reading"}], "joins": "but", "ideas": [
+          {"id": "mean", "title": "Small as in no programme?", "from": [{"src": "talk", "q": "it has to be small, he can't stand a fuss"}, {"own": "reading"}], "at": {"care": "calm"}, "joins": "so", "ideas": [
+            {"id": "nospeech", "title": "No speeches", "from": [{"own": "inference"}], "joins": "and"},
+            {"id": "leave", "title": "Leave when you like", "from": [{"own": "inference"}], "joins": "and"}]}]}]}]},
     {"id": "surprise", "title": "It is a surprise", "from": [{"src": "talk", "q": "it has to be a surprise"}], "ideas": [
-      {"id": "hide", "title": "Ten people behind a door", "from": [{"own": "inference"}], "ideas": [
-        {"id": "fuss", "title": "That is a fuss", "from": [{"src": "talk", "q": "he can't stand a fuss"}, {"own": "inference"}], "ideas": [
-          {"id": "dadsaid", "title": "Dad: no fuss this year", "from": [{"src": "dad", "q": "No fuss this year, just a meal together"}], "at": {"care": "calm"}, "ideas": [
-            {"id": "tell", "title": "Surprise him with one thing", "from": [{"src": "talk", "q": "it has to be a surprise"}, {"own": "recommendation"}], "proposed": true, "why": "He does not have to face a room full of people he did not expect.", "against": "You said outright that it has to be a surprise.", "ideas": [
-              {"id": "album", "title": "Photographs of that summer", "from": [{"src": "talk", "q": "we had that one summer there"}, {"own": "inference"}]}]}]}]}]}]}
-  ]},
+      {"id": "hide", "title": "Ten people behind a door", "from": [{"own": "inference"}], "joins": "so", "ideas": [
+        {"id": "fuss", "title": "That is a fuss", "from": [{"src": "talk", "q": "he can't stand a fuss"}, {"own": "inference"}], "joins": "but", "ideas": [
+          {"id": "dadsaid", "title": "Dad: no fuss this year", "from": [{"src": "dad", "q": "No fuss this year, just a meal together"}], "at": {"care": "calm"}, "joins": "because"},
+          {"id": "tell", "title": "Surprise him with one thing", "from": [{"src": "talk", "q": "it has to be a surprise"}, {"own": "recommendation"}], "proposed": true, "why": "He does not have to face a room full of people he did not expect.", "against": "You said outright that it has to be a surprise.", "joins": "so", "ideas": [
+            {"id": "album", "title": "Photographs of that summer", "from": [{"src": "talk", "q": "we had that one summer there"}, {"own": "inference"}], "joins": "and"}]}]}]}]},
+    {"id": "aim", "title": "Everyone there, and no fuss", "from": [{"src": "talk", "q": "I want everyone there"}, {"src": "dad", "q": "No fuss this year"}, {"own": "inference"}]}]},
   {"id": "fixed", "title": "What cannot be moved", "ideas": [
     {"id": "ros", "title": "Aunt Ros cannot do stairs", "from": [{"src": "talk", "q": "Ros can't do stairs any more"}], "at": {"care": "ros"}, "ideas": [
-      {"id": "steps", "title": "How many steps?", "from": [{"own": "inference"}], "ideas": [
-        {"id": "s-lake", "title": "Lake: 14", "from": [{"src": "lake", "q": "14 steps from the car to the door, no ramp"}]},
-        {"id": "s-eat", "title": "Restaurant: none", "from": [{"src": "lunch", "q": "Private room on the ground floor"}]},
-        {"id": "s-home", "title": "Garden: nobody looked", "from": [{"own": "inference"}], "at": {"place": "home", "care": "ros"}, "holds": "open"}]}]},
+      {"id": "steps", "title": "Count the steps at every door", "from": [{"own": "inference"}], "joins": "so"}]},
     {"id": "money", "title": "Money is tight", "from": [{"src": "talk", "q": "Money is tight this year"}], "at": {"care": "cost"}, "ideas": [
-      {"id": "train", "title": "Is the train cheaper?", "from": [{"src": "talk", "q": "The train to the lake is cheaper than driving"}], "ideas": [
-        {"id": "t-train", "title": "Train 732", "from": [{"src": "fares", "q": "Train  122 a person x 6 = 732"}]},
-        {"id": "t-cars", "title": "Two cars 236", "from": [{"src": "fares", "q": "Cars   two, fuel and tolls = 236"}]},
-        {"id": "t-no", "title": "Three times the price", "from": [{"src": "talk", "q": "The train to the lake is cheaper than driving"}, {"src": "fares", "q": "732"}, {"src": "fares", "q": "236"}, {"own": "inference"}]}]}]}
-  ]},
+      {"id": "train", "title": "Is the train cheaper?", "from": [{"src": "talk", "q": "The train to the lake is cheaper than driving"}], "joins": "so", "ideas": [
+        {"id": "t-no", "title": "Three times the price", "from": [{"src": "talk", "q": "The train to the lake is cheaper than driving"}, {"src": "fares", "q": "732"}, {"src": "fares", "q": "236"}, {"own": "inference"}], "joins": "but", "ideas": [
+          {"id": "t-train", "title": "Train 732", "from": [{"src": "fares", "q": "Train  122 a person x 6 = 732"}], "joins": "because"},
+          {"id": "t-cars", "title": "Two cars 236", "from": [{"src": "fares", "q": "Cars   two, fuel and tolls = 236"}], "joins": "because"}]}]}]}]},
   {"id": "where", "title": "Where", "ideas": [
     {"id": "lake", "title": "The lake house", "from": [{"src": "talk", "q": "The lake house would be perfect"}], "at": {"place": "lake"}, "ideas": [
       {"id": "lake-calm", "title": "That one summer", "from": [{"src": "talk", "q": "we had that one summer there"}], "at": {"place": "lake", "care": "calm"}, "holds": "yes"},
@@ -61,7 +61,7 @@
         {"id": "tomout", "title": "Tom would miss it", "holds": "no", "from": [{"src": "chat", "q": "Tom: yes, only the Sunday"}, {"own": "inference"}]}]},
       {"id": "lake-cost", "title": "1,680 for two nights", "from": [{"src": "lake", "q": "Two nights: 1,680"}], "at": {"place": "lake", "care": "cost"}, "holds": "no"},
       {"id": "summer", "title": "Keep it for the summer", "from": [{"src": "talk", "q": "The lake house would be perfect"}, {"own": "recommendation"}], "proposed": true, "why": "The steps and Sunday at eleven cannot be got round, and the memory keeps.", "against": "He turns seventy once, and the summer may not come together.", "ideas": [
-        {"id": "few", "title": "Just the few of you", "from": [{"own": "inference"}]}]}]},
+        {"id": "few", "title": "Just the few of you", "from": [{"own": "inference"}], "joins": "and"}]}]},
     {"id": "eat", "title": "A restaurant in town", "from": [{"src": "talk", "q": "just a restaurant in town, less work"}], "at": {"place": "eat"}, "ideas": [
       {"id": "eat-all", "title": "Room for twelve", "from": [{"src": "lunch", "q": "up to 12"}], "at": {"place": "eat", "care": "all"}, "holds": "yes"},
       {"id": "eat-ros", "title": "Ground floor", "from": [{"src": "lunch", "q": "Private room on the ground floor"}], "at": {"place": "eat", "care": "ros"}, "holds": "yes"},
@@ -69,23 +69,22 @@
         {"id": "rush", "title": "Eat and go", "holds": "no", "from": [{"own": "inference"}]}]},
       {"id": "eat-cost", "title": "880", "from": [{"src": "lunch", "q": "Table of ten: 880"}], "at": {"place": "eat", "care": "cost"}, "holds": "yes"}]},
     {"id": "garden", "title": "Dad's garden", "from": [{"src": "dad", "q": "just a meal together"}, {"own": "recommendation"}], "proposed": true, "why": "Everyone can come, it costs the least, and he does not have to go anywhere.", "against": "The lake was your first thought. Nobody has looked whether the garden has a step.", "at": {"place": "home"}, "ideas": [
+      {"id": "s-home", "title": "Nobody has looked at the steps", "from": [{"own": "inference"}], "at": {"place": "home", "care": "ros"}, "holds": "open"},
       {"id": "home-calm", "title": "He goes in when he likes", "from": [{"own": "inference"}], "at": {"place": "home", "care": "calm"}, "holds": "yes"},
       {"id": "home-all", "title": "Room for ten", "from": [{"own": "inference"}], "at": {"place": "home", "care": "all"}, "holds": "yes"},
       {"id": "home-cost", "title": "Everyone brings a dish", "from": [{"own": "inference"}], "at": {"place": "home", "care": "cost"}, "ideas": [
         {"id": "c400", "title": "About 400", "holds": "yes", "from": [{"own": "inference"}]}]},
       {"id": "rain", "title": "If it rains?", "from": [{"own": "inference"}], "ideas": [
-        {"id": "tent", "title": "Borrow a tent", "from": [{"own": "inference"}]}]}]}
-  ]},
+        {"id": "tent", "title": "Borrow a tent", "from": [{"own": "inference"}], "joins": "so"}]}]}]},
   {"id": "do", "title": "What happens next", "ideas": [
-    {"id": "now", "title": "This week", "from": [{"own": "inference"}], "ideas": [
+    {"id": "now", "title": "This week", "from": [{"own": "inference"}], "at": {"when": "now"}, "ideas": [
       {"id": "d-ask", "title": "Ask the other six", "from": [{"src": "chat", "q": "4 answers"}, {"own": "inference"}], "at": {"when": "now", "who": "you"}},
       {"id": "d-look", "title": "Look at the garden gate", "from": [{"own": "inference"}], "at": {"when": "now", "who": "tom"}}]},
-    {"id": "before", "title": "The week before", "from": [{"own": "inference"}], "ideas": [
+    {"id": "before", "title": "The week before", "from": [{"own": "inference"}], "at": {"when": "before"}, "ideas": [
       {"id": "d-tell", "title": "Tell Dad", "from": [{"src": "dad", "q": "No fuss this year"}, {"own": "inference"}], "at": {"when": "before", "who": "you"}},
       {"id": "d-photos", "title": "Find the photographs", "from": [{"own": "inference"}], "at": {"when": "before", "who": "tom"}}]},
-    {"id": "sunday", "title": "Sunday noon", "from": [{"own": "inference"}], "ideas": [
+    {"id": "sunday", "title": "Sunday noon", "from": [{"own": "inference"}], "at": {"when": "sunday"}, "ideas": [
       {"id": "d-fetch", "title": "Fetch Aunt Ros", "from": [{"own": "inference"}], "at": {"when": "sunday", "who": "you"}},
-      {"id": "d-meal", "title": "A meal together", "from": [{"src": "dad", "q": "a meal together"}], "at": {"when": "sunday", "who": "dad"}}]}
-  ]}
+      {"id": "d-meal", "title": "A meal together", "from": [{"src": "dad", "q": "a meal together"}], "at": {"when": "sunday", "who": "dad"}}]}]}
  ]
 }

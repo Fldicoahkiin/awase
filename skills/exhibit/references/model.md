@@ -37,15 +37,15 @@ Other paths in the document (`copy`, `out`, a page's `file`) are absolute or rel
 - `id`: 1 to 40 letters, digits, `_` or `-`, starting with a lower-case letter, used once on the board. Groups, ideas and pages share one set of ids.
 - `title` and `text`: at least one of them. A title has at most 40 characters.
 - `from`: at least one basis.
-- `joins`: how the idea follows the one before it in its group: `and`, `but`, `so` or `because`. Leave it out where the ideas stand side by side.
+- `joins`: what the idea does to the one it stands under: `so` (it follows from it), `because` (it carries it), `but` (it speaks against it), `or` (it is another possibility) or `and` (it is a part or a detail of it). An idea directly in a group says it of the one before it there. The board puts the idea to the right, to the left, below, at a fork to the right, or close under it, and writes the word on the line, `because` as "supports", since it is read from the reason to what rests on it. Without it the idea stands to the right with a plain line, and one directly in a group answers its question by itself.
 - `proposed`: `true` for a suggestion that waits for the person.
 - `why` and `against`: the reasons, and the strongest case against. Both are needed when the idea is `proposed` or carries `recommendation`; any idea may have them.
 - `ideas`: the ideas that follow from this one, at most sixteen levels deep.
-- `side`: which way the branch leaves the idea before it in the tree: `right`, `left`, `up` or `down`. Leave it out, and it goes the way the tree grows. A group may have one too.
+- `side`: where an idea without `joins` stands: `right`, `left`, `up` or `down`. A mind map brings it along; `joins` says more.
 - `at`: the idea's value on one or more axes, such as `{"when": "sunday", "who": "tom"}`.
 - `holds`: whether the option holds where the idea stands: `yes`, `no` or `open` (not known yet). See [a choice as ways](#a-choice-as-ways).
 
-Groups are numbered in their order and drawn in it. `loose` is a list of ideas in the same form that have no place yet.
+Each group is an area of the board. The areas are laid out in their order on a sheet about as wide as a window is to its height. `loose` is a list of ideas in the same form that have no place yet.
 
 A basis is one of:
 
@@ -69,9 +69,10 @@ A source and an own mark are two objects in `from`.
 ```
 
 - `axes`: each axis under its name, with a `title` and at least two values in `of`, in the order they stand in. The title of a value, at most 40 characters, stands over its column, beside its row or over its panel. For quantities, use ranges as values.
-- `views`: at most six questions, in the order of their tabs. Before them the board puts the tree of the groups and their ideas, and opens on it. A view with `grow` takes the place of that tree, with a title and a direction of its own: `spine` (a line from the subject, which the groups leave to both sides in turn; in a narrow window the line runs down and the groups leave it to the right), `right`, `left`, `down`, `up`, or `both` (to the right and to the left). `title` has at most 40 characters. `across` names the axis whose values stand side by side, `down` the one whose values stand one below the other, `each` the one whose values get a panel each. Any of them may be left out, and one of them may be `group`, which stands for the groups of the document. `ways` draws a choice as [ways](#a-choice-as-ways). A view with none of the three shows the groups between the person's words and the sources, joined by lines. When `views` is missing the board has that view and the tree.
-- A thing stands in a picture when it has a value on every axis the view uses. An idea without one that hangs under an idea with one goes along with it. The rest is folded into one line under the picture. A picture shows no words and sources until an idea is opened; then those it rests on come beside it.
-- `links`: `from` and `to` are ideas, `joins` is `and`, `but`, `so` or `because` (default `so`).
+- `views`: at most six pictures. `across` names the axis whose values stand side by side, `down` the one whose values stand one below the other, `each` the one whose values get a panel each. Any of them may be left out, and one of them may be `group`, which stands for the groups of the document. `title` has at most 40 characters. `ways` draws a choice as [ways](#a-choice-as-ways).
+- Where a view is drawn follows from its ideas. When at least three ideas have a place in it and three out of four of these belong to one group, it is the picture of that group and stands in its area; a group has one. Any other view gets a tab, where the same ideas take the places it gives them. A view that names no axis is left out: the board always shows the words, the sources and the ideas together.
+- A thing stands in a picture when it has a value on every axis the view uses. An idea without one that hangs under an idea with one goes along with it. In a group's own picture an idea with a value on one axis alone heads that column or row, and what has no value stands under the picture. In a tab the rest stands below, under a heading. Nothing is folded away.
+- `links`: `from` and `to` are ideas, `joins` is one of the same five words (default `so`), read from the first to the second: the first, `so` the second; the first, `because` of the second, whose line then runs back to the first; the first speaks against the second with `but`.
 
 ### A choice as ways
 
@@ -79,14 +80,14 @@ A source and an own mark are two objects in `from`.
 {"id": "where", "title": "Where to have it", "across": "place", "down": "care", "ways": {"aim": "aim", "aside": ["tell"]}}
 ```
 
-`across` is the axis of the options and `down` the axis of what matters. The board draws the person's words on the left, runs them together into the aim, and lets each option run from there through everything that matters; in a narrow window the options run down. A button turns the picture into the table of the same cells and back. What an idea is follows from its `at`:
+`across` is the axis of the options and `down` the axis of what matters. In the area of its group the options leave the question, and each runs from there through everything that matters and on to what it leads to; a line ties what matters to the idea it comes from. In a tab of its own the board also draws those ideas on the left, runs them together into the aim, and lets the options leave that. On a phone the options run down. The person turns the picture into the table of the same cells and back. What an idea is follows from its `at`:
 
 - A value on both axes: it stands where the option and what matters cross, and the ideas under it go along.
-- A value for what matters alone: it is where that comes from, and its quoted words stand on the left. Each value of the `down` axis needs one.
+- A value for what matters alone: it is where that comes from. It usually stands in another group, and a line runs from it to what matters. Each value of the `down` axis needs one.
 - A value for the option alone: it is the option, and stands at the head of its line, where the person chooses it. Each value of the `across` axis needs one. A second one, such as your suggestion about that option, stands below the first.
-- `aim`: the id of the idea that says in one sentence what the choice has to come to. Required.
-- `aside`: the ids of up to three ideas that pull another way. Their words stand apart from the rest, with a line that does not arrive.
-- Nothing else is drawn. An idea under an option or under what matters, with no value of its own, is counted in the line below the picture.
+- `aim`: the id of the idea that says in one sentence what the choice has to come to. Optional. In the group of the choice it stands at the head of the picture.
+- `aside`: the ids of up to three ideas that pull another way. In a tab their words stand apart from the rest, with a line that does not arrive; in an area they stay where they are.
+- An idea under an option or under what matters, with no value of its own, stands beside the end of its option or below the picture.
 
 Every idea with a value on both axes, or an idea under it, says in `holds` whether the option holds there. `no` in a cell outweighs `open`, and `open` outweighs `yes`; a cell with no idea counts as not known. The line of an option has a gap with a cross at `no` and a question mark at `open`. It is broken, and the mark hollow, where the idea that decides the cell rests on no source. When one idea is linked to another that stands in an open cell, it is drawn below as the way to find out.
 
@@ -144,7 +145,7 @@ Each source has an `id` (1 to 40 letters, digits, `_`, `.`, `-`) and a `kind`. A
 {"id": "ask", "kind": "said", "text": "…the statement, word for word…", "by": "the person", "date": "2026-03-02", "where": "the request"}
 ```
 
-`text` is one message as the person the board is for said it, or one unbroken part of a long one, uncorrected, typing errors included. The board shows the words around each quotation and opens the whole, because the person checks the board against what they remember saying. To leave something out, end the source before it; never trim inside. A basis on it gives `q`, the stretch the idea rests on. `date` (`YYYY-MM-DD`, or with a time, `YYYY-MM-DD HH:MM`, when several fall on one day) heads the statement on the board, or `where` when there is no date. Sources stand in the order in which the ideas cite them. `by`, `date` and `where` are optional.
+`text` is one message as the person the board is for said it, or one unbroken part of a long one, uncorrected, typing errors included. The board shows the whole of it with the quotations marked, because the person checks the board against what they remember saying. To leave something out, end the source before it; never trim inside. A basis on it gives `q`, the stretch the idea rests on. `date` (`YYYY-MM-DD`, or with a time, `YYYY-MM-DD HH:MM`, when several fall on one day) heads the statement on the board, or `where` when there is no date. Sources stand in the order in which the ideas cite them. `by`, `date` and `where` are optional.
 
 ### `passage`: something another person published
 
@@ -169,7 +170,7 @@ A passage is cited whole, without `q`.
 {"id": "importer", "kind": "file", "path": "importer.py", "lines": [5, 12], "rev": "4f2a91c"}
 ```
 
-The build reads those lines of `path`, taken from `root`, and puts them on the board, so the person sees the lines and not a description of them. The card shows the quoted lines and opens to all of them, so quote every line a claim counts on. Files such as `.md` and `.txt` are set as prose, others as code. With `rev` it reads the file as it was at that commit; without, the working file, whose `path` may also be absolute. `lines` is `[first, last]`, or one number for one line: at most 80 lines, and a final line break does not count as a line. A basis may give `q`, a stretch inside those lines; without `q` it is the whole of them. `short` is a heading for the card; without it the path and the lines are the heading.
+The build reads those lines of `path`, taken from `root`, and puts them on the board, so the person sees the lines and not a description of them. The board shows all of them and marks the quoted ones, so cite no more lines than the claim needs and quote every line it counts on. Files such as `.md` and `.txt` are set as prose, others as code. With `rev` it reads the file as it was at that commit; without, the working file, whose `path` may also be absolute. `lines` is `[first, last]`, or one number for one line: at most 80 lines, and a final line break does not count as a line. A basis may give `q`, a stretch inside those lines; without `q` it is the whole of them. `short` is a heading for the card; without it the path and the lines are the heading.
 
 ### `record`: a record of work
 

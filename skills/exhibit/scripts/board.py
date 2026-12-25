@@ -30,7 +30,7 @@
   board.py list                      the boards on this machine, and where each is open
 
 PARENT is the id of a group or an idea, or `loose`. --own reading|inference|recommendation marks a step
-of your own, --joins and|but|so|because says how an idea follows the one before it.
+of your own, --joins so|because|but|or|and says what an idea does to the one it stands under.
 
 While the server runs, each change shows on the open board at once. Without it the commands edit
 DIR/board.json. A page of a folder can be named by its path instead of its id. The list of boards is kept in
