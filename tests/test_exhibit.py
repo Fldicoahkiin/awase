@@ -197,6 +197,22 @@ class Refuses(unittest.TestCase):
     def test_question_that_names_no_axis(self):
         self.refused("names no axis: 'who'", [SAID], idea(words("Keep the files sortable")), axes=WHEN, views=[{"id": "days", "title": "Who does what", "across": "who"}])
 
+    def choice(self, says, *ideas):
+        axes = dict(WHEN, must={"title": "Must", "of": [{"id": "files", "title": "Files stay"}, {"id": "import", "title": "Import runs"}]})
+        aim = idea(words("Keep the files sortable"), id="aim")
+        self.refused(says, [SAID], aim, *ideas, axes=axes, views=[{"id": "which", "title": "Which day", "across": "when", "down": "must", "ways": {"aim": "aim"}}])
+
+    def test_choice_in_which_something_that_matters_comes_from_nowhere(self):
+        self.choice("nothing says where 'import' on the axis must comes from", idea(words("files sortable"), at={"must": "files"}))
+
+    def test_choice_with_an_option_no_idea_stands_for(self):
+        self.choice("no idea stands for the option 'sunday'", idea(words("files sortable"), at={"must": "files"}), idea(words("the importer"), id="two", at={"must": "import"}),
+                    idea({"own": "inference"}, id="mon", at={"when": "monday"}))
+
+    def test_choice_in_which_a_cell_does_not_say_whether_the_option_holds(self):
+        self.choice("idea late does not say whether monday holds there", idea(words("files sortable"), at={"must": "files"}), idea(words("the importer"), id="two", at={"must": "import"}),
+                    idea({"own": "inference"}, id="late", at={"when": "monday", "must": "files"}))
+
     def test_link_to_no_idea(self):
         self.refused("to names no idea: 'two'", [SAID], idea(words("Keep the files sortable")), links=[{"from": "one", "to": "two"}])
 

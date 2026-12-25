@@ -69,7 +69,7 @@ def board(doc, c):
             f["own"] = own[0]
         if "joins" in x:
             f["rel"] = x["joins"]
-        f.update({k: x[k] for k in ("at", "side") if k in x})
+        f.update({k: x[k] for k in ("at", "side", "holds") if k in x})
         add(x["id"], "idea", parent, key=x.get("title", ""), text=x.get("text", ""), why=x.get("why", ""), against=x.get("against", ""), quotes=quotes, state="proposed" if x.get("proposed") else "set", **f)
         for k in x.get("ideas", []):
             idea(k, x["id"])

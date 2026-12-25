@@ -16,8 +16,10 @@ from pathlib import Path
 OWN = ("reading", "inference", "recommendation")
 JOINS = ("and", "but", "so", "because")
 LANGS = ("en", "zh")
+HOLDS = ("yes", "no", "open")
 AXIS = {"across": "what stands side by side", "down": "what stands one below the other", "each": "what gets a panel of its own"}
 VIEWS = 6
+ASIDE = 3
 LABELS = ("said", "ideas", "work", "pages", "loose")
 PAGES = (".html", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg")
 NODE_ID = re.compile(r"[a-z][A-Za-z0-9_-]{0,39}\Z")
@@ -365,7 +367,7 @@ class Check:
         return x
 
     def idea(self, x, where, depth=0):
-        if not self.only(x, {"id", "title", "text", "from", "why", "against", "proposed", "joins", "ideas", "at", "side"}, where):
+        if not self.only(x, {"id", "title", "text", "from", "why", "against", "proposed", "joins", "ideas", "at", "side", "holds"}, where):
             return
         nid = self.name(x, where)
         title, text = self.text(x, "title", where), self.text(x, "text", where)
@@ -380,6 +382,8 @@ class Check:
             self.fail(where, "side must be one of %s" % ", ".join(SIDES))
         if not isinstance(x.get("proposed", False), bool):
             self.fail(where, "proposed is true or false")
+        if "holds" in x and x["holds"] not in HOLDS:
+            self.fail(where, "holds is one of %s" % ", ".join(HOLDS))
         self.at(x, where)
         why, against = self.text(x, "why", where), self.text(x, "against", where)
         kinds, own = self.basis(x.get("from"), where)
@@ -434,7 +438,7 @@ class Check:
             self.fail("views", "lists %d questions; at most %d" % (len(views), VIEWS))
         for i, v in enumerate(views):
             where = "views[%d]" % i
-            if not self.only(v, {"id", "title", "grow"} | set(AXIS), where):
+            if not self.only(v, {"id", "title", "grow", "ways"} | set(AXIS), where):
                 continue
             title = self.text(v, "title", where, True)
             if len(title) > TITLE:
@@ -453,8 +457,42 @@ class Check:
             if used == ["group"]:
                 self.fail(where, "needs an axis beside group; a view with none of %s shows the groups with what they rest on" % ", ".join(AXIS))
             plain += not used and "grow" not in v
+            if "ways" in v and self.only(v["ways"], {"aim", "aside"}, where + " ways"):
+                if set(AXIS) & set(v) != {"across", "down"} or "group" in used:
+                    self.fail(where, "ways needs the options in across and what matters in down, each an axis of its own, and no each")
+                if not isinstance(v["ways"].get("aside", []), list) or len(v["ways"].get("aside", [])) > ASIDE:
+                    self.fail(where, "aside is a list of at most %d ideas" % ASIDE)
         if plain > 1:
             self.fail("views", "has %d views without an axis; they would look the same" % plain)
+
+    def ways(self, views, ideas):
+        """What a choice drawn as ways needs from the ideas: where each thing that matters comes from, and in every cell whether the option holds there.
+        `ideas` holds for each id its `parent`, `at` and `holds`."""
+        for v in views:
+            if self.errors or not isinstance(v, dict) or "ways" not in v:
+                continue
+            where, a, d = "view %s" % v["id"], v["across"], v["down"]
+            if "aim" not in v["ways"]:
+                self.fail(where, "ways needs aim: the id of the idea that says in one sentence what the choice has to come to")
+            for k in [v["ways"]["aim"]] * ("aim" in v["ways"]) + v["ways"].get("aside", []):
+                if k not in ideas:
+                    self.fail(where, "ways names no idea: %r" % (k,))
+            cells = {k: k for k, n in ideas.items() if a in n["at"] and d in n["at"]}
+            for k in ideas:
+                up = k
+                while up and up not in cells:
+                    up = ideas[up]["parent"] if up in ideas else None
+                if up:
+                    cells[k] = cells[up]
+            for m in self.axes[d]:
+                if not [k for k, n in ideas.items() if n["at"].get(d) == m and a not in n["at"]]:
+                    self.fail(where, "nothing says where %r on the axis %s comes from: give the idea it rests on that value and none on %s" % (m, d, a))
+            for o in self.axes[a]:
+                if not [k for k, n in ideas.items() if n["at"].get(a) == o and d not in n["at"]]:
+                    self.fail(where, "no idea stands for the option %r: give the idea of it that value on the axis %s and none on %s, so that the person can choose it" % (o, a, d))
+            said = {cells[k] for k in cells if ideas[k].get("holds")}
+            for k in sorted(set(cells.values()) - said):
+                self.fail(where, "idea %s does not say whether %s holds there: give it, or an idea under it, holds: %s" % (k, ideas[k]["at"][a], ", ".join(HOLDS)))
 
     def page(self, x, where):
         if not self.only(x, {"id", "title", "about", "file", "date", "from", "shows", "misses", "group", "at", "size"}, where):
@@ -527,7 +565,17 @@ class Check:
                     self.idea(x, "%s ideas[%d]" % (where, k))
         for i, x in enumerate(self.many(doc.get("loose"), "loose")):
             self.idea(x, "loose[%d]" % i)
-        known = set(self.names)
+        known, ideas = set(self.names), {}
+
+        def gather(l, parent):
+            for x in l if isinstance(l, list) else []:
+                if isinstance(x, dict) and isinstance(x.get("id"), str):
+                    ideas[x["id"]] = {"parent": parent, "at": x["at"] if isinstance(x.get("at"), dict) else {}, "holds": x.get("holds")}
+                    gather(x.get("ideas"), x["id"])
+        for g in groups:
+            gather(g.get("ideas") if isinstance(g, dict) else [], None)
+        gather(doc.get("loose"), None)
+        self.ways(self.many(doc.get("views"), "views"), ideas)
         for i, x in enumerate(self.many(doc.get("pages"), "pages")):
             self.page(x, "pages[%d]" % i)
             for f in ("shows", "misses") if isinstance(x, dict) else ():

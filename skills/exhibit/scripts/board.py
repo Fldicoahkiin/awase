@@ -22,8 +22,8 @@
                                      put a finished page or picture on the board, tied to the ideas it carries out or misses;
                                      --replaces ID makes it the next version of a page and keeps the earlier one
   board.py source DIR FILE           add one source, a JSON object as in the exhibit document (- reads it from stdin)
-  board.py view DIR FILE             give the board another question: a JSON object with the view, the axes it needs, and where
-                                     the ideas stand on them (- reads it from stdin); see references/model.md
+  board.py view DIR FILE             give the board another question: a JSON object with the view, the axes it needs, where
+                                     the ideas stand on them, and what holds there (- reads it from stdin); see references/model.md
   board.py seen DIR                  the hand-over is dealt with and needs no answer on the board
   board.py export DIR OUT.html       the board as one file that opens without a server
   board.py stop DIR                  stop the server
@@ -66,12 +66,13 @@ sys.path.insert(0, str(HERE))
 import folder as pages  # noqa: E402
 import outline  # noqa: E402
 from build import card, place  # noqa: E402
-from check import JOINS, LANGS, OWN, PAGES, TITLE, Check, load, report, span  # noqa: E402
+from check import HOLDS, JOINS, LANGS, OWN, PAGES, TITLE, Check, load, report, span  # noqa: E402
 
 HOST, PORT = "127.0.0.1", 8766
-FIELDS = {"parent", "order", "rel", "key", "text", "by", "state", "off", "verdict", "quotes", "why", "against", "talk", "edited", "home", "unread", "next", "own",
+FIELDS = {"parent", "order", "rel", "key", "text", "by", "state", "off", "verdict", "quotes", "why", "against", "holds", "talk", "edited", "home", "unread", "next", "own",
           "kind", "of", "about", "url", "find", "checked", "account", "prose", "file", "date", "pins", "said", "group", "result", "at", "size", "versions", "stamp", "path", "gone", "side", "color"}
 KINDS = ("idea", "source", "page", "group")
+HELD = {"yes": "holds there", "no": "does not hold there", "open": "not known yet whether it holds there"}
 NODE_ID = re.compile(r"[A-Za-z0-9_.-]{1,80}\Z")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".webp": "image/webp",
          ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml", ".woff2": "font/woff2",
@@ -97,8 +98,8 @@ WATCH = 0.8
 HOME = Path(os.environ.get("EXHIBIT_HOME") or Path.home() / ".exhibit")
 PANE = 450_000  # the Claude desktop app's file pane stops showing a local page near 480 KB
 SAYS = {
-    "en": {"add": "wrote down what you said under “%s”", "reply": "replied on “%s”", "propose": "proposed something under “%s”", "revise": "offers other wording for “%s”", "page": "put up a page: %s", "source": "added a source: %s", "view": "laid it out for the question “%s”", "first": "Where it comes from"},
-    "zh": {"add": "把你说的记到「%s」下面", "reply": "回了「%s」", "propose": "在「%s」下面提了一条", "revise": "想把「%s」换个说法", "page": "放上来一版：%s", "source": "加了一处来源：%s", "view": "照「%s」这个问题摆好了", "first": "从哪来"},
+    "en": {"add": "wrote down what you said under “%s”", "reply": "replied on “%s”", "propose": "proposed something under “%s”", "revise": "offers other wording for “%s”", "page": "put up a page: %s", "source": "added a source: %s", "view": "laid it out for the question “%s”", "placed": "brought “%s” up to date", "first": "Where it comes from"},
+    "zh": {"add": "把你说的记到「%s」下面", "reply": "回了「%s」", "propose": "在「%s」下面提了一条", "revise": "想把「%s」换个说法", "page": "放上来一版：%s", "source": "加了一处来源：%s", "view": "照「%s」这个问题摆好了", "placed": "更新了「%s」", "first": "从哪来"},
 }
 
 
@@ -260,7 +261,7 @@ def apply(b, change):
             return "bad id %r" % (nid,)
         if kind == "set":
             f = op.get("fields")
-            if not isinstance(f, dict) or set(f) - FIELDS:
+            if not isinstance(f, dict) or set(f) - FIELDS or f.get("holds") not in HOLDS + (None,):
                 return "bad fields"
             n = dict(nodes.get(nid) or {"id": nid, "kind": "idea", "parent": "", "order": 1, "key": "", "text": "", "by": "you", "state": "set", "quotes": [], "why": "", "talk": []})
             if nid not in nodes and f.get("kind", "idea") not in KINDS:
@@ -688,7 +689,7 @@ def show(folder):
 
     def line(n, depth):
         text = " ".join(n["text"].split())
-        marks = [n.get("own"), "the person's" if n["kind"] == "idea" and n["by"] == "you" else None, "waits for the person" if n["state"] == "proposed" or n.get("next") else None, n.get("verdict"), "not there any more" if n.get("gone") else None, "not settled" if n.get("off") else None]
+        marks = [n.get("own"), "the person's" if n["kind"] == "idea" and n["by"] == "you" else None, "waits for the person" if n["state"] == "proposed" or n.get("next") else None, n.get("verdict"), HELD.get(n.get("holds")), "not there any more" if n.get("gone") else None, "not settled" if n.get("off") else None]
         about = ", ".join(m for m in marks if m)
         if n.get("path"):
             text = ""
@@ -824,11 +825,12 @@ def put_view(folder, a):
     """Another question for the board. The ideas stay as they are; they get a value on the axes the question needs."""
     b, x = Board(folder).load(), given(a.file)
     c, views = Check({}, folder), b.get("views") or [{"id": "trace", "title": SAYS[b["lang"]]["first"]}]
-    c.only(x, {"view", "axes", "at", "links"}, "view")
+    c.only(x, {"view", "axes", "at", "links", "holds"}, "view")
     axes = dict(b.get("axes", {}), **x.get("axes", {})) if isinstance(x.get("axes", {}), dict) else {}
     for name, v in axes.items():
         c.axis(name, v)
-    new = x.get("view") if isinstance(x.get("view"), dict) else {}
+    new = next((v for v in views if v["id"] == x.get("view")), x.get("view"))
+    new = new if isinstance(new, dict) else {}
     after = [new if v["id"] == new.get("id") else v for v in views]
     c.views(after if new in after else after + [new])
     ops, ideas = [], [k for k, n in b["nodes"].items() if n["kind"] in ("idea", "page")]
@@ -843,9 +845,24 @@ def put_view(folder, a):
             c.fail("links", "each is {from, to, joins} between two ideas on the board: %r" % (q,))
             continue
         ops.append({"op": "link", "id": q["from"] + "-" + q["to"], "link": {"a": q["from"], "b": q["to"], "rel": q.get("joins", "so"), "by": "agent"}})
+    held = x.get("holds", {})
+    for nid, value in held.items() if isinstance(held, dict) else [("", held)]:
+        if nid not in ideas or value not in HOLDS:
+            c.fail("holds", "is an object of ideas on the board, each with one of %s: %r" % (", ".join(HOLDS), {nid: value}))
+            continue
+        ops.append({"op": "set", "id": nid, "fields": {"holds": value}})
+    after_ = {k: dict(b["nodes"][k]) for k in ideas if b["nodes"][k]["kind"] == "idea"}
+    for op in ops:
+        if op["op"] == "set" and op["id"] in after_:
+            after_[op["id"]].update(op["fields"])
+    known = new in views
+    if not known:
+        c.ways([new], {k: {"parent": None if n.get("off") else n["parent"], "at": n.get("at", {}), "holds": n.get("holds") or ("open" if n["by"] == "you" else None)} for k, n in after_.items()})
     if c.errors:
         report(c.errors, ", nothing changed")
         sys.exit(1)
+    if known and not x.get("axes"):
+        return send(folder, {"ops": ops, "say": SAYS[b["lang"]]["placed"] % new["title"], "waiting": False})
     ops += [{"op": "axes", "id": "axes", "axes": axes}, {"op": "views", "id": "views", "views": after if new in after else after + [new], "show": new["id"]}]
     send(folder, {"ops": ops, "say": SAYS[b["lang"]]["view"] % new["title"], "waiting": False})
 

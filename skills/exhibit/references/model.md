@@ -43,6 +43,7 @@ Other paths in the document (`copy`, `out`, a page's `file`) are absolute or rel
 - `ideas`: the ideas that follow from this one, at most sixteen levels deep.
 - `side`: which way the branch leaves the idea before it in the tree: `right`, `left`, `up` or `down`. Leave it out, and it goes the way the tree grows. A group may have one too.
 - `at`: the idea's value on one or more axes, such as `{"when": "sunday", "who": "tom"}`.
+- `holds`: whether the option holds where the idea stands: `yes`, `no` or `open` (not known yet). See [a choice as ways](#a-choice-as-ways).
 
 Groups are numbered in their order and drawn in it. `loose` is a list of ideas in the same form that have no place yet.
 
@@ -68,9 +69,28 @@ A source and an own mark are two objects in `from`.
 ```
 
 - `axes`: each axis under its name, with a `title` and at least two values in `of`, in the order they stand in. The title of a value, at most 40 characters, stands over its column, beside its row or over its panel. For quantities, use ranges as values.
-- `views`: at most six questions, in the order of their tabs. Before them the board puts the tree of the groups and their ideas, and opens on it. A view with `grow` takes the place of that tree, with a title and a direction of its own: `spine` (a line from the subject, which the groups leave to both sides in turn; in a narrow window the line runs down and the groups leave it to the right), `right`, `left`, `down`, `up`, or `both` (to the right and to the left). `title` has at most 40 characters. `across` names the axis whose values stand side by side, `down` the one whose values stand one below the other, `each` the one whose values get a panel each. Any of them may be left out, and one of them may be `group`, which stands for the groups of the document. A view with none of the three shows the groups between the person's words and the sources, joined by lines. When `views` is missing the board has that view and the tree.
+- `views`: at most six questions, in the order of their tabs. Before them the board puts the tree of the groups and their ideas, and opens on it. A view with `grow` takes the place of that tree, with a title and a direction of its own: `spine` (a line from the subject, which the groups leave to both sides in turn; in a narrow window the line runs down and the groups leave it to the right), `right`, `left`, `down`, `up`, or `both` (to the right and to the left). `title` has at most 40 characters. `across` names the axis whose values stand side by side, `down` the one whose values stand one below the other, `each` the one whose values get a panel each. Any of them may be left out, and one of them may be `group`, which stands for the groups of the document. `ways` draws a choice as [ways](#a-choice-as-ways). A view with none of the three shows the groups between the person's words and the sources, joined by lines. When `views` is missing the board has that view and the tree.
 - A thing stands in a picture when it has a value on every axis the view uses. An idea without one that hangs under an idea with one goes along with it. The rest is folded into one line under the picture. A picture shows no words and sources until an idea is opened; then those it rests on come beside it.
 - `links`: `from` and `to` are ideas, `joins` is `and`, `but`, `so` or `because` (default `so`).
+
+### A choice as ways
+
+```json
+{"id": "where", "title": "Where to have it", "across": "place", "down": "care", "ways": {"aim": "aim", "aside": ["tell"]}}
+```
+
+`across` is the axis of the options and `down` the axis of what matters. The board draws the person's words on the left, runs them together into the aim, and lets each option run from there through everything that matters; in a narrow window the options run down. A button turns the picture into the table of the same cells and back. What an idea is follows from its `at`:
+
+- A value on both axes: it stands where the option and what matters cross, and the ideas under it go along.
+- A value for what matters alone: it is where that comes from, and its quoted words stand on the left. Each value of the `down` axis needs one.
+- A value for the option alone: it is the option, and stands at the head of its line, where the person chooses it. Each value of the `across` axis needs one. A second one, such as your suggestion about that option, stands below the first.
+- `aim`: the id of the idea that says in one sentence what the choice has to come to. Required.
+- `aside`: the ids of up to three ideas that pull another way. Their words stand apart from the rest, with a line that does not arrive.
+- Nothing else is drawn. An idea under an option or under what matters, with no value of its own, is counted in the line below the picture.
+
+Every idea with a value on both axes, or an idea under it, says in `holds` whether the option holds there. `no` in a cell outweighs `open`, and `open` outweighs `yes`; a cell with no idea counts as not known. The line of an option has a gap with a cross at `no` and a question mark at `open`. It is broken, and the mark hollow, where the idea that decides the cell rests on no source. When one idea is linked to another that stands in an open cell, it is drawn below as the way to find out.
+
+The person can change what holds, say no to an idea so that it no longer counts, say no to all that something that matters rests on so that it falls away for every option, and choose an option, whose line alone then turns thick; choosing another lets go of the first.
 
 `board.py view <board folder> <file>` gives a board that is already open another view. The file holds the view, the axes it needs that the board does not have yet, the values of the ideas on them, and links if there are any:
 
@@ -80,7 +100,7 @@ A source and an own mark are two objects in `from`.
  "at": {"garden": {"chance": "high"}, "tell": {"chance": "low"}}}
 ```
 
-A view with an `id` the board has already replaces that one.
+A view with an `id` the board has already replaces that one. `view` may also be the id of a view the board has, to change where ideas stand in it. `holds` says what holds now: `{"view": "where", "holds": {"s-home": "yes"}}`.
 
 ## Pages
 
