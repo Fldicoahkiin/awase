@@ -755,6 +755,12 @@ class Tree(Browser):
                 for nid in ("tell", "summer", "garden"):
                     expect(self.thing(page, nid)).to_be_visible()
 
+    def test_main_line_runs_across_in_a_wide_window(self):
+        page = self.open()
+        root, where = self.thing(page, "G").bounding_box(), self.thing(page, "where").bounding_box()
+        self.assertGreater(where["x"], root["x"] + 600)
+        self.assertLess(where["y"], root["y"])
+
     def test_tree_takes_the_shape_of_the_window_when_that_changes(self):
         page = self.open(size=(820, 900))
         expect(self.thing(page, "where")).to_be_in_viewport()
