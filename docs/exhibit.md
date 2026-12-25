@@ -2,7 +2,7 @@
 
 See which of your words the agent built on, and what the rest stands on.
 
-![A voice message about a father's seventieth birthday as a tree of thoughts. One idea is opened: the way to it stays lit, and the words it came from and the fares that contradict them stand beside it. Then the same ideas take new places as a table of three venues.](exhibit-demo.webp)
+![A voice message about a father's seventieth birthday as a tree of thoughts. One idea is opened: the way to it stays lit, and the words it came from and the fares that contradict them stand beside it. Then the same ideas take new places as three venues that each run through what matters.](exhibit-demo.webp)
 
 You talk for a minute, the agent answers with two pages, and you say "fine, go ahead" to something you have not checked. The points you made are in there somewhere, reworded, between things the agent assumed and things it looked up, and nothing on the page tells them apart.
 
@@ -22,9 +22,11 @@ Open "Three times the price" and two things come to its sides: "The train to the
 
 ## The same ideas, other questions
 
-**Where to have it?** The cards move into a table: three places side by side, four things that matter one below the other. One cell is empty, because nobody has looked whether Aunt Ros can get into the garden.
+**Where to have it?** Your words run together into one sentence, and three places go on from it, each through the four things that matter. The line has a gap where a place does not hold: Tom would miss the lake house, Aunt Ros cannot get in, and it costs too much. It has a question mark where nobody knows yet, with the step that would find out below it: look at the garden gate.
 
-![Three venues compared on four points; the cell for Aunt Ros and the garden is empty](exhibit-table.webp)
+![Six quotations run together into "Everyone there, and no fuss"; from there three venues each run through four things that matter, with crosses where they do not hold and a question mark where nobody looked](exhibit-ways.webp)
+
+The board does not pick a winner. Say that eating and leaving is fine, and that gap closes; say that money is not the point after all, and it falls away for every place. The line you choose turns thick. One button shows the same cards as a table.
 
 **Who does what, when?** Days across, people down.
 
