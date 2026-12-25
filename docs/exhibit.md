@@ -6,7 +6,7 @@ See which of your words the agent built on, and what the rest stands on.
 
 You talk for a minute, the agent answers with two pages, and you say "fine, go ahead" to something you have not checked. The points you made are in there somewhere, reworded, between things the agent assumed and things it looked up, and nothing on the page tells them apart.
 
-`exhibit` lays the same answer out on a board on your own machine, as a tree. A line runs from the subject. The questions it turns on leave the line as branches, and from each branch one idea leads to the next, as deep as the thought goes. A full line leads to an idea that stands on your words or on a source; a broken one leads to an idea the agent added itself. The line runs across or down, whichever shows more of the tree in your window at a size you can read, and a number stands where a branch is folded.
+`exhibit` lays the same answer out on a board on your own machine, as a tree. A line runs from the subject. The questions it turns on leave the line as branches, and from each branch one idea leads to the next, as deep as the thought goes. A full line leads to an idea that stands on your words or on a source; a broken one leads to an idea the agent added itself. In a narrow window the line runs down instead of across, and a number stands where a branch is folded.
 
 ## One message, thought through
 
