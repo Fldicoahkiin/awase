@@ -743,9 +743,17 @@ class Tree(Browser):
 
     def test_tree_can_be_read_in_a_narrow_window(self):
         page = self.open(size=(820, 900))
-        self.assertGreaterEqual(int(page.locator("#pct").inner_text().rstrip("%")), 70)
+        self.assertGreaterEqual(int(page.locator("#pct").inner_text().rstrip("%")), 60)
         self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
         expect(self.thing(page, "want")).to_be_in_viewport(ratio=.99)
+
+    def test_what_waits_for_the_person_shows_in_a_wide_and_in_a_narrow_window(self):
+        url = self.serve()
+        for size in ((1440, 900), (1000, 900), (820, 900)):
+            with self.subTest(size):
+                page = self.open(url, size=size)
+                for nid in ("tell", "summer", "garden"):
+                    expect(self.thing(page, nid)).to_be_visible()
 
     def test_tree_takes_the_shape_of_the_window_when_that_changes(self):
         page = self.open(size=(820, 900))
@@ -756,14 +764,14 @@ class Tree(Browser):
 
     def test_words_beside_an_open_idea_are_not_repeated_in_it(self):
         page = self.open()
-        self.thing(page, "tomout").click()
+        self.thing(page, "four").click()
         expect(self.thing(page, "src-chat")).to_be_visible()
         expect(page.locator(".drop .q")).to_have_count(0)
 
     def test_open_idea_shows_its_words_where_the_window_has_no_room_beside_it(self):
         page = self.open(size=(820, 900))
-        self.thing(page, "tomout").click()
-        expect(page.locator(".drop .q")).to_contain_text("only the Sunday")
+        self.thing(page, "four").click()
+        expect(page.locator(".drop .q")).to_contain_text("10 people in the chat, 4 answers")
 
     def test_idea_added_below_another_hangs_there(self):
         page = self.open()
@@ -786,10 +794,10 @@ class Tree(Browser):
 
     def test_branch_dropped_at_the_end_of_an_idea_goes_on_from_it(self):
         page = self.open()
-        to = self.thing(page, "tomout").bounding_box()
+        to = self.thing(page, "eat-cost").bounding_box()
         self.drag(page, "ask", to["x"] + to["width"] + 45, to["y"] + 8)
         self.saved(page)
-        self.assertEqual(self.node("ask")["parent"], "tomout")
+        self.assertEqual(self.node("ask")["parent"], "eat-cost")
 
     def test_two_far_ideas_are_joined_from_the_menu(self):
         page = self.open()
@@ -837,7 +845,7 @@ class Tree(Browser):
 
     def test_words_and_sources_beside_an_open_idea_are_in_the_window(self):
         page = self.open()
-        self.thing(page, "tomout").click()
+        self.thing(page, "four").click()
         source = self.thing(page, "src-chat").bounding_box()
         self.assertGreaterEqual(source["x"], 0)
         self.assertLessEqual(source["x"] + source["width"], 1440)
@@ -864,18 +872,17 @@ class Touch(Browser):
     def phone(self):
         return self.open(size=(390, 844), has_touch=True, is_mobile=True)
 
-    def finger(self, page, nid, dx=0, rest=0):
-        """A finger comes down on an idea, rests there, moves and lets go. Returns how far the idea went across the window."""
+    def finger(self, page, nid, dx=0, dy=0, rest=0):
+        """A finger comes down on an idea, rests there, moves and lets go."""
         b = self.thing(page, nid).bounding_box()
         x, y, screen = b["x"] + 20, b["y"] + 10, page.context.new_cdp_session(page)
         screen.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
         if rest:
             page.wait_for_selector(".lift")
         for k in range(1, 5):
-            if dx:
-                screen.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * k / 4, "y": y}]})
+            if dx or dy:
+                screen.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * k / 4, "y": y + dy * k / 4}]})
         screen.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-        return self.thing(page, nid).bounding_box()["x"] - b["x"]
 
     def test_tap_opens_an_idea(self):
         page = self.phone()
@@ -884,7 +891,9 @@ class Touch(Browser):
 
     def test_finger_that_slides_over_an_idea_moves_the_board(self):
         page = self.phone()
-        self.assertLess(self.finger(page, "surprise", dx=-60), -20)
+        before = self.thing(page, "surprise").bounding_box()["x"]
+        self.finger(page, "surprise", dx=-60)
+        page.wait_for_function("x => document.querySelector('[data-id=surprise]').getBoundingClientRect().x < x - 20", arg=before)
         self.assertEqual(self.agent("read").stdout.strip(), "nothing new")
 
     def test_finger_that_rests_on_an_idea_brings_its_menu(self):
@@ -893,12 +902,21 @@ class Touch(Browser):
         expect(page.locator("#menu")).to_be_visible()
         expect(page.locator(".drop")).to_have_count(0)
 
+    def test_idea_that_a_finger_picked_up_goes_where_it_is_let_go(self):
+        page = self.phone()
+        self.finger(page, "surprise", dx=40, dy=330, rest=1)
+        self.saved(page)
+        self.assertIn("“It is a surprise”", self.agent("read").stdout)
+        expect(self.thing(page, "surprise")).to_be_visible()
+        expect(page.locator("#menu")).to_be_hidden()
+
     def test_pinch_on_a_trackpad_zooms_in_safari(self):
         page = self.open()
-        before = int(page.locator("#pct").inner_text().rstrip("%"))
+        zoom = "() => new DOMMatrix(getComputedStyle(document.getElementById('world')).transform).a"
+        before = page.evaluate(zoom)
         page.evaluate("""() => ["gesturestart", "gesturechange", "gestureend"].forEach((t, i) => document.getElementById("view").dispatchEvent(
             Object.assign(new Event(t, {bubbles: true, cancelable: true}), {scale: i ? 1.5 : 1, clientX: 700, clientY: 450})))""")
-        expect(page.locator("#pct")).to_have_text("%d%%" % round(before * 1.5), timeout=3000)
+        page.wait_for_function("z => Math.abs((%s)() / z - 1.5) < .001" % zoom, arg=before)
 
 
 class Outline(Case):

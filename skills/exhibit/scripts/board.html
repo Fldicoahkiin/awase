@@ -489,23 +489,24 @@ function arc(l,a,b,g,more_a,more_b){
   line(wires,"l|"+l.id,"path",{d:d,stroke:c,"stroke-width":g>0?2.2:1.5,opacity:o,"stroke-dasharray":"6 5"});line(over,"a|"+l.id,"path",{d:near_?"M"+(x2+7)+" "+(y2-5)+"L"+x2+" "+y2+"L"+(x2+7)+" "+(y2+5):"M"+(x2-5)+" "+(y2+s_*7)+"L"+x2+" "+y2+"L"+(x2+5)+" "+(y2+s_*7),stroke:c,"stroke-width":1.7,opacity:o,"stroke-dasharray":"none"});
   mids[l.id]=near_?[h-8,(y1+y2)/2]:[(x1+x2)/2,(y1+y2)/2+h*.75];line(wires,"h|"+l.id,"path",{d:d,"class":"hit","data-l":l.id});
 }
-/* Lays the tree out so that it can be read as it opens: the main line runs across or down, whichever shows more ideas in this window at a size that can be read,
-   and the deepest branches that do not fit are folded. The number on a branch says how much is behind it. */
-var eased={},upright=false,CLEAR=.7;
+/* Lays the tree out so that it can be read as it opens: the main line runs across, or down where the window is too narrow for that,
+   and the deepest branches that do not fit are folded, what waits for the person only when it could not be read otherwise. The number on a branch says how much is behind it. */
+var eased={},upright=false,CLEAR=.7,LEAST=.6;
 function easeIn(again_){
   if(!tree()||eased[V.id]&&!again_)return;var E=eased[V.id]||(eased[V.id]={}),D=Object.create(null),most=0,l=all("idea").filter(function(n){return top(n.id)&&kids(n.id).length;});
   if(!E.hand)Object.keys(E.shut||{}).forEach(function(i){delete shut[i];});l.forEach(function(n){D[n.id]=depth(n.id);most=Math.max(most,D[n.id]);});
-  function room(){kin={};var b={x0:0,y0:0,x1:1,y1:1},P=grown({drag:true}).P;Object.keys(P).forEach(function(i){var q=P[i];b.x0=Math.min(b.x0,q.x);b.y0=Math.min(b.y0,q.y);b.x1=Math.max(b.x1,q.x+q.w);b.y1=Math.max(b.y1,q.y+q.h);});b.n=Object.keys(P).length;b.z=Math.min((innerWidth-48)/(b.x1-b.x0),(innerHeight-136)/(b.y1-b.y0));return b;}
+  function room(){kin={};var b={x0:0,y0:0,x1:1,y1:1},P=grown({drag:true}).P;Object.keys(P).forEach(function(i){var q=P[i];b.x0=Math.min(b.x0,q.x);b.y0=Math.min(b.y0,q.y);b.x1=Math.max(b.x1,q.x+q.w);b.y1=Math.max(b.y1,q.y+q.h);});b.n=Object.keys(P).length;b.w=all("idea").filter(function(n){return waits(n)&&!P[n.id];}).length;b.z=Math.min((innerWidth-48)/(b.x1-b.x0),(innerHeight-136)/(b.y1-b.y0));return b;}
   function trim(up){
     var mine={},b,k;upright=up;b=room();
     if(!E.hand){
-      [false,true].forEach(function(also){for(k=most;k>=0&&b.z<CLEAR;k--){l.forEach(function(n){if(D[n.id]===k&&!shut[n.id]&&(also||!under_(n.id).some(waits)))shut[n.id]=mine[n.id]=1;});b=room();}}); // what waits for the person is folded last
-      if(b.z>=CLEAR&&l.length<=60)l.filter(function(n){return mine[n.id];}).sort(function(p,q){return D[p.id]-D[q.id];}).forEach(function(n){delete shut[n.id];var c=room();if(c.z<CLEAR)shut[n.id]=1;else{delete mine[n.id];b=c;}});
+      [false,true].forEach(function(also){for(k=most;k>=0&&b.z<(also?LEAST:CLEAR);k--){l.forEach(function(n){if(D[n.id]===k&&!shut[n.id]&&(also||!under_(n.id).some(waits)))shut[n.id]=mine[n.id]=1;});b=room();}});
+      var enough=Math.min(CLEAR,b.z)-.001;
+      if(l.length<=60)l.filter(function(n){return mine[n.id];}).sort(function(p,q){return D[p.id]-D[q.id];}).forEach(function(n){delete shut[n.id];var c=room();if(c.z<enough)shut[n.id]=1;else{delete mine[n.id];b=c;}});
       Object.keys(mine).forEach(function(i){delete shut[i];});
     }
-    return {up:up,shut:mine,z:Math.min(CLEAR,b.z),n:b.n};
+    return {up:up,shut:mine,z:b.z,n:b.n,w:b.w};
   }
-  var best=(V.grow==="spine"?[false,true]:[false]).map(trim).reduce(function(p,q){return q.z>p.z+.01||q.z>p.z-.01&&q.n>p.n?q:p;});
+  var best=trim(false),down;if(V.grow==="spine"){down=trim(true);if(best.z<LEAST&&down.z>best.z||down.w<best.w||best.n<down.n*.67)best=down;}
   upright=best.up;if(!E.hand){E.shut=best.shut;Object.assign(shut,best.shut);}kin={};
 }
 /* Slides each side column as a whole, so that what the open idea is tied to stands beside it. */
@@ -1166,7 +1167,7 @@ world.addEventListener("pointerdown",function(ev){
 });
 /* Puts a branch on another one, on the side and at the place where it was let go. */
 function graft(i,s){
-  var a=s.a&&node(s.a),b=s.b&&node(s.b),n=node(i),o=a&&b?(a.order+b.order)/2:a?a.order+1:b?b.order-1:last(s.parent),f={parent:s.parent,order:o,off:null,side:s.side||null};if(s.side&&s.side===(shape.way[s.parent]||"right"))f.side=null;
+  var a=s.a&&node(s.a),b=s.b&&node(s.b),n=node(i),o=a&&b?(a.order+b.order)/2:a?a.order+1:b?b.order-1:last(s.parent),f={parent:s.parent,order:o,off:null,side:s.side||null};if(s.side&&s.side===(shape.way[s.parent]||"right"))f.side=null;delete shut[s.parent];
   commit([{op:"set",id:i,fields:f}],n.parent===s.parent&&!n.off?_("moved “{0}” within “{1}”",name(i),name(s.parent)):_("“{0}” now goes on from “{1}”",name(i),s.parent==="G"?B.title:name(s.parent)));
 }
 /* Gives a thing its place in the picture: what it says about it changes, the thing itself does not. */
