@@ -49,7 +49,7 @@
       {"id": "train", "title": "Is the train cheaper?", "from": [{"src": "talk", "q": "The train to the lake is cheaper than driving"}], "ideas": [
         {"id": "t-train", "title": "Train 732", "from": [{"src": "fares", "q": "Train  122 a person x 6 = 732"}]},
         {"id": "t-cars", "title": "Two cars 236", "from": [{"src": "fares", "q": "Cars   two, fuel and tolls = 236"}]},
-        {"id": "t-no", "title": "Three times the price", "from": [{"src": "fares", "q": "732"}, {"src": "fares", "q": "236"}, {"own": "inference"}]}]}]}
+        {"id": "t-no", "title": "Three times the price", "from": [{"src": "talk", "q": "The train to the lake is cheaper than driving"}, {"src": "fares", "q": "732"}, {"src": "fares", "q": "236"}, {"own": "inference"}]}]}]}
   ]},
   {"id": "where", "title": "Where", "ideas": [
     {"id": "lake", "title": "The lake house", "from": [{"src": "talk", "q": "The lake house would be perfect"}], "ideas": [

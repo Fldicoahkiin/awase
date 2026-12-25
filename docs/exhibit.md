@@ -6,7 +6,7 @@ See which of your words the agent built on, and what the rest stands on.
 
 You talk for a minute, the agent answers with two pages, and you say "fine, go ahead" to something you have not checked. The points you made are in there somewhere, reworded, between things the agent assumed and things it looked up, and nothing on the page tells them apart.
 
-`exhibit` lays the same answer out on a board on your own machine, as a tree. A line runs from the subject. The questions it turns on leave the line as branches, and from each branch one idea leads to the next, as deep as the thought goes. A full line leads to an idea that stands on your words or on a source; a broken one leads to an idea the agent added itself.
+`exhibit` lays the same answer out on a board on your own machine, as a tree. A line runs from the subject. The questions it turns on leave the line as branches, and from each branch one idea leads to the next, as deep as the thought goes. A full line leads to an idea that stands on your words or on a source; a broken one leads to an idea the agent added itself. The line runs across or down, whichever shows more of the tree in your window at a size you can read, and a number stands where a branch is folded.
 
 ## One message, thought through
 
@@ -18,7 +18,7 @@ Follow one branch: it is a surprise; so ten people wait behind a door; that is a
 
 Open "Three times the price" and two things come to its sides: "The train to the lake is cheaper than driving", in your own message a step before, and the fares, 732 against 236.
 
-![The birthday as a tree: a line from the subject, four branches, and ideas that follow from one another up to six deep](exhibit-tree.webp)
+![The birthday as a tree: a line from the subject, four branches, and ideas that follow from one another; a number says how many are folded behind an idea](exhibit-tree.webp)
 
 ## The same ideas, other questions
 
