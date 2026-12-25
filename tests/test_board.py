@@ -741,6 +741,30 @@ class Tree(Browser):
                     page.get_by_role("menuitem", name="Let it grow " + way).click()
                 self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
 
+    def test_tree_can_be_read_in_a_narrow_window(self):
+        page = self.open(size=(820, 900))
+        self.assertGreaterEqual(int(page.locator("#pct").inner_text().rstrip("%")), 70)
+        self.assertEqual(page.evaluate(OVERLAPS.replace("('.n')", "('.n:not([hidden])')")), [])
+        expect(self.thing(page, "want")).to_be_in_viewport(ratio=.99)
+
+    def test_tree_takes_the_shape_of_the_window_when_that_changes(self):
+        page = self.open(size=(820, 900))
+        expect(self.thing(page, "where")).to_be_in_viewport()
+        self.assertLess(self.thing(page, "where").bounding_box()["x"], 200)
+        page.set_viewport_size({"width": 2400, "height": 900})
+        page.wait_for_function("() => document.querySelector('[data-id=where]').getBoundingClientRect().x > 1000")
+
+    def test_words_beside_an_open_idea_are_not_repeated_in_it(self):
+        page = self.open()
+        self.thing(page, "tomout").click()
+        expect(self.thing(page, "src-chat")).to_be_visible()
+        expect(page.locator(".drop .q")).to_have_count(0)
+
+    def test_open_idea_shows_its_words_where_the_window_has_no_room_beside_it(self):
+        page = self.open(size=(820, 900))
+        self.thing(page, "tomout").click()
+        expect(page.locator(".drop .q")).to_contain_text("only the Sunday")
+
     def test_idea_added_below_another_hangs_there(self):
         page = self.open()
         self.menu(page, "ros", "Add below")
@@ -762,10 +786,10 @@ class Tree(Browser):
 
     def test_branch_dropped_at_the_end_of_an_idea_goes_on_from_it(self):
         page = self.open()
-        to = self.thing(page, "s-home").bounding_box()
+        to = self.thing(page, "tomout").bounding_box()
         self.drag(page, "ask", to["x"] + to["width"] + 45, to["y"] + 8)
         self.saved(page)
-        self.assertEqual(self.node("ask")["parent"], "s-home")
+        self.assertEqual(self.node("ask")["parent"], "tomout")
 
     def test_two_far_ideas_are_joined_from_the_menu(self):
         page = self.open()

@@ -52,7 +52,7 @@ svg.w .hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:point
 .tree .work .about,.tree .work .date,.tree .work .v:not(.on):not(.enter){display:none}.tree .work.slim .bar1{flex-wrap:nowrap}.tree .work.slim .key{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tree .said .about{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tree .n.dim{opacity:.2}.tree .n.under{opacity:0!important;pointer-events:none}.tree .n.sel,.tree .said{z-index:6}.tree .leaf .port{right:auto;left:50%;top:auto;bottom:-9px;margin:0 0 0 -7px;width:14px;height:14px}.leaf.sel{cursor:default;background:var(--act)!important;border-color:var(--act)!important;box-shadow:none!important}.leaf.sel>.key,.leaf.sel>.text,.leaf.sel>.tag0{color:var(--onact)!important}
-.drop{position:absolute;left:0;top:calc(100% + 6px);width:390px;background:var(--card);border:1.5px solid var(--text);border-radius:10px;padding:10px 14px 12px;font-size:14px;cursor:auto}.drop .text{display:block!important;color:var(--label);font-weight:400!important;font-size:15px!important}.drop .row{display:flex;gap:10px;align-items:baseline}.drop .tags{margin-left:auto;font-size:13px;color:var(--sub);white-space:nowrap}
+.drop{position:absolute;left:0;top:calc(100% + 6px);width:min(390px,calc(100vw - 32px));background:var(--card);border:1.5px solid var(--text);border-radius:10px;padding:10px 14px 12px;font-size:14px;cursor:auto}.drop .text{display:block!important;color:var(--label);font-weight:400!important;font-size:15px!important}.drop .row{display:flex;gap:10px;align-items:baseline}.drop .tags{margin-left:auto;font-size:13px;color:var(--sub);white-space:nowrap}
 
 .said,.idea,.work{background:var(--card);border:1px solid var(--border);border-radius:10px}
 .said:hover,.idea:hover,.work:hover{border-color:var(--border2)}
@@ -182,7 +182,7 @@ body.using .col{visibility:hidden}
 #tell>span:first-child{white-space:normal}
 @media (max-width:1240px){#tell{bottom:68px}#mini{bottom:68px}}
 @media (max-width:900px){#mini{display:none}#head{right:16px;max-width:none}#top{top:auto;bottom:16px;padding:4px 4px 4px 12px}#state,#top:has(#handover[hidden]){display:none}#tools #walk,#tools #zin,#tools #zout,#tools #fit{display:none}#viewer{right:10px;left:10px;transform:none;overflow-x:auto}#help{width:auto;right:16px}#help dl{grid-template-columns:110px 1fr}}
-@media (hover:none){.port,.b kbd,.bar kbd{display:none}}
+@media (max-width:700px){#head{padding-left:4px}#title,#asks kbd{display:none}}@media (hover:none){.port,.b kbd,.bar kbd{display:none}}
 #head{max-width:calc(100vw - 32px)}#asks{overflow-x:auto;scrollbar-width:none;min-width:0}#head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:60px}#todo{flex:none}#asks button{flex:none}
 #pct{min-width:56px;font-variant-numeric:tabular-nums}
 #mini{right:16px;bottom:16px;padding:8px;width:164px}
@@ -427,8 +427,12 @@ function grown(o){
     });
     return box(l);
   }
-  var all_=[],G=twigs("G"),r0=sz("G"),kind=V.grow;
-  if(kind==="spine"&&G.length){
+  var all_=[],G=twigs("G"),r0=sz("G"),kind=V.grow,trunk=null;
+  if(kind==="spine"&&G.length&&upright){
+    // the main line runs down from the subject, and every branch leaves it to the right
+    var down_=r0.h+22;all_.push({i:"G",x:0,y:0,w:r0.w,h:r0.h});way.G="right";trunk={x:24,y:r0.h};
+    G.forEach(function(g){var c=block(g.id,"right");shift(c.l,trunk.x+30-c.x0,down_-c.y0);all_=all_.concat(c.l);way[g.id]="right";down_+=c.h+24;});
+  }else if(kind==="spine"&&G.length){
     // the main line runs to the right; its branches leave it upward and downward in turn, and grow to the right
     var T=.56,PAD=20,sides={up:[],down:[]},x=r0.w+36,turn_=0;all_.push({i:"G",x:0,y:-r0.h/2,w:r0.w,h:r0.h});way.G="right";
     G.forEach(function(g){
@@ -454,7 +458,7 @@ function grown(o){
   if(o.slot)P["*"]={x:o.slot.x,y:o.slot.y,w:120,h:28};
   // the words and the sources of the open idea come to its sides, over what is dimmed
   if(sel&&!o.drag&&P[sel]&&node(sel).kind==="idea"){var tie=related(sel),me=P[sel],hw=hang_&&hang_.i===sel?hang_:{w:390,h:200};me.drop=hw;["S","W"].forEach(function(c){var yy=me.y+me.h+(me.h<34?18:8);if(node(c))kids(c).forEach(function(k){if(k.kind==="page"||!tie[k.id]||!(node(sel).quotes||[]).some(function(q){return q.src===k.id;}))return;P[k.id]={x:c==="S"?me.x-WID.S-70:me.x+hw.w+70,y:yy,w:WID[c],h:(size[k.id]||{h:80}).h};yy+=P[k.id].h+14;});});}
-  return {P:P,S:S,taken:taken,ribs:ribs,way:way};
+  return {P:P,S:S,taken:taken,ribs:ribs,way:way,trunk:trunk};
 }
 /* The lines of the tree. A full line leads to what stands on words or a source, a broken one to what the agent added itself. */
 function limbs(on){
@@ -465,8 +469,11 @@ function limbs(on){
   function own_(n){return n.kind==="idea"&&n.by!=="you"&&(n.state==="proposed"||!(n.quotes||[]).length);}
   if(root&&shape.ribs&&shape.ribs.length)line(wires,"spine","path",{d:"M"+(root.x+root.w)+" "+(root.y+root.h/2)+"H"+(last_+10),stroke:"var(--text)","stroke-width":3.4,opacity:on&&sel?.3:.9,"stroke-dasharray":"none"});
   Object.keys(R).forEach(function(g){var r=R[g],e=at(g);if(e)line(wires,"rib|"+g,"path",{d:"M"+r.x+" 0L"+(r.x+r.h*r.t)+" "+(r.up?-r.h:r.h),stroke:color(g),"stroke-width":3,opacity:on&&!on[g]?back_0:.95,"stroke-dasharray":"none"});});
+  var tr=root&&shape.trunk,ends=tr?twigs("G").map(function(g){var e=at(g.id);return e?mid(g.id,e)-16:0;}):[];
+  if(tr&&ends.length)line(wires,"spine","path",{d:"M"+tr.x+" "+(root.y+root.h)+"V"+Math.max.apply(null,ends),stroke:"var(--text)","stroke-width":3.4,opacity:on&&sel?.3:.9,"stroke-dasharray":"none"});
   Object.keys(shape.way||{}).forEach(function(i){
     var p=stem(i),b=at(i),a=p&&at(p),n=node(i),d=shape.way[i],r=R[p],x1,y1,x2,y2,m,path_;if(!a||!b||R[i]||drag&&drag.set[i])return;y2=mid(i,b);
+    if(tr&&p==="G"){line(wires,"t|"+i,"path",{d:"M"+tr.x+" "+(y2-16)+"L"+b.x+" "+y2,stroke:color(i),"stroke-width":3,opacity:on&&!on[i]?back_0:.95,"stroke-dasharray":"none"});return;}
     if(r){var y=Math.abs(y2);x1=r.x+y*r.t;path_="M"+x1+" "+y2+"H"+b.x;}
     else if(d==="right"||d==="left"){x1=d==="right"?a.x+a.w:a.x;y1=mid(p,a);x2=d==="right"?b.x:b.x+b.w;m=(x2-x1)*.55;path_="M"+x1+" "+y1+"C"+(x1+m)+" "+y1+" "+(x2-m)+" "+y2+" "+x2+" "+y2;}
     else{x1=a.x+a.w/2;y1=d==="down"?a.y+a.h:a.y;x2=b.x+b.w/2;y2=d==="down"?b.y:b.y+b.h;m=(y2-y1)*.55;path_="M"+x1+" "+y1+"C"+x1+" "+(y1+m)+" "+x2+" "+(y2-m)+" "+x2+" "+y2;}
@@ -476,17 +483,30 @@ function limbs(on){
 }
 function curve_(a,b,d){var h=d==="right"||d==="left",x1=h?d==="right"?a.x+a.w:a.x:a.x+a.w/2,y1=h?a.y+a.h/2:d==="down"?a.y+a.h:a.y,x2=h?d==="right"?b.x:b.x+b.w:b.x+b.w/2,y2=h?b.y+b.h/2:d==="down"?b.y:b.y+b.h;return "M"+x1+" "+y1+"L"+x2+" "+y2;}
 /* A line between two branches: it bows over what lies between, like a thought that jumps. */
-function arc(l,a,b,g){
-  if(node(l.b).kind==="page"&&stem(l.b)===l.a||node(l.b).kind==="page"&&g<1)return;var no=l.rel==="lacks",near_=Math.abs(b.x-a.x)<170&&Math.abs(b.y-a.y)<420,dx=b.x+b.w/2-a.x-a.w/2,up=a.y+b.y<=0||a.y>b.y+200,x1=a.x+a.w/2,x2=b.x+b.w/2,y1=up?a.y:a.y+a.h,y2=up?b.y-5:b.y+b.h+5,h=(46+Math.abs(dx)*.2+Math.abs(y1-y2)*.15)*(up?-1:1),d="M"+x1+" "+y1+"C"+x1+" "+(y1+h)+" "+x2+" "+(y2+h)+" "+x2+" "+y2,o=g>0?1:g<0?sel?.1:.35:.55,c=no?"var(--no)":"var(--label)",s_=up?-1:1;
-  if(near_){x1=a.x+a.w+3;x2=b.x+b.w+7;y1=a.y+a.h/2;y2=b.y+b.h/2;h=Math.max(x1,x2)+34+Math.abs(y2-y1)*.12;d="M"+x1+" "+y1+"C"+h+" "+y1+" "+h+" "+y2+" "+x2+" "+y2;}
+function arc(l,a,b,g,more_a,more_b){
+  if(node(l.b).kind==="page"&&stem(l.b)===l.a||node(l.b).kind==="page"&&g<1)return;var no=l.rel==="lacks",near_=!!shape.trunk||Math.abs(b.x-a.x)<170&&Math.abs(b.y-a.y)<420,dx=b.x+b.w/2-a.x-a.w/2,up=a.y+b.y<=0||a.y>b.y+200,x1=a.x+a.w/2,x2=b.x+b.w/2,y1=up?a.y:a.y+a.h,y2=up?b.y-5:b.y+b.h+5,h=(46+Math.abs(dx)*.2+Math.abs(y1-y2)*.15)*(up?-1:1),d="M"+x1+" "+y1+"C"+x1+" "+(y1+h)+" "+x2+" "+(y2+h)+" "+x2+" "+y2,o=g>0?1:g<0?sel?.1:.3:shape.trunk?.4:.55,c=no?"var(--no)":"var(--label)",s_=up?-1:1;
+  if(near_){x1=a.x+a.w+(more_a?30:3);x2=b.x+b.w+(more_b?34:7);y1=a.y+a.h/2;y2=b.y+b.h/2;h=Math.max(x1,x2)+34+Math.abs(y2-y1)*.12;d="M"+x1+" "+y1+"C"+h+" "+y1+" "+h+" "+y2+" "+x2+" "+y2;}
   line(wires,"l|"+l.id,"path",{d:d,stroke:c,"stroke-width":g>0?2.2:1.5,opacity:o,"stroke-dasharray":"6 5"});line(over,"a|"+l.id,"path",{d:near_?"M"+(x2+7)+" "+(y2-5)+"L"+x2+" "+y2+"L"+(x2+7)+" "+(y2+5):"M"+(x2-5)+" "+(y2+s_*7)+"L"+x2+" "+y2+"L"+(x2+5)+" "+(y2+s_*7),stroke:c,"stroke-width":1.7,opacity:o,"stroke-dasharray":"none"});
   mids[l.id]=near_?[h-8,(y1+y2)/2]:[(x1+x2)/2,(y1+y2)/2+h*.75];line(wires,"h|"+l.id,"path",{d:d,"class":"hit","data-l":l.id});
 }
-/* Folds the deepest branches of a big tree until what is left can be read at a glance. The number on a branch says how much is behind it. */
-var eased={};
-function easeIn(){
-  if(!tree()||eased[V.id])return;eased[V.id]=true;var D=Object.create(null),most=0,l=all("idea").filter(function(n){return top(n.id)&&kids(n.id).length;});l.forEach(function(n){D[n.id]=depth(n.id);most=Math.max(most,D[n.id]);});
-  for(var k=most;k>=0;k--){kin={};var b={x0:0,y0:0,x1:1,y1:1},P=grown({}).P;Object.keys(P).forEach(function(i){var q=P[i];b.x0=Math.min(b.x0,q.x);b.y0=Math.min(b.y0,q.y);b.x1=Math.max(b.x1,q.x+q.w);b.y1=Math.max(b.y1,q.y+q.h);});if(Math.min((innerWidth-48)/(b.x1-b.x0),(innerHeight-136)/(b.y1-b.y0))>=.55)return;l.forEach(function(n){if(D[n.id]>=k&&!under_(n.id).some(waits))shut[n.id]=1;});}
+/* Lays the tree out so that it can be read as it opens: the main line runs across or down, whichever shows more ideas in this window at a size that can be read,
+   and the deepest branches that do not fit are folded. The number on a branch says how much is behind it. */
+var eased={},upright=false,CLEAR=.7;
+function easeIn(again_){
+  if(!tree()||eased[V.id]&&!again_)return;var E=eased[V.id]||(eased[V.id]={}),D=Object.create(null),most=0,l=all("idea").filter(function(n){return top(n.id)&&kids(n.id).length;});
+  if(!E.hand)Object.keys(E.shut||{}).forEach(function(i){delete shut[i];});l.forEach(function(n){D[n.id]=depth(n.id);most=Math.max(most,D[n.id]);});
+  function room(){kin={};var b={x0:0,y0:0,x1:1,y1:1},P=grown({drag:true}).P;Object.keys(P).forEach(function(i){var q=P[i];b.x0=Math.min(b.x0,q.x);b.y0=Math.min(b.y0,q.y);b.x1=Math.max(b.x1,q.x+q.w);b.y1=Math.max(b.y1,q.y+q.h);});b.n=Object.keys(P).length;b.z=Math.min((innerWidth-48)/(b.x1-b.x0),(innerHeight-136)/(b.y1-b.y0));return b;}
+  function trim(up){
+    var mine={},b,k;upright=up;b=room();
+    if(!E.hand){
+      [false,true].forEach(function(also){for(k=most;k>=0&&b.z<CLEAR;k--){l.forEach(function(n){if(D[n.id]===k&&!shut[n.id]&&(also||!under_(n.id).some(waits)))shut[n.id]=mine[n.id]=1;});b=room();}}); // what waits for the person is folded last
+      if(b.z>=CLEAR&&l.length<=60)l.filter(function(n){return mine[n.id];}).sort(function(p,q){return D[p.id]-D[q.id];}).forEach(function(n){delete shut[n.id];var c=room();if(c.z<CLEAR)shut[n.id]=1;else{delete mine[n.id];b=c;}});
+      Object.keys(mine).forEach(function(i){delete shut[i];});
+    }
+    return {up:up,shut:mine,z:Math.min(CLEAR,b.z),n:b.n};
+  }
+  var best=(V.grow==="spine"?[false,true]:[false]).map(trim).reduce(function(p,q){return q.z>p.z+.01||q.z>p.z-.01&&q.n>p.n?q:p;});
+  upright=best.up;if(!E.hand){E.shut=best.shut;Object.assign(shut,best.shut);}kin={};
 }
 /* Slides each side column as a whole, so that what the open idea is tied to stands beside it. */
 function beside(P,order){
@@ -507,7 +527,7 @@ function free(r,taken){
 /* ---- things on the board ---- */
 /* The mark at the end of a branch that is folded, or that can be. */
 function fold_(n,e){var c=under_(n.id).length;if(!c)return;var b=btn(shut[n.id]?"+"+c:"−","twist"+(shut[n.id]?" shut":""),function(){twist(n.id);});b.setAttribute("aria-label",_(shut[n.id]?"Unfold {0}":"Fold {0}",c));b.tabIndex=-1;e.appendChild(b);}
-function twist(i,all_){var on=shut[i];if(on){delete shut[i];if(all_)under_(i).forEach(function(k){delete shut[k.id];});}else if(under_(i).length)shut[i]=1;render();if(goal[i]&&!fitted)show(i);else if(fitted)fit(true);}
+function twist(i,all_){var on=shut[i];if(eased[V.id])eased[V.id].hand=true;if(on){delete shut[i];if(all_)under_(i).forEach(function(k){delete shut[k.id];});}else if(under_(i).length)shut[i]=1;render();if(goal[i]&&!fitted)show(i);else if(fitted)fit(true);}
 var DRAW={
   column:function(n,e){if(tree()&&n.id==="G"){e.className="n root";e.textContent=B.title;return;}e.className="n col";var c={said:["What you said","word for word"],ideas:["What I understood","in my words"],work:["What it stands on","files, output and articles"],pages:["What was made","open one to use it here"],loose:["Not settled",""]}[n.name],s=_(c[1]);e.textContent=n.key||_(c[0]);if(s)e.appendChild(el("small",null,s));},
   group:function(n,e){if(tree()){e.className="n limb"+(sel===n.id?" on":"");e.textContent="";e.appendChild(el("span","key",n.key));fold_(n,e);return;}e.className="n group"+(sel===n.id?" on":"");e.textContent="";e.appendChild(el("i",null,String(kids("G").map(function(g){return g.id;}).indexOf(n.id)+1)));e.appendChild(el("span","key",n.key));all("page").forEach(function(p){if(p.group!==n.id)return;var b=btn(_("Open"),"b enter",function(){use(p.id);});b.setAttribute("aria-label",_("Open “{0}”",p.key));b.title=p.key;e.appendChild(b);});var pic=trace()&&picture_(n.id);if(pic){var fo=folded(n.id),q=el("div","fold");if(fo)q.appendChild(btn(_("{0} ideas, laid out in “{1}”",under_(n.id).length,pic.title),"quiet",function(){turn(pic);}));q.appendChild(btn(fo?_("open here"):_("fold"),"quiet",function(){opened[n.id]=fo;if(sel&&!fo)sel=null;render();if(fitted)fit(true);}));e.appendChild(q);}},
@@ -608,7 +628,7 @@ function joined(R){var o=[];R.forEach(function(r){var l=o[o.length-1];if(l&&l[1]
 var seen={};
 function stale(i){delete seen[i];}
 function looks(i){
-  var n=node(i),k=[mode,table(),V.grow,shut[i]?under_(i).length:0,tree()&&kids(i).length>0,!!opened[i],trace()?under_(i).length:0,width(i),sel===i,!!full[i]];
+  var n=node(i),k=[mode,table(),V.grow,shut[i]?under_(i).length:0,tree()&&kids(i).length>0,!!opened[i],trace()?under_(i).length:0,width(i),sel===i,sel===i&&flanked(n),!!full[i]];
   if(n.kind==="source")k.push(tree()?sel:"",color(i),JSON.stringify(pieces(i).map(function(r){return [r.a,r.b,color(r.ids[0]),r.ids.indexOf(sel)>=0,r.ids];})));
   if(n.kind==="group")k.push(folded(i),(picture_(i)||{}).title,under_(i).length,kids("G").map(function(g){return g.id;}).indexOf(i),all("page").filter(function(p){return p.group===i;}).map(function(p){return p.id+p.key;}).join());
   if(n.kind==="idea")k.push(kids(n.parent).indexOf(n)>0,color(i),loose(i),(node(n.home)||{}).key,(n.quotes||[]).length&&sel===i?JSON.stringify(n.quotes.map(function(q){return (node(q.src)||{}).key;})):"");
@@ -633,6 +653,8 @@ function excerpts(n){
   });
   return o;
 }
+/* Whether the window has room for the words and the sources of an open idea at its sides. */
+function flanked(n){var c={};if(!tree())return false;(n.quotes||[]).forEach(function(q){var t=node(q.src);if(t)c[t.parent]=1;});return 390+(c.S?WID.S+70:0)+(c.W?WID.W+70:0)<=innerWidth-48;}
 function key(b,k){var e=el("kbd",null,k);e.setAttribute("aria-hidden","true");b.appendChild(e);b.setAttribute("aria-keyshortcuts",k);return b;}
 function verdict(i,v){var n=node(i),on=n.verdict===v;commit([{op:"set",id:i,fields:{verdict:on?null:v}}],on?_("took back the verdict on “{0}”",name(i)):_("“{0}”: {1}",name(i),_(v)));if(!on&&v==="disagree"&&sel===i){var z=els[i].querySelector("textarea");if(z){z.placeholder=_("What is wrong? The agent will read it");z.focus({preventScroll:true});}}}
 function takeIn(i){commit([{op:"set",id:i,fields:{state:"set"}}],_("kept the agent's “{0}”",name(i)));}
@@ -655,7 +677,7 @@ function does(i,k){
 function body(n){
   var b=el("div","body"),p,a,s;
   ["pointerdown","click","dblclick"].forEach(function(k){b.addEventListener(k,function(ev){ev.stopPropagation();});});
-  excerpts(n).forEach(function(x){
+  if(!flanked(n))excerpts(n).forEach(function(x){
     var t=node(x.src),c=x.a;p=el("p","q");if(t.of!=="said")p.appendChild(el("b",null,t.key+" "));if(x.a)p.appendChild(document.createTextNode("…"));
     x.marks.forEach(function(m){p.appendChild(document.createTextNode(t.text.slice(c,m[0])));p.appendChild(el("mark",null,t.text.slice(m[0],m[1])));c=m[1];});
     p.appendChild(document.createTextNode(t.text.slice(c,x.b)+(x.b<t.text.length?"…":"")));
@@ -692,9 +714,9 @@ function measure(i){
 function render(){
   kin={};setup();
   Object.keys(els).forEach(function(i){if(!node(i)){els[i].remove();[els,size,cur,seen,marks_].forEach(function(o){delete o[i];});}});
-  var ids=Object.keys(B.nodes),on=related(sel);ids.filter(card).forEach(function(i){els[i].hidden=false;stale_.push(i);});stale_.splice(0).forEach(measure);
+  document.body.classList.toggle("tree",tree());var ids=Object.keys(B.nodes),on=related(sel);ids.filter(card).forEach(function(i){els[i].hidden=false;stale_.push(i);});stale_.splice(0).forEach(measure);
   ids.forEach(function(i){els[i].classList.toggle("dim",!!on&&!on[i]&&node(i).kind!=="column");});
-  document.body.classList.toggle("reading",!!sel);document.body.classList.toggle("tree",tree());easeIn();arrange();$("undo").disabled=!undo.length;status();
+  document.body.classList.toggle("reading",!!sel);easeIn();arrange();$("undo").disabled=!undo.length;status();
 }
 var stale_=[],marks_={};
 /* What a thing is tied to: the words it rests on, the versions that carry it out, what hangs under it. */
@@ -714,7 +736,7 @@ function related(i){
 function clear_(){var way_=related(sel)||{},g0=sel&&goal[sel],on=g0&&g0.drop?[{x:g0.x,y:g0.y+g0.h+6,w:g0.drop.w,h:g0.drop.h}]:[];if(on.length)["S","W"].forEach(function(c){if(node(c))kids(c).forEach(function(k){if(goal[k.id])on.push(goal[k.id]);});});Object.keys(els).forEach(function(i){var g=goal[i],k=node(i).kind;els[i].classList.toggle("under",!!g&&!way_[i]&&k!=="source"&&on.some(function(q){return g.x<q.x+q.w+6&&q.x<g.x+g.w+6&&g.y<q.y+q.h+4&&q.y<g.y+g.h+4;}));});}
 var raf=0,t0=0,from={},shape={},pace=210;
 function arrange(o,now){
-  shape=layout(o);goal=shape.P;var x1=trace()?X0.D+WID.D:0,y1=0,x0=0,y0=0;
+  shape=layout(o);goal=shape.P;var x1=trace()&&goal.D?X0.D+WID.D:0,y1=0,x0=0,y0=0;
   Object.keys(goal).forEach(function(i){var g=goal[i];if(els[i]&&els[i].hidden)els[i].hidden=false;x0=Math.min(x0,g.x);y0=Math.min(y0,g.y);x1=Math.max(x1,g.x+g.w);y1=Math.max(y1,g.y+g.h);if(i!=="*"&&!cur[i]){var p=cur[node(i).parent];cur[i]={x:g.x,y:p&&node(i).kind==="idea"?p.y:g.y};}});
   (shape.H||[]).forEach(function(q){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+30);});Object.keys(els).forEach(function(i){if(!goal[i]&&!(drag&&drag.set[i])){delete cur[i];els[i].hidden=true;}});heads();
   if(tree())clear_();
@@ -778,7 +800,7 @@ function draw(){
   function lift(i){while(tree()&&i&&node(i)&&!at(i)&&node(i).kind==="idea"&&!node(i).off)i=node(i).parent;return i;}
   B.links.forEach(function(l){
     var a=at(lift(l.a)),b=at(lift(l.b));if(!a||!b||a===b||tree()&&lift(l.a)===lift(l.b))return;if(trace()&&node(l.b).rel===l.rel&&node(l.a).parent===node(l.b).parent&&kids(node(l.b).parent).indexOf(node(l.b))===kids(node(l.b).parent).indexOf(node(l.a))+1)return;var g=wireSel===l.id?1:lit(l.a,l.b),k=look(g),c=color(l.a),y=a.y+Math.min(a.h/2,24),x=a.x+a.w,d,mx,my;
-    if(tree()){arc(l,a,b,g);return;}
+    if(tree()){arc(l,a,b,g,shut[lift(l.a)],shut[lift(l.b)]);return;}
     if(node(l.a).kind==="page"||table()){
       if(node(l.b).kind==="page"&&node(l.a).kind!=="page"&&g<1)return;if(node(l.a).kind==="page"&&B.links.some(function(q){var c0=at(q.b);return q.rel==="next"&&q.a===l.a&&q.b!==l.b&&c0&&(shape.home||{})[q.b]===(shape.home||{})[l.b]&&(c0.y<b.y-4||Math.abs(c0.y-b.y)<=4&&c0.x<b.x);})&&g<1)return;var ya=a.y+Math.min(a.h/2,node(l.a).kind==="page"?a.h/2:24),yz=b.y+Math.min(b.h/2,node(l.b).kind==="page"?b.h/2:24),r1=a.x+a.w,r2=b.x+b.w,n1=l.rel==="lacks";c=n1?"var(--no)":node(l.a).kind==="page"?"var(--border2)":c;
       if(b.x>=r1-4){var ca=(shape.home||{})[l.a],cb=(shape.home||{})[l.b],gu=ca&&cb&&cb.x-ca.x-ca.w>ca.w*.6?(b.y>a.y||yz===ya?ca.y+ca.h+9:ca.y-9):null;d=gu===null?curve(r1,ya,b.x-7,yz):bend([[r1,ya],[r1+20,ya],[r1+20,gu],[b.x-26,gu],[b.x-26,yz],[b.x-7,yz]]);path(over,"a|"+l.id,"M"+(b.x-11)+" "+(yz-5)+"L"+(b.x-4)+" "+yz+"L"+(b.x-11)+" "+(yz+5),c,2,k[1]);mx=gu===null?(r1+b.x)/2:r1+44;my=gu===null?(ya+yz)/2:gu;}
@@ -1043,7 +1065,7 @@ function placeOf(i){if(goal[i])return V;var was=V,r=null;VIEWS.concat([]).some(f
 
 /* ---- going to a thing, writing, adding ---- */
 /* The size at which a person reads: all three columns side by side when the window allows it. */
-function FAR(){return tree()?.6:.78;}
+function FAR(){return tree()?.9:.78;}
 function READ(){return tree()?1:Math.max(.8,Math.min(1,(innerWidth-48)/(X0.W+WID.W)));}
 function choose(i){
   if(walking&&walking!==i){walking=null;$("tell").hidden=true;}
@@ -1394,14 +1416,14 @@ if(live&&B.folder&&!look){
 }
 addEventListener("paste",function(ev){if(ev.target.closest&&ev.target.closest("textarea,input,[contenteditable]")||using||!node("G"))return;var t=ev.clipboardData.getData("text/plain"),c=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".n"),i=c&&c.dataset.id||sel;if(!t.trim())return;ev.preventDefault();var n=i&&node(i);plant(t,n&&(n.kind==="idea"&&n.state!=="proposed"||n.kind==="group")?i:tree()?"G":kids("G")[0].id);});
 view.addEventListener("scroll",function(){view.scrollTop=view.scrollLeft=0;});addEventListener("focusin",function(){view.scrollTop=view.scrollLeft=0;});
-addEventListener("resize",function(){fitBars();if(using)use(using);else if(fitted)fit();else limit();});
-var lay=layout;layout=function(o){var L=lay(o);if(trace())L.P.D={x:X0.D,y:0,w:WID.D,h:(size.D||{h:40}).h};return L;};
+addEventListener("resize",function(){fitBars();if(tree()&&!drag&&!pulling&&!editing){if(fitted||!sel)easeIn(true);render();}if(using)use(using);else if(fitted)fit();else limit();});
+var lay=layout;layout=function(o){var L=lay(o);if(trace()&&(o&&o.drag||all("idea").some(function(n){return n.off;})))L.P.D={x:X0.D,y:0,w:WID.D,h:(size.D||{h:40}).h};return L;};
 document.documentElement.lang=B.lang;
 [["handover",live?"Show the agent":"Copy my changes"],["add","+ Add"],["undo","Undo"],["walk","Walk through"],["look","Find"],["fit","See all"],["take","Make it an idea"]].forEach(function(x){$(x[0]).textContent=_(x[1]);});
 [["zout","Zoom out"],["zin","Zoom in"],["q","How it works"],["mini","Map"]].forEach(function(x){$(x[0]).setAttribute("aria-label",_(x[1]));});$("pct").title=_("Back to 100%");
 [["⌘K, /","finds anything and does anything"],["1 2 3","asks another question; the same things take new places"],["W","walks through the reasoning from the start"],["J","goes to the next thing that waits for you"],["↑ ↓ ← →","go to what lies there; Enter opens, Esc goes back"],["Y  N  E  R","agree, no, edit, say something, on the open idea"],["A  X  K  M  C","adopt, reject, keep, note, compare, on a page"],["Alt and an arrow","moves the card, as dragging does"],["⌘Z  ⇧⌘Z","undo and redo"],["Click a mark","in a statement, and the idea it carries opens"],["Select words","in a statement to make them an idea, in a page to note them"],["The round handle","of an idea: pull it to a page or to another idea"],["Right-click","anything, for what can be done with it; with Shift, the browser's own menu"],["Tab  .  L","in the tree: go on from an idea, fold it, join it to another"],["⌘V","pastes an outline as ideas"],["Double-click","an idea to rewrite it, the open to write a new one"],["Scroll, drag the open","moves the board; pinch or ⌘ and scroll zooms"]].forEach(function(x){var d=$("help").firstChild;d.appendChild(el("dt",null,_(x[0])));d.appendChild(el("dd",null,_(x[1])));});
 tabs();mode="mid";world.className=mode;render();step(1);fit();step(1);
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){again();arrange(null,true);if(fitted)fit();});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){again();easeIn(true);render();arrange(null,true);if(fitted)fit();});
 })();
 </script>
 </body>
