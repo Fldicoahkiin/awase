@@ -232,8 +232,8 @@ class Browser(Case):
             raise unittest.SkipTest("Chromium for Playwright is not installed: %s" % e)
         cls.addClassCleanup(cls.browser.close)
 
-    def open(self, url=None, reduced_motion="reduce"):
-        page = self.browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion=reduced_motion)
+    def open(self, url=None, reduced_motion="reduce", size=(1440, 900), **device):
+        page = self.browser.new_page(viewport={"width": size[0], "height": size[1]}, reduced_motion=reduced_motion, **device)
         self.addCleanup(page.close)
         page.set_default_timeout(20000)
         page.goto((url or self.serve()) + self.view)
@@ -829,6 +829,52 @@ class Tree(Browser):
         self.thing(page, "money").click()
         page.locator(".drop textarea").click(button="right")
         expect(page.locator("#menu")).to_be_hidden()
+
+
+@unittest.skipUnless(sync_playwright, "Playwright is not installed")
+class Touch(Browser):
+    """A phone in the hand, and a trackpad under Safari."""
+
+    example = SKILL / "example" / "birthday" / "exhibit.json"
+
+    def phone(self):
+        return self.open(size=(390, 844), has_touch=True, is_mobile=True)
+
+    def finger(self, page, nid, dx=0, rest=0):
+        """A finger comes down on an idea, rests there, moves and lets go. Returns how far the idea went across the window."""
+        b = self.thing(page, nid).bounding_box()
+        x, y, screen = b["x"] + 20, b["y"] + 10, page.context.new_cdp_session(page)
+        screen.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        if rest:
+            page.wait_for_selector(".lift")
+        for k in range(1, 5):
+            if dx:
+                screen.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + dx * k / 4, "y": y}]})
+        screen.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        return self.thing(page, nid).bounding_box()["x"] - b["x"]
+
+    def test_tap_opens_an_idea(self):
+        page = self.phone()
+        self.thing(page, "surprise").tap()
+        expect(self.thing(page, "surprise").locator(".drop")).to_be_visible()
+
+    def test_finger_that_slides_over_an_idea_moves_the_board(self):
+        page = self.phone()
+        self.assertLess(self.finger(page, "surprise", dx=-60), -20)
+        self.assertEqual(self.agent("read").stdout.strip(), "nothing new")
+
+    def test_finger_that_rests_on_an_idea_brings_its_menu(self):
+        page = self.phone()
+        self.finger(page, "surprise", rest=1)
+        expect(page.locator("#menu")).to_be_visible()
+        expect(page.locator(".drop")).to_have_count(0)
+
+    def test_pinch_on_a_trackpad_zooms_in_safari(self):
+        page = self.open()
+        before = int(page.locator("#pct").inner_text().rstrip("%"))
+        page.evaluate("""() => ["gesturestart", "gesturechange", "gestureend"].forEach((t, i) => document.getElementById("view").dispatchEvent(
+            Object.assign(new Event(t, {bubbles: true, cancelable: true}), {scale: i ? 1.5 : 1, clientX: 700, clientY: 450})))""")
+        expect(page.locator("#pct")).to_have_text("%d%%" % round(before * 1.5), timeout=3000)
 
 
 class Outline(Case):

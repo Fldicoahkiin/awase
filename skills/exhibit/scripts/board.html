@@ -18,7 +18,7 @@ button,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--c3);outline-offset:2px}
-#view{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;contain:strict}
+#view{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;contain:strict}
 body:not(.whole) .far .sign.across{font-size:26px}
 #dots{position:absolute;inset:-64px;background-image:radial-gradient(var(--dot) 1.1px,transparent 1.3px);will-change:transform;pointer-events:none}
 #view.moving #world{will-change:transform}
@@ -182,6 +182,7 @@ body.using .col{visibility:hidden}
 #tell>span:first-child{white-space:normal}
 @media (max-width:1240px){#tell{bottom:68px}#mini{bottom:68px}}
 @media (max-width:900px){#mini{display:none}#head{right:16px;max-width:none}#top{top:auto;bottom:16px;padding:4px 4px 4px 12px}#state,#top:has(#handover[hidden]){display:none}#tools #walk,#tools #zin,#tools #zout,#tools #fit{display:none}#viewer{right:10px;left:10px;transform:none;overflow-x:auto}#help{width:auto;right:16px}#help dl{grid-template-columns:110px 1fr}}
+@media (hover:none){.port,.b kbd,.bar kbd{display:none}}
 #head{max-width:calc(100vw - 32px)}#asks{overflow-x:auto;scrollbar-width:none;min-width:0}#head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:60px}#todo{flex:none}#asks button{flex:none}
 #pct{min-width:56px;font-variant-numeric:tabular-nums}
 #mini{right:16px;bottom:16px;padding:8px;width:164px}
@@ -989,7 +990,7 @@ function callMenu(t,x,y){
 }
 addEventListener("contextmenu",function(ev){
   var t=ev.target;if(ev.shiftKey||t.closest&&t.closest("textarea,input,a,[contenteditable],#menu,#memo,dialog")||String(getSelection()).trim())return;
-  if(!t.closest||!t.closest("#view"))return;var x=ev.clientX,y=ev.clientY;if(using)return;ev.preventDefault();closeMenu();callMenu(t,x,y);
+  if(!t.closest||!t.closest("#view"))return;var x=ev.clientX,y=ev.clientY;if(using)return;ev.preventDefault();if(ev.pointerType==="touch"&&t.closest(".n"))return;closeMenu();callMenu(t,x,y);
 });
 /* ---- the reasoning told from the start: one idea after the other, each beside what it rests on ---- */
 var walking=null,WORDS_MOST=160;
@@ -1095,7 +1096,9 @@ document.addEventListener("selectionchange",function(){
 world.addEventListener("pointerdown",function(ev){
   var e=ev.target.closest(".n");if(!e||ev.button)return;if(ev.target.closest("button,a")){ev.stopPropagation();return;}var i=e.dataset.id,n=node(i);if(editing===i||n.kind==="column"||B.folder&&n.kind==="page"&&noting!==i)return;
   if((ev.target.closest(".txt,.words")&&sel===i&&mode!=="far")||ev.target.closest(".drop")){ev.stopPropagation();return;} // in an open card the pointer selects words
-  ev.stopPropagation();if(editing)stopEdit();if(noting===i&&ev.target.closest(".shield"))return;
+  var finger=ev.pointerType==="touch",held=!finger,holdT; // a finger that slides moves the board; one that rests on a card first picks it up
+  if(!finger||noting===i)ev.stopPropagation();if(editing)stopEdit();if(noting===i&&ev.target.closest(".shield"))return;
+  if(finger)holdT=setTimeout(function(){if(Object.keys(fingers).length>1){end({pointerId:ev.pointerId});return;}held=true;fingers={};els[i].classList.add("lift");},430);
   var d={id:i,x:ev.clientX,y:ev.clientY,on:false,set:{},slot:null,o:{}},px=ev.clientX,py=ev.clientY,auto;
   function begin(){
     d.on=true;hov=null;if(sel){sel=null;before=null;render();step(1);}unwire();
@@ -1122,10 +1125,11 @@ world.addEventListener("pointerdown",function(ev){
     arrange(b?{drag:i,to:b.at,h:d.h,w:d.w}:{drag:i});d.slot=b?{}:null;d.rest=null;Object.keys(signs).forEach(function(q){signs[q].classList.toggle("over",q===k);});
     tell(b?_("Let go to put it under {0}",place_(b.at)):_("Let go and it goes back"));
   }
-  function on(e2){px=e2.clientX;py=e2.clientY;if(!d.on){if(Math.abs(px-d.x)+Math.abs(py-d.y)<5)return;begin();}frame("drag",function(){if(drag===d)move();});}
+  function on(e2){if(e2.pointerId!==ev.pointerId)return;px=e2.clientX;py=e2.clientY;if(!held){if(Math.abs(px-d.x)+Math.abs(py-d.y)>8)end(e2);return;}if(!d.on){if(Math.abs(px-d.x)+Math.abs(py-d.y)<5)return;begin();}frame("drag",function(){if(drag===d)move();});}
   function end(e2){
-    removeEventListener("pointermove",on);removeEventListener("pointerup",end);removeEventListener("pointercancel",end);removeEventListener("keydown",esc,true);clearInterval(auto);if(!d.on)return;if(e2.type==="pointerup"&&due.drag){due.drag=function(){};move();}
-    Object.keys(els).forEach(function(k){els[k].classList.remove("lift","aim");});drag=null;flush();pages();$("tell").hidden=true;swallow();Object.keys(signs).forEach(function(q){signs[q].classList.remove("over");});
+    if(e2.pointerId!=null&&e2.pointerId!==ev.pointerId)return;clearTimeout(holdT);removeEventListener("pointermove",on);removeEventListener("pointerup",end);removeEventListener("pointercancel",end);removeEventListener("keydown",esc,true);clearInterval(auto);
+    if(!d.on){if(finger&&held){els[i].classList.remove("lift");swallow(350);if(e2.type==="pointerup")callMenu(ev.target,px,py);}return;}if(e2.type==="pointerup"&&due.drag){due.drag=function(){};move();}
+    Object.keys(els).forEach(function(k){els[k].classList.remove("lift","aim");});drag=null;flush();pages();$("tell").hidden=true;swallow(finger?350:0);Object.keys(signs).forEach(function(q){signs[q].classList.remove("over");});
     if(e2.type==="pointerup"&&table()){if(d.cell)settle(i,d.cell.at);else render();return;}
     if(e2.type!=="pointerup"||!d.slot&&!d.rest){render();return;}
     if(d.slot&&tree()){graft(i,d.slot);return;}
@@ -1150,7 +1154,7 @@ function settle(i,c){
   if(!Object.keys(f).length){render();return;}
   commit([{op:"set",id:i,fields:f}],stands(n)?_("moved “{0}” from {1} to {2}",name(i),place_(was),place_(c)):_("put “{0}” under {1}",name(i),place_(c)));
 }
-function swallow(){function f(e){e.stopPropagation();e.preventDefault();}addEventListener("click",f,true);setTimeout(function(){removeEventListener("click",f,true);},0);}
+function swallow(ms){function f(e){e.stopPropagation();e.preventDefault();}addEventListener("click",f,true);setTimeout(function(){removeEventListener("click",f,true);},ms||0);}
 world.addEventListener("click",function(ev){
   var m=ev.target.closest("mark[data-i]"),e=ev.target.closest(".n");if(!e||ev.target.closest("button,a,.body,.drop")||editing)return;ev.stopPropagation();if(String(getSelection()))return;
   var i=m&&node(m.dataset.i.split(" ")[0])&&mode!=="far"?m.dataset.i.split(" ")[0]:e.dataset.id;if(noting===e.dataset.id){if(ev.target.closest(".shield"))note(noting,ev);return;}if(node(i).kind==="column")return;choose(sel===i?null:i);
@@ -1290,6 +1294,12 @@ view.addEventListener("wheel",function(ev){
   if(z)roll.f*=Math.exp(-Math.max(-50,Math.min(50,ev.deltaY*k))*.0045);else{roll.x+=(ev.shiftKey?ev.deltaY:ev.deltaX)*k;roll.y+=(ev.shiftKey?0:ev.deltaY)*k;}
   var px=ev.clientX,py=ev.clientY;moving();frame("cam",function(){var r=roll;roll=null;if(!r)return;if(r.z)zoom(Z*r.f,px,py);else{X-=r.x;Y-=r.y;fitted=false;limit();}});
 },{passive:false});
+/* Safari tells of a pinch on a trackpad in events of its own. */
+var grip=0;
+["gesturestart","gesturechange","gestureend"].forEach(function(t){view.addEventListener(t,function(ev){
+  ev.preventDefault();if(using||Object.keys(fingers).length)return;if(t==="gesturestart"){stopGlide();grip=Z;return;}
+  var z=grip*ev.scale,px=ev.clientX,py=ev.clientY;moving();frame("cam",function(){zoom(z,px,py);});
+},{passive:false});});
 /* Let go in motion, the board runs on and slows down. */
 var glideOn=0;
 function stopGlide(){glideOn++;}
