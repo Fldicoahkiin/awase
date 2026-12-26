@@ -137,11 +137,21 @@ def page_html(f, whole=False):
     return text + LEAVE
 
 
+def linked(folder):
+    """The first of a board's own files that is a link, or None."""
+    return next((p for p in (folder, folder / "board.json", folder / ".server", folder / ".gitignore", folder / "works", folder / "versions") if p.is_symlink()), None)
+
+
 def own(folder):
     """Refuses a board whose own files are links: what is written there would land somewhere else."""
-    for p in (folder, folder / "board.json", folder / ".server", folder / ".gitignore", folder / "works", folder / "versions"):
-        if p.is_symlink():
-            sys.exit("%s is a link; a board keeps its own files" % p)
+    p = linked(folder)
+    if p:
+        sys.exit("%s is a link; a board keeps its own files" % p)
+
+
+def no_links(folder, names):
+    """For copying a board: leaves out its server's note, and links, which would bring in files from elsewhere."""
+    return [n for n in names if n == ".server" or n.endswith(".tmp") or (Path(folder) / n).is_symlink() or not ((Path(folder) / n).is_file() or (Path(folder) / n).is_dir())]
 
 
 def flat(text):
@@ -245,11 +255,13 @@ def standing(top):
 
     def walk(d, depth):
         try:
-            inner = sorted(p for p in d.iterdir() if p.is_dir() and not p.is_symlink() and not p.name.startswith(".") and p.name != "node_modules")
+            inner = sorted(p for p in d.iterdir() if p.is_dir() and not p.is_symlink() and not p.name.startswith(".") and p.name != "node_modules" and p.name.isprintable())
         except OSError:
             return
         for p in inner:
             f = next((f for f in (p / pages.STATE, p) if (f / "board.json").is_file()), None)
+            if f and linked(f):
+                continue
             if not f:
                 if depth < 3:
                     walk(p, depth + 1)
@@ -307,7 +319,6 @@ class Room:
             for name in [n for n, b in self.boards.items() if found.get(n) != b.folder]:
                 del self.boards[name]
             for name in sorted((n for n in found if n not in self.boards), key=lambda n: born(found[n])):
-                own(found[name])
                 if not self.take_over(found[name], name):
                     continue
                 self.boards[name] = b = Board(found[name], self, name)
@@ -401,7 +412,7 @@ class Room:
             if old:
                 with old.lock:
                     b = old.load()
-                    shutil.copytree(old.folder, to, ignore=shutil.ignore_patterns(".server", "*.tmp"))
+                    shutil.copytree(old.folder, to, ignore=no_links)
                 says, was = SAYS[b["lang"]], b["title"]
                 b["title"], say = "%s \u00b7 %d" % (re.sub(r" \u00b7 \d+$", "", was), k), says["copy"] % was
             else:
@@ -542,6 +553,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.reply(403)
         (board, path), room = self.about(), self.server.room
+        if room.top and board is None and not self.headers.get("X-Board"):
+            room.gather()  # it may have been built while nobody was looking
+            board, path = self.about()
         if room.top and board is None:
             if self.headers.get("X-Board"):
                 return self.events(None, True) if path == "/events" else self.json(200, {"boards": room.row()})
@@ -730,7 +744,8 @@ def address(folder):
     try:
         at = json.loads((folder / ".server").read_text())
         socket.create_connection((HOST, at["port"]), 0.3).close()
-        return "http://%s:%d%s" % (HOST, at["port"], at.get("path", "/"))
+        path = at.get("path", "/")
+        return "http://%s:%d%s" % (HOST, at["port"], path if re.fullmatch(r"/([A-Za-z0-9_.~%-]+/)?", str(path)) else "/")
     except (OSError, ValueError, KeyError):
         return None
 
@@ -791,7 +806,8 @@ def serve(folder, port, together=False):
     room.at = server.server_address[1]
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
     alone = room.boards.get("")
-    write_server(folder, room.at, alone.token if alone else room.token)
+    room.token = alone.token if alone else room.token
+    write_server(folder, room.at, room.token)
     if port and room.at != port:
         print("port %d is taken; this board is at" % port, flush=True)
 
@@ -839,8 +855,12 @@ def serve(folder, port, together=False):
         server.shutdown()
     finally:
         server.server_close()
-        for f in [folder] + [b.folder for b in room.boards.values()]:
-            (f / ".server").unlink(missing_ok=True)
+        for f, token in [(folder, room.token)] + [(b.folder, b.token) for b in room.boards.values()]:
+            try:
+                if json.loads((f / ".server").read_text())["token"] == token:  # another server may have the board by now
+                    (f / ".server").unlink()
+            except (OSError, ValueError, KeyError):
+                pass
     return 0
 
 

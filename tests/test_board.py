@@ -15,6 +15,7 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1197,6 +1198,11 @@ class Together(Row):
             shutil.copytree(self.built, self.top / "third" / "board")
             self.eventually(lambda: self.row(url) == ["first", "second", "third"])
 
+    def test_board_built_while_nobody_looked_is_there_when_its_address_is_opened(self):
+        url = self.serve()
+        shutil.copytree(self.built, self.top / "预算 表" / "board")
+        self.assertEqual(self.get(url + urllib.parse.quote("预算-表") + "/board")["here"], "预算-表")
+
     def test_board_that_was_open_by_itself_moves_to_the_common_address(self):
         alone = self.serve(self.one)
         url = self.serve()
@@ -1211,6 +1217,19 @@ class Together(Row):
         self.assertEqual(made["url"], "/first-2/")
         self.assertEqual(self.row(url), ["first", "first-2", "second"])
         self.assertEqual(self.kept(self.top / "first-2" / "board")["nodes"], self.kept(self.one)["nodes"])
+
+    def test_links_do_not_bring_files_from_elsewhere_onto_a_board(self):
+        secret = self.top.parent / "secret.html"
+        secret.write_text("private", encoding="utf-8")
+        (self.one / "works").mkdir(exist_ok=True)
+        os.symlink(secret, self.one / "works" / "link.html")
+        shutil.copytree(self.built, self.top.parent / "elsewhere")
+        (self.top / "third").mkdir()
+        os.symlink(self.top.parent / "elsewhere", self.top / "third" / "board")
+        url = self.serve()
+        self.post(url + ".new", {"from": "first"})
+        self.assertFalse((self.top / "first-2" / "board" / "works" / "link.html").exists())
+        self.assertEqual(self.row(url), ["first", "first-2", "second"])
 
     def test_order_and_boards_put_away_outlive_the_server(self):
         url = self.serve()
@@ -1317,6 +1336,18 @@ class Switching(Row, Browser):
         page.keyboard.type("Ask Anna")
         page.keyboard.press("Enter")
         self.eventually(lambda: any("Ask Anna" in (n["key"] + n["text"]) for n in self.kept(self.top / "board-1" / "board")["nodes"].values()))
+
+    def test_only_looking_opens_no_board_and_moves_none(self):
+        page = self.open()
+        page.goto(page.url + "?look")
+        page.wait_for_selector(".leaf")
+        expect(page.locator("#boards button")).to_have_count(0)
+        self.tab(page, "Second").click(button="right")
+        expect(page.locator("#menu")).to_be_hidden()
+        page.keyboard.press("/")
+        page.locator("#find input").fill("board")
+        expect(page.locator("#found button", has_text="Second")).to_have_count(1)
+        self.assertEqual([b for b in page.locator("#found button").all_inner_texts() if "another board" in b or "away" in b], [])
 
     def test_brackets_go_to_the_board_beside(self):
         page = self.open()
