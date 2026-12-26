@@ -2,7 +2,7 @@
 
 See which of your words the agent built on, and what the rest stands on.
 
-![A voice message about a father's seventieth birthday, whole and marked with numbers, beside what an agent made of it. The view moves along the ideas: what carries each stands to its left, what follows to its right, what speaks against it below. Then three venues that each run through what matters, and the whole board at once.](exhibit-demo.webp)
+![A voice message about a father's seventieth birthday, whole and marked with numbers, beside what an agent made of it. “Everyone is there” is pressed, and its chain runs out from it: back to the exact words, on to the three venues it is asked of, with what speaks against it. The view moves along the chain, then shows all of it, then the whole board](exhibit-demo.webp)
 
 You talk for a minute, the agent answers with two pages, and you say "fine, go ahead" to something you have not checked. The points you made are in there somewhere, reworded, between things the agent assumed and things it looked up, and nothing on the page tells them apart.
 
@@ -10,7 +10,9 @@ You talk for a minute, the agent answers with two pages, and you say "fine, go a
 
 ## The shape follows the thought
 
-An idea stands where its part in the reasoning puts it. What follows from another idea is to its right. What carries it comes in from the left. What speaks against it stands below and faces it. Other possibilities leave a fork, and details stand close underneath. The word is on the line: so, supports, but, or, and.
+An idea stands where its part in the reasoning puts it. What follows from another idea is to its right. What carries it comes in from the left. What speaks against it stands below and faces it. Other possibilities leave a fork, and details stand close underneath. The word stands on the line: so, supports, but, or, and. A line starts where the words of one idea end and stops where the next begin, and goes round everything between them.
+
+Press an idea, and its whole chain lights up, outward from where you pressed: back through what carries it to the exact words, and on through what follows to the question it answers, with the objections to each step. It stays while you move over the board and read, until you press the open board. <kbd>C</kbd> brings all of it into the window.
 
 This is somebody planning their father's birthday:
 
@@ -36,7 +38,7 @@ Each of these is drawn in the place of its own question, among the rest. A quest
 
 ## You change it, and the agent reads what you changed
 
-Drag an idea to the left of another, and it now carries it; below, and it speaks against it; into another cell, and it says that of another option. Press an idea, and a bar at the edge of the window takes your yes, your no or a line to the agent, while the board stays as it is. Right-click to add an idea with its word, to join two that stand apart, or to have the agent think on, say why, or argue the other side. The agent reads each change as a sentence ("“That is a fuss” because “Dad: no fuss this year”") and answers on the board. What it adds itself waits for you, on a broken line.
+Drag an idea to the left of another, and it now carries it; below, and it speaks against it; into another cell, and it says that of another option. While an idea is picked out, a bar at the edge of the window takes your yes, your no or a line to the agent, and the board stays as it is. Right-click to add an idea with its word, to join two that stand apart, or to have the agent think on, say why, or argue the other side. The agent reads each change as a sentence ("“That is a fuss” because “Dad: no fuss this year”") and answers on the board. What it adds itself waits for you, on a broken line.
 
 The keys stand on the buttons, <kbd>⌘K</kbd> finds any card or command, and every change can be undone. Changes made while the connection is gone are kept and handed in later.
 
