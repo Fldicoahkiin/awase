@@ -965,9 +965,9 @@ class Tree(Browser):
         self.thing(page, "free").click()
         lit, held = self.lit(page), page.evaluate(lines)
         self.assertIn("t|free", held)
-        self.thing(page, "ten").hover()
+        self.thing(page, "money").hover()
+        page.wait_for_function("() => document.querySelector('#over path[data-way=\"q|money|0\"]')")  # the pointer adds the lines of what it rests on
         page.mouse.wheel(60, 80)
-        page.wait_for_timeout(200)  # longer than the pointer has to rest on an idea before its lines answer
         self.assertEqual((self.lit(page), page.evaluate(lines)), (lit, held))
         page.keyboard.press("Escape")
         self.assertEqual((self.lit(page), page.evaluate(lines)), (set(), []))
@@ -978,6 +978,8 @@ class Tree(Browser):
         page.evaluate("() => document.querySelector('.hit[data-l$=\"aim\"][data-l^=\"all\"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
         self.assertLessEqual({"free", "all", "aim", "want"}, self.lit(page))
         self.assertNotIn("ten", self.lit(page))
+        page.keyboard.press("Escape")
+        self.assertEqual(self.lit(page), set())
 
     def test_no_line_runs_through_words(self):
         page = self.open()
