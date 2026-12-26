@@ -36,6 +36,12 @@ The board does not pick a winner. Say that eating and leaving is fine, and that 
 
 Each of these is drawn in the place of its own question, among the rest. A question that cuts across the whole board gets a tab, where the same ideas take other places. Ask one the board has no answer for, and the agent lays the ideas out for it.
 
+## Several boards in one conversation
+
+A second subject, a later version of the same thinking, or a side of the matter with ideas of its own gets a board of its own. They stand in a row of names at the top, at one address, each with the number of things on it that wait for you. <kbd>[</kbd> and <kbd>]</kbd> go to the one beside.
+
+A board you come back to is as you left it. Between two versions of the same board you stay at the same idea, so going back and forth shows what became of it. You can open an empty board, copy one to go on from it, rename them, put them in another order, and put away those you are done with.
+
 ## You change it, and the agent reads what you changed
 
 Drag an idea to the left of another, and it now carries it; below, and it speaks against it; into another cell, and it says that of another option. While an idea is picked out, a bar at the edge of the window takes your yes, your no or a line to the agent, and the board stays as it is. Right-click to add an idea with its word, to join two that stand apart, or to have the agent think on, say why, or argue the other side. The agent reads each change as a sentence ("“That is a fuss” because “Dad: no fuss this year”") and answers on the board. What it adds itself waits for you, on a broken line.

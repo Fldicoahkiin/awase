@@ -66,6 +66,13 @@ def read(path):
     return xmind(path) if path.suffix.lower() == ".xmind" else written(path)
 
 
+def blank(title, lang, base):
+    """A board with nothing on it, for the person to begin."""
+    nodes = {nid: {"id": nid, "kind": "column", "parent": "", "order": i, "key": "", "text": "", "by": "agent", "state": "set", "quotes": [], "why": "", "talk": [], "name": label}
+             for i, (nid, label) in enumerate((("S", "said"), ("G", "ideas"), ("W", "work"), ("D", "loose")), 1)}
+    return {"rev": 0, "lang": lang, "title": title, "axes": {}, "views": [{"id": "tree", "title": "\u601d\u8def" if lang == "zh" else "The thinking", "grow": "right"}], "nodes": nodes, "links": [], "log": [], "waiting": False, "base": str(base), "root": str(base)}
+
+
 def board(path, title, lang):
     """The board of a map. Every idea on it is the person's own."""
     name, grow, top, jumps = read(path)

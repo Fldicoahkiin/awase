@@ -1,6 +1,6 @@
 ---
 name: exhibit
-description: "Lay your reasoning out for the person on a board you both change: their exact words and the sources in one zone, what follows from them in another, and each idea standing where its part in the reasoning puts it (what carries it, what follows, what speaks against it, what else is possible, options against criteria, who did what when). Everything is in view, with nothing to open. Takes over a mind map (.xmind) or an outline to think it further. Also shows a folder of HTML pages, pictures and Markdown side by side, with adopt or reject, pinned notes and earlier versions. Use to take apart an event, a text or a line of thought, to hand over an investigation, research or a design direction with its evidence, to compare design variants, prototypes or screens before and after, to settle a direction over several rounds, or when invoked as awase:exhibit. Not for a short answer, a one-line change or a report to another agent."
+description: "Lay your reasoning out for the person on a board you both change: their exact words and the sources in one zone, what follows from them in another, and each idea standing where its part in the reasoning puts it (what carries it, what follows, what speaks against it, what else is possible, options against criteria, who did what when). Everything is in view, with nothing to open. Takes over a mind map (.xmind) or an outline to think it further. Several boards of one conversation stand in a row at one address. Also shows a folder of HTML pages, pictures and Markdown side by side, with adopt or reject, pinned notes and earlier versions. Use to take apart an event, a text or a line of thought, to hand over an investigation, research or a design direction with its evidence, to compare design variants, prototypes or screens before and after, to settle a direction over several rounds, or when invoked as awase:exhibit. Not for a short answer, a one-line change or a report to another agent."
 ---
 
 A person can correct your thinking only when they can see it. In prose they have to rebuild it: which of their words you took to mean what, what each conclusion stands on, how one leads to the next. An exhibit is a board that shows this as one picture, all of it at once. The person moves over it as over a map and opens nothing.
@@ -91,16 +91,36 @@ When a group comes down to choices only the person can make, lay it out as a pag
 
 1. Collect the sources into files: statements copied character for character, saved copies of articles, command output written by the shell. Keep them and the document outside the person's repository unless they want the board kept with it, and never in this skill's folder.
 2. Write the document. [references/model.md](references/model.md) defines it and lists what the build refuses; [example/exhibit.json](example/exhibit.json) is a small case with invented sources and a page. Set `lang` to the person's language (`en` or `zh`) and write the ideas in it.
-3. Build the board: `python3 "${CLAUDE_SKILL_DIR}/scripts/build.py" exhibit.json <board folder>`. It prints every problem and writes nothing until there are none. When a quotation is not in its source, open the source and copy the words out; if the source does not say it, change the idea.
+3. Build the board: `python3 "${CLAUDE_SKILL_DIR}/scripts/build.py" exhibit.json <board folder>`. Keep the boards of a conversation in one folder, each as `<that folder>/<short name>/board`, so that a second one can [stand beside the first](#several-boards). It prints every problem and writes nothing until there are none. When a quotation is not in its source, open the source and copy the words out; if the source does not say it, change the idea.
 4. Serve it as a background task: `python3 "${CLAUDE_SKILL_DIR}/scripts/board.py" serve <board folder>`. It prints the address, which is the one to use: a board keeps its address when it is served again, unless something else has taken the port. A board that nobody has open stops by itself after three days. `board.py list` prints the address again, or `not open`.
 5. Look at it in a browser before the person does, once in a wide window and once in one 800 pixels wide, as a side pane is: the board as it opens, then moved along to its end, then the whole of it with the F key, then each tab and each page. Add `?look` to the address, so that nothing you do there is kept. Read each idea against the words with its number. A view that has a tab is `#ask-<view id>`, and each thing is an element with `data-id`. After a new build, reload the page.
 6. Give the person the address and, in a line or two, what the board shows and what waits for them. Say whether you are listening there (next section) or they should tell you here when they are done.
 
 If a command shows a `${…}` placeholder where a folder belongs, your host did not fill it in: use `scripts/` in the folder this file is in. On Windows the interpreter is `python` or `py`. The scripts need Python 3.9 or later and nothing else; commits, and files as they were at a commit, need `git`.
 
+## Several boards
+
+A conversation can need more than one board. Serve the folder that holds them, and they open at one address, in a row of names in which the person switches:
+
+```
+python3 "${CLAUDE_SKILL_DIR}/scripts/board.py" serve <folder of boards>
+```
+
+Serve it this way from the first board on. A board you build in that folder later joins the row by itself, and the person is told. A folder of pages in it that has been opened once stands there too. One `wait <folder of boards>` listens to all of them and prints what the person did under the title and the folder of each board; `read` and `show` take the folder as well. Every other command takes the folder of one board.
+
+Make another board for:
+
+- another subject, when it shares few of the ideas and sources of the first;
+- another version of the thinking, when the person should be able to hold it against the earlier one. Copy the document, keep the ids of the ideas that stay, and say in the title what is different. Going from one to the other then stays at the same idea;
+- another side of a matter that needs ideas of its own, such as what it costs beside how it works.
+
+Stay on the same board when a line of thought goes on, and use a view when the same ideas only have to stand in other places. Two or three boards are a choice the person can see; more, and they have to remember what is where.
+
+The person can open an empty board, copy one to go on from it, rename boards, move them in the row and put them away. `read` tells you of a board they opened or copied. A copy is their next version: work there, and leave the one it came from as it is.
+
 ## Work on it together
 
-Run `board.py wait <board folder>` as a second background task. It returns when the person asks something or hands the board over with the button "Show the agent" ("让 agent 看一眼"), and prints what they did since you last looked. Then:
+Run `board.py wait <board folder>`, or `wait` with the folder that holds several, as a second background task. It returns when the person asks something or hands the board over with the button "Show the agent" ("让 agent 看一眼"), and prints what they did since you last looked. Then:
 
 - Answer a question where it was asked: `reply`. A note pinned to a page is answered under it, with `--note`.
 - A card the person moved in a picture now has another value: they say it happened on another day, belongs to another option, speaks for the other side. Take it as said and follow what it changes.

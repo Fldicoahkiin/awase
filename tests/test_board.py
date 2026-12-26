@@ -1115,6 +1115,229 @@ class Tree(Browser):
         expect(page.locator("#menu")).to_be_hidden()
 
 
+class Row(Case):
+    """Two boards in one folder, open at one address."""
+
+    def setUp(self):
+        super().setUp()
+        self.top = self.folder.parent / "set"
+        self.one, self.two = (self.top / n / "board" for n in ("first", "second"))
+        for f, title in ((self.one, "First"), (self.two, "Second")):
+            shutil.copytree(self.built, f)
+            b = json.loads((f / "board.json").read_text(encoding="utf-8"))
+            b["title"] = title
+            (f / "board.json").write_text(json.dumps(b), encoding="utf-8")
+
+    def serve(self, folder=None):
+        folder = folder or self.top
+        server = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "serve", str(folder), "--port", "0"], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(server.stdout.close)
+        self.addCleanup(server.wait, 30)
+        self.addCleanup(server.terminate)
+        url = server.stdout.readline().strip()
+        for _ in range(2 if folder == self.top else 0):
+            server.stdout.readline()
+        return url
+
+    def run_(self, *args):
+        return subprocess.run([sys.executable, "-B", str(SCRIPT), *map(str, args)], capture_output=True, text=True, timeout=60)
+
+    def post(self, url, value):
+        with urllib.request.urlopen(urllib.request.Request(url, json.dumps(value).encode(), {"Content-Type": "application/json"}), timeout=20) as r:
+            return json.loads(r.read())
+
+    def get(self, url):
+        with urllib.request.urlopen(url, timeout=20) as r:
+            return json.loads(r.read())
+
+    def kept(self, folder):
+        return json.loads((folder / "board.json").read_text(encoding="utf-8"))
+
+    def row(self, url):
+        return [b["name"] for b in self.get(url + "first/board")["boards"]]
+
+    def eventually(self, what, seconds=20):
+        end = threading.Event()
+        for _ in range(seconds * 10):
+            if what():
+                return
+            end.wait(.1)
+        self.fail("it did not happen")
+
+
+class Together(Row):
+    """What one server does for several boards."""
+
+    def test_change_on_one_board_stays_on_that_board(self):
+        url = self.serve()
+        before = self.kept(self.two)
+        self.post(url + "first/change", agree("one-way"))
+        self.assertEqual(self.kept(self.one)["nodes"]["one-way"]["verdict"], "agree")
+        self.assertEqual(self.kept(self.two), before)
+
+    def test_command_reaches_the_board_it_names(self):
+        self.serve()
+        self.assertEqual(self.run_("reply", self.two, "one-way", "Yes").returncode, 0)
+        self.assertEqual([len(self.kept(f)["nodes"]["one-way"]["talk"]) for f in (self.one, self.two)], [len(self.kept(self.built)["nodes"]["one-way"]["talk"]), len(self.kept(self.built)["nodes"]["one-way"]["talk"]) + 1])
+
+    def test_one_listener_hears_every_board_and_says_which(self):
+        url = self.serve()
+        waiting = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "wait", str(self.top)], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(waiting.kill)
+        self.eventually(lambda: self.get(url + "second/board")["agent"])
+        self.post(url + "second/change", dict(agree("one-way"), waiting=True))
+        said = waiting.communicate(timeout=30)[0]
+        self.assertIn("Second\n  %s" % self.two.resolve(), said)
+        self.assertNotIn("First", said)
+        self.assertIn("agree  [one-way]", said)
+
+    def test_board_built_later_joins_the_row(self):
+        url = self.serve()
+        with urllib.request.urlopen(url + "first/events", timeout=20):
+            shutil.copytree(self.built, self.top / "third" / "board")
+            self.eventually(lambda: self.row(url) == ["first", "second", "third"])
+
+    def test_board_that_was_open_by_itself_moves_to_the_common_address(self):
+        alone = self.serve(self.one)
+        url = self.serve()
+        self.assertEqual(self.get(url + "first/board")["title"], "First")
+        with self.assertRaises(OSError):
+            urllib.request.urlopen(alone, timeout=5)
+        self.assertIn(url + "first/", self.run_("serve", self.one).stdout)
+
+    def test_copy_stands_next_to_the_board_it_came_from(self):
+        url = self.serve()
+        made = self.post(url + ".new", {"from": "first"})
+        self.assertEqual(made["url"], "/first-2/")
+        self.assertEqual(self.row(url), ["first", "first-2", "second"])
+        self.assertEqual(self.kept(self.top / "first-2" / "board")["nodes"], self.kept(self.one)["nodes"])
+
+    def test_order_and_boards_put_away_outlive_the_server(self):
+        url = self.serve()
+        self.post(url + ".row", {"name": "second", "to": 0})
+        self.post(url + ".row", {"name": "first", "away": True})
+        self.assertEqual(self.run_("stop", self.top).stdout.strip(), "stopped")
+        row = self.get(self.serve() + "first/board")["boards"]
+        self.assertEqual([(b["name"], b["away"]) for b in row], [("second", False), ("first", True)])
+
+    def test_last_board_in_the_row_cannot_be_put_away(self):
+        url = self.serve()
+        self.post(url + ".row", {"name": "first", "away": True})
+        with self.assertRaises(urllib.error.HTTPError):
+            self.post(url + ".row", {"name": "second", "away": True})
+
+    def test_command_for_one_board_refuses_a_folder_of_several(self):
+        r = self.run_("reply", self.top, "one-way", "Yes")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(str(self.two.resolve()), r.stderr)
+
+    def test_another_site_cannot_open_boards(self):
+        url = self.serve()
+        r = urllib.request.Request(url + ".new", b"{}", {"Content-Type": "application/json", "Origin": "http://example.com"})
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(r, timeout=20)
+        self.assertEqual(e.exception.code, 403)
+
+
+@unittest.skipUnless(sync_playwright, "Playwright is not installed")
+class Switching(Row, Browser):
+    """The row of boards, and going from one to another."""
+
+    example = SKILL / "example" / "birthday" / "exhibit.json"
+
+    def open(self, **k):
+        page = self.browser.new_page(viewport={"width": k.pop("width", 1440), "height": 900}, reduced_motion="reduce")
+        self.addCleanup(page.close)
+        page.set_default_timeout(20000)
+        page.goto(self.serve() + "first/")
+        page.wait_for_selector(".leaf")
+        return page
+
+    def tab(self, page, title):
+        return page.locator("#boards a", has_text=title)
+
+    def go(self, page, title, name):
+        self.tab(page, title).click()
+        page.wait_for_url("**/%s/" % name)
+        page.wait_for_selector(".leaf")
+
+    camera = "() => document.getElementById('world').style.transform"
+
+    def test_board_is_found_where_it_was_left(self):
+        plan = self.top / "plan.md"
+        plan.write_text("- Trip\n  - Tickets\n    - Book early\n  - Food\n    - Nuts", encoding="utf-8")
+        self.run_("outline", plan, self.top / "trip" / "board")
+        page = self.open()
+        opened = page.evaluate(self.camera)
+        page.mouse.move(700, 450)
+        page.mouse.wheel(180, 240)
+        page.wait_for_function("t => (%s)() !== t" % self.camera, arg=opened)
+        self.thing(page, "hide").click()
+        left = page.evaluate(self.camera)
+        self.go(page, "Trip", "trip")
+        self.assertNotEqual(page.evaluate(self.camera), left)
+        self.go(page, "First", "first")
+        self.assertEqual(page.evaluate(self.camera), left)
+        expect(self.thing(page, "hide")).to_have_class(re.compile(r"\bsel\b"))
+
+    def test_next_version_opens_at_the_same_idea(self):
+        page = self.open()
+        self.thing(page, "hide").click()
+        before = self.thing(page, "hide").bounding_box()
+        self.go(page, "Second", "second")
+        after = self.thing(page, "hide").bounding_box()
+        self.assertAlmostEqual(before["x"], after["x"], delta=2)
+        self.assertAlmostEqual(before["y"], after["y"], delta=2)
+
+    def test_undo_belongs_to_the_board_it_was_done_on(self):
+        page = self.open()
+        self.thing(page, "money").click()
+        page.keyboard.press("y")
+        self.go(page, "Second", "second")
+        expect(page.locator("#undo")).to_be_disabled()
+        self.go(page, "First", "first")
+        page.locator("#undo").evaluate("b => b.click()")
+        self.eventually(lambda: not self.kept(self.one)["nodes"]["money"].get("verdict"))
+
+    def test_row_says_how_much_waits_on_the_other_boards(self):
+        page = self.open()
+        waits = sum(1 for n in self.kept(self.two)["nodes"].values() if n["state"] == "proposed")
+        expect(self.tab(page, "Second").locator("i")).to_have_text(str(waits))
+        self.run_("reply", self.two, "money", "Done")
+        expect(self.tab(page, "Second").locator("i")).to_have_text(str(waits + 1))
+
+    def test_new_board_is_named_and_written_on(self):
+        page = self.open()
+        page.get_by_role("button", name="Open another board").click()
+        page.wait_for_url("**/board-1/")
+        page.locator("#boards input").fill("Guests")
+        page.keyboard.press("Enter")
+        expect(page.locator(".root .key")).to_have_text("Guests")
+        page.mouse.dblclick(900, 700)
+        page.keyboard.type("Ask Anna")
+        page.keyboard.press("Enter")
+        self.eventually(lambda: any("Ask Anna" in (n["key"] + n["text"]) for n in self.kept(self.top / "board-1" / "board")["nodes"].values()))
+
+    def test_brackets_go_to_the_board_beside(self):
+        page = self.open()
+        page.keyboard.press("]")
+        page.wait_for_url("**/second/")
+        page.wait_for_selector(".leaf")
+        page.keyboard.press("[")
+        page.wait_for_url("**/first/")
+
+    def test_board_put_away_comes_back_through_find(self):
+        page = self.open()
+        self.tab(page, "Second").click(button="right")
+        page.get_by_role("menuitem", name="Put it away").click()
+        expect(self.tab(page, "Second")).to_have_count(0)
+        page.keyboard.press("/")
+        page.locator("#find input").fill("Second")
+        page.locator("#found button", has_text="Second").first.click()
+        page.wait_for_url("**/second/")
+        expect(self.tab(page, "Second")).to_have_count(1)
+
+
 @unittest.skipUnless(sync_playwright, "Playwright is not installed")
 class Touch(Browser):
     """A phone in the hand, and a trackpad under Safari."""

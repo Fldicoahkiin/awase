@@ -5,8 +5,11 @@
                                      tables, video and audio are pages; subfolders are panels; a saved file is shown at once
   board.py outline FILE DIR [--title T] [--lang en|zh]
                                      make a board from a mind map (.xmind) or an indented outline (.md, .txt), to be thought further
-  board.py serve DIR [--port N]      open the board at http://127.0.0.1:N/ and keep every change; runs until stopped
-  board.py wait DIR                  return when the person asks something or hands the board over, then print `read`
+  board.py serve DIR [--port N]      open the board at http://127.0.0.1:N/ and keep every change; runs until stopped.
+                                     When DIR holds folders with boards in them, all of them open at that one address, side by side
+                                     in a row the person switches in; a board built there later joins them at once
+  board.py wait DIR                  return when the person asks something or hands the board over, then print `read`.
+                                     With a folder of boards it listens to all of them
   board.py read DIR [--all]          what the person did since the last read, one line each with the id of the thing
   board.py show DIR                  the board as an indented outline, with the id of each thing
   board.py reply DIR ID TEXT [--note N]
@@ -29,6 +32,8 @@
   board.py stop DIR                  stop the server
   board.py list                      the boards on this machine, and where each is open
 
+serve, wait, read, show and stop take a folder of boards as well; every other command takes the folder of one board.
+
 PARENT is the id of a group or an idea, or `loose`. --own reading|inference|recommendation marks a step
 of your own, --joins so|because|but|or|and says what an idea does to the one it stands under.
 
@@ -46,6 +51,7 @@ import os
 import queue
 import re
 import secrets
+import shutil
 import signal
 import socket
 import subprocess
@@ -93,13 +99,14 @@ SANDBOX = "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape
 BODY = 1_000_000
 DROP = 50_000_000
 LOG = 1000
+ROW = ".boards"  # beside boards that are opened together: the order they stand in, and which are put away
 IDLE = 3 * 24 * 3600  # long enough to come back to after a night or a weekend: a board nobody has open and no agent listens to stops by itself
 WATCH = 0.8
 HOME = Path(os.environ.get("EXHIBIT_HOME") or Path.home() / ".exhibit")
 PANE = 450_000  # the Claude desktop app's file pane stops showing a local page near 480 KB
 SAYS = {
-    "en": {"add": "wrote down what you said under “%s”", "reply": "replied on “%s”", "propose": "proposed something under “%s”", "revise": "offers other wording for “%s”", "page": "put up a page: %s", "source": "added a source: %s", "view": "laid it out for the question “%s”", "placed": "brought “%s” up to date", "first": "Where it comes from"},
-    "zh": {"add": "把你说的记到「%s」下面", "reply": "回了「%s」", "propose": "在「%s」下面提了一条", "revise": "想把「%s」换个说法", "page": "放上来一版：%s", "source": "加了一处来源：%s", "view": "照「%s」这个问题摆好了", "placed": "更新了「%s」", "first": "从哪来"},
+    "en": {"add": "wrote down what you said under “%s”", "reply": "replied on “%s”", "propose": "proposed something under “%s”", "revise": "offers other wording for “%s”", "page": "put up a page: %s", "source": "added a source: %s", "view": "laid it out for the question “%s”", "placed": "brought “%s” up to date", "first": "Where it comes from", "new": "opened a new board", "copy": "made this board from “%s”, to go on from it", "blank": "New board"},
+    "zh": {"add": "把你说的记到「%s」下面", "reply": "回了「%s」", "propose": "在「%s」下面提了一条", "revise": "想把「%s」换个说法", "page": "放上来一版：%s", "source": "加了一处来源：%s", "view": "照「%s」这个问题摆好了", "placed": "更新了「%s」", "first": "从哪来", "new": "新开了这块板", "copy": "从「%s」复制出这块，接着往下改", "blank": "新的一块"},
 }
 
 
@@ -145,14 +152,18 @@ def flat(text):
 class Board:
     """The board's file, and everyone who follows it."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, room=None, name=""):
         self.folder = Path(folder).resolve()
+        self.room, self.name, self.token = room, name, secrets.token_hex(8)
         self.file = self.folder / "board.json"
         self.lock = threading.Lock()
         self.listeners, self.agents = [], []
         self.glance = None  # what the folder of pages looked like when it was last taken in
         self.done = []  # the changes last applied, so that one sent again after a lost answer counts once
         self.shows = self.folder.parent if self.folder.name == pages.STATE else None  # the folder of pages, when the board is one
+
+    def path(self):
+        return "/%s/" % urllib.parse.quote(self.name) if self.name else "/"
 
     def load(self):
         return json.loads(self.file.read_text(encoding="utf-8"))
@@ -167,11 +178,17 @@ class Board:
         """The board as a page opens it: with whether an agent is there and what it has not been given."""
         b = self.load()
         given = b.get("given", 0)
-        b.update(agent=bool(self.agents), unsent=len([e for e in b["log"] if e["by"] == "you" and e["rev"] > given]))
+        b.update(agent=self.heard(), unsent=len([e for e in b["log"] if e["by"] == "you" and e["rev"] > given]))
+        if self.room and self.room.top:
+            b.update(boards=self.room.row(), here=self.name)
         return b
 
+    def heard(self):
+        """Whether an agent listens to this board, or to all the boards it stands with."""
+        return bool(self.agents or self.room and self.room.agents)
+
     def tell(self, message):
-        for q in list(self.listeners):
+        for q in list(self.listeners) + list(self.room.agents if self.room else []):
             q.put(message)
 
     def commit(self, change):
@@ -195,12 +212,14 @@ class Board:
             told = {k: change[k] for k in ("ops", "by", "say", "waiting", "picked", "read", "from") if k in change}
             told["rev"] = b["rev"]
             if change.get("say"):
-                b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "agent" if change.get("by") == "agent" else "you", "say": " / ".join(filter(None, map(str.strip, str(change["say"]).splitlines())))[:5000], "on": str(change.get("on") or next((op["id"] for op in change.get("ops", [])), ""))[:80]}])[-LOG:]
+                b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "agent" if change.get("by") == "agent" else "you", "say": " / ".join(filter(None, map(str.strip, str(change["say"]).splitlines())))[:5000], "on": str(change.get("on") or next((op["id"] for op in change.get("ops", []) if op["op"] != "title"), ""))[:80]}])[-LOG:]
             self.save(b)
             if change.get("cid"):
                 self.done = (self.done + [change["cid"]])[-200:]
             self.tell(told)
-            return b["rev"], None
+        if self.room:
+            self.room.told()
+        return b["rev"], None
 
     def follow(self):
         """Takes in what changed in the folder of pages."""
@@ -218,6 +237,186 @@ class Board:
                 self.save(b)
                 self.tell({"ops": ops, "by": "folder", "rev": b["rev"]})
             self.glance = now
+
+
+def standing(top):
+    """The boards in a folder, one or more folders down, each with the name it goes by there: {name: folder}. A board in `plan/board` or a folder of pages `plan` is `plan`."""
+    found = {}
+
+    def walk(d, depth):
+        try:
+            inner = sorted(p for p in d.iterdir() if p.is_dir() and not p.is_symlink() and not p.name.startswith(".") and p.name != "node_modules")
+        except OSError:
+            return
+        for p in inner:
+            f = next((f for f in (p / pages.STATE, p) if (f / "board.json").is_file()), None)
+            if not f:
+                if depth < 3:
+                    walk(p, depth + 1)
+                continue
+            parts = p.relative_to(top).parts
+            name = base = re.sub(r"[^\w.-]+", "-", "-".join(parts[:-1] if parts[-1] == "board" and len(parts) > 1 else parts)).strip("-.") or "board"
+            k = 1
+            while name in found:
+                k += 1
+                name = "%s-%d" % (base, k)
+            if not load(f / "board.json")[1]:
+                found[name] = f.resolve()
+    walk(top, 1)
+    return found
+
+
+def born(folder):
+    st = folder.stat()
+    return getattr(st, "st_birthtime", st.st_mtime)
+
+
+class Room:
+    """What one server holds: a single board, or all the boards of a folder in a row."""
+
+    def __init__(self, top=None):
+        self.top, self.boards, self.agents = top, {}, []
+        self.token, self.at, self.seen, self.sent = secrets.token_hex(8), None, {}, None
+        self.lock = threading.RLock()
+
+    def one(self, folder):
+        self.boards = {"": Board(folder, self)}
+        return self
+
+    def tokens(self):
+        return dict({b.token: b for b in list(self.boards.values())}, **({self.token: None} if self.top else {}))
+
+    def kept(self):
+        """What the person decided about the row."""
+        try:
+            k = json.loads((self.top / ROW).read_text(encoding="utf-8"))
+            return {"order": [n for n in k["order"] if isinstance(n, str)], "away": [n for n in k["away"] if isinstance(n, str)]}
+        except (OSError, ValueError, KeyError, TypeError):
+            return {"order": [], "away": []}
+
+    def keep(self, k):
+        fd, tmp = tempfile.mkstemp(dir=str(self.top), prefix=".", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(k, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, self.top / ROW)
+
+    def gather(self):
+        """Takes in boards that were built since, and lets go of those whose folder went away. A new one stands at the end of the row."""
+        with self.lock:
+            found, new = standing(self.top), []
+            for name in [n for n, b in self.boards.items() if found.get(n) != b.folder]:
+                del self.boards[name]
+            for name in sorted((n for n in found if n not in self.boards), key=lambda n: born(found[n])):
+                own(found[name])
+                if not self.take_over(found[name], name):
+                    continue
+                self.boards[name] = b = Board(found[name], self, name)
+                write_server(b.folder, self.at, b.token, b.path(), self.top)
+                if b.shows:
+                    b.follow()
+                new.append(b)
+            if new:
+                k = self.kept()
+                missing = [b.name for b in new if b.name not in k["order"]]
+                if missing:
+                    k["order"] += missing
+                    self.keep(k)
+                remember([(b.folder, b.load()["title"]) for b in new], self.at)
+        self.told()
+
+    def take_over(self, folder, name):
+        """A board has one server. One that is open by itself is closed there, and its page is sent here. Returns whether the board is free."""
+        if ask(folder, "/board") is None:
+            return True
+        if json.loads((folder / ".server").read_text()).get("with", str(self.top)) != str(self.top):
+            return False  # it stands in another row, whose other boards would close with it
+        ask(folder, "/stop", {"moved": "http://%s:%d/%s/" % (HOST, self.at, urllib.parse.quote(name))})
+        for _ in range(50):
+            if not address(folder):
+                return True
+            time.sleep(0.1)
+        return False
+
+    def row(self):
+        """The boards as they stand, each with how much on it waits for the person."""
+        with self.lock:
+            k, out = self.kept(), []
+            place_ = {n: i for i, n in enumerate(k["order"])}
+            for b in sorted(self.boards.values(), key=lambda b: place_.get(b.name, len(place_))):
+                try:
+                    at = b.file.stat().st_mtime_ns
+                    if self.seen.get(b.name, (0,))[0] != at:
+                        x = b.load()
+                        self.seen[b.name] = at, x["title"], sum(1 for n in x["nodes"].values() if n.get("unread") or n["kind"] == "idea" and (n["state"] == "proposed" or n.get("next")))
+                    out.append({"name": b.name, "title": self.seen[b.name][1], "waits": self.seen[b.name][2], "away": b.name in k["away"], "pages": bool(b.shows)})
+                except (OSError, ValueError, KeyError):
+                    continue
+            return out
+
+    def told(self):
+        """Tells every open board when the row is another."""
+        if not self.top:
+            return
+        now = self.row()
+        if now != self.sent:
+            self.sent = now
+            for b in list(self.boards.values()):
+                for q in list(b.listeners):
+                    q.put({"boards": now})
+
+    def first(self):
+        """The board the bare address opens: the one last worked on."""
+        row = self.row()
+        return max((x for x in row), key=lambda x: (not x["away"], self.seen[x["name"]][0]))["name"] if row else None
+
+    def arrange(self, ask_):
+        """Puts a board at another place in the row, away, or back. One always stays."""
+        with self.lock:
+            k, names = self.kept(), [x["name"] for x in self.row()]
+            name = ask_.get("name")
+            if name not in names:
+                return False
+            if isinstance(ask_.get("away"), bool):
+                k["away"] = [n for n in k["away"] if n != name and n in names] + ([name] if ask_["away"] else [])
+                if len(k["away"]) >= len(names):
+                    return False
+            if isinstance(ask_.get("to"), int):
+                names.remove(name)
+                names.insert(max(0, min(len(names), ask_["to"])), name)
+            self.keep({"order": names, "away": k["away"]})
+        self.told()
+        return True
+
+    def make(self, ask_):
+        """A new board the person asked for: an empty one, or a copy of one to go on from. Returns its name."""
+        old = self.boards.get(ask_.get("from"))
+        if ask_.get("from") and (not old or old.shows):
+            return None
+        with self.lock:
+            stem, k = (old.name if old else "board"), 2 if old else 1
+            stem = re.sub(r"-\d+$", "", stem) if old else stem
+            while (self.top / ("%s-%d" % (stem, k))).exists():
+                k += 1
+            to = self.top / ("%s-%d" % (stem, k)) / "board"
+            if old:
+                with old.lock:
+                    b = old.load()
+                    shutil.copytree(old.folder, to, ignore=shutil.ignore_patterns(".server", "*.tmp"))
+                says, was = SAYS[b["lang"]], b["title"]
+                b["title"], say = "%s \u00b7 %d" % (re.sub(r" \u00b7 \d+$", "", was), k), says["copy"] % was
+            else:
+                to.mkdir(parents=True)
+                lang = "zh" if ask_.get("lang") == "zh" else "en"
+                b, say = outline.blank(SAYS[lang]["blank"], lang, self.top), SAYS[lang]["new"]
+            b["rev"] += 1
+            b.update(log=[{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "you", "say": say, "on": ""}], waiting=False, picked=False, read=b["rev"] - 1, given=b["rev"] - 1)
+            Board(to).save(b)
+            if old:  # it stands next to the one it came from
+                k = self.kept()
+                k["order"].insert(k["order"].index(old.name) + 1 if old.name in k["order"] else len(k["order"]), to.parent.name)
+                self.keep(k)
+        self.gather()
+        return next((n for n, x in self.boards.items() if x.folder == to.resolve()), None)
 
 
 def under(nodes, nid, top):
@@ -291,6 +490,10 @@ def apply(b, change):
             b["axes"] = op.get("axes") or {}
         elif kind == "views":
             b["views"] = op.get("views") or []
+        elif kind == "title":
+            if not isinstance(op.get("title"), str) or not op["title"].strip():
+                return "a board has a title"
+            b["title"] = flat(op["title"])[:120]
         elif kind == "unlink":
             b["links"] = [y for y in b["links"] if y["id"] != nid]
         else:
@@ -320,12 +523,32 @@ class Handler(BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         hosts = {"%s:%d" % (h, port) for h in (HOST, "localhost")}
         origin, token = self.headers.get("Origin"), self.headers.get("X-Board")
-        return self.headers.get("Host") in hosts and (origin is None or origin in {"http://" + h for h in hosts}) and (token is None or token == self.server.token)
+        return self.headers.get("Host") in hosts and (origin is None or origin in {"http://" + h for h in hosts}) and (token is None or token in self.server.room.tokens())
+
+    def about(self):
+        """The board a request is about, and the path on that board. A command names its board by its token, a page by where it is."""
+        room, path, token = self.server.room, self.path.split("?")[0], self.headers.get("X-Board")
+        if token:
+            return room.tokens().get(token), path
+        if not room.top:
+            return room.boards[""], path
+        name, slash, rest = path[1:].partition("/")
+        return room.boards.get(urllib.parse.unquote(name)), slash + rest
+
+    def send_on(self, to):
+        self.reply(302, Location=to + ("?" + self.path.partition("?")[2] if "?" in self.path else ""))
 
     def do_GET(self):
-        path, board = self.path.split("?")[0], self.server.board
         if not self.allowed():
             return self.reply(403)
+        (board, path), room = self.about(), self.server.room
+        if room.top and board is None:
+            if self.headers.get("X-Board"):
+                return self.events(None, True) if path == "/events" else self.json(200, {"boards": room.row()})
+            name = room.first()
+            return self.send_on("/%s/" % urllib.parse.quote(name)) if self.path.split("?")[0] == "/" and name else self.reply(404)
+        if not path:
+            return self.send_on(board.path())
         if path == "/":
             html = (HERE / "board.html").read_text(encoding="utf-8").replace(MARK, script(board.state()))
             return self.reply(200, html.encode("utf-8"), "text/html; charset=utf-8")
@@ -359,11 +582,16 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(206, part.read(last_ - first + 1), TYPES[kind], Accept_Ranges="bytes", Content_Range="bytes %d-%d/%d" % (first, last_, size), **headers)
 
     def events(self, board, agent):
-        q = queue.Queue()
-        board.listeners.append(q)
+        """What happens, as it happens: on one board, or for an agent on all boards of the row."""
+        q, room = queue.Queue(), self.server.room
+        agents = board.agents if board else room.agents
+        heard = [board] if board else list(room.boards.values())
+        if board:
+            board.listeners.append(q)
         if agent:
-            board.agents.append(q)
-            board.tell({"agent": True})
+            agents.append(q)
+            for b in heard:
+                b.tell({"agent": True})
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -379,21 +607,21 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass
         finally:
-            board.listeners.remove(q)
+            if board:
+                board.listeners.remove(q)
             if agent:
-                board.agents.remove(q)
-                board.tell({"agent": bool(board.agents)})
+                agents.remove(q)
+                for b in heard:
+                    b.tell({"agent": b.heard()})
 
     def do_POST(self):
         if not self.allowed():
             return self.reply(403)
-        if self.path == "/stop" and self.headers.get("X-Board"):
-            self.json(200, {})
-            threading.Thread(target=self.server.shutdown).start()
-            return
-        if self.path == "/drop" and self.server.board.shows:
-            return self.take()
-        if self.path not in ("/change", "/go"):
+        (board, path), room = self.about(), self.server.room
+        whole = room.top and self.path in ("/.new", "/.row") and self.path
+        if path == "/drop" and board and board.shows:
+            return self.take(board)
+        if not whole and path not in ("/change", "/go", "/stop") or path == "/stop" and not self.headers.get("X-Board") or path in ("/change", "/go") and not board:
             return self.reply(404)
         try:
             n = int(self.headers.get("Content-Length", "0"))
@@ -404,19 +632,32 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400)
         if not isinstance(change, dict):
             return self.reply(400)
-        if self.path == "/go":
+        if path == "/stop":
+            if change.get("moved"):
+                for b in list(room.boards.values()):
+                    b.tell({"moved": change["moved"]})
+                time.sleep(0.2)  # until the pages have been told
+            self.json(200, {})
+            threading.Thread(target=self.server.shutdown).start()
+            return None
+        if whole == "/.new":
+            name = room.make(change)
+            return self.json(200 if name else 409, {"url": name and room.boards[name].path()})
+        if whole:
+            return self.json(200 if room.arrange(change) else 409, {})
+        if path == "/go":
             url = start(change.get("dir"))
             return self.json(200 if url else 404, {"url": url})
-        rev, problem = self.server.board.commit(change)
+        rev, problem = board.commit(change)
         self.json(409 if problem else 200, {"rev": rev, "problem": problem})
 
-    def take(self):
+    def take(self, board):
         """A file the person dropped on the board goes into the folder it shows, under a name nothing else has."""
         name = Path(urllib.parse.unquote(self.headers.get("X-Name", ""))).name
         n = int(self.headers.get("Content-Length") or 0)
         if not name or name.startswith(".") or Path(name).suffix.lower() not in pages.SHOWN or not 0 < n <= DROP:
             return self.reply(413)
-        to, k = self.server.board.shows / name, 1
+        to, k = board.shows / name, 1
         while True:
             try:
                 fd = os.open(str(to), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)  # never over a file or a link that is there
@@ -426,7 +667,7 @@ class Handler(BaseHTTPRequestHandler):
                 to = to.with_name("%s-%d%s" % (Path(name).stem, k, Path(name).suffix))
         with os.fdopen(fd, "wb") as f:
             f.write(self.rfile.read(n))
-        self.server.board.follow()
+        board.follow()
         self.json(200, {"path": to.name})
 
     def log_message(self, *args):
@@ -463,25 +704,33 @@ def origin(folder, b):
         print("%d choices and notes were in the folder's .html-canvas when it was first opened here." % b["taken"])
 
 
-def remember(folder, title, port):
-    """Notes a board in the list of this machine. A board is still served when the list cannot be written."""
+def remember(opened, port):
+    """Notes boards, as (folder, title), in the list of this machine. A board is still served when the list cannot be written."""
     try:
         HOME.mkdir(parents=True, exist_ok=True)
-        rest = {k: v for k, v in known().items() if k != str(folder) and (Path(k) / "board.json").is_file()}
+        new = {str(folder): {"title": title, "at": time.strftime("%Y-%m-%d %H:%M"), "port": port} for folder, title in opened}
+        rest = {k: v for k, v in known().items() if k not in new and ((Path(k) / "board.json").is_file() or (Path(k) / ROW).is_file())}
         fd, tmp = tempfile.mkstemp(dir=str(HOME), suffix=".tmp")
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump({str(folder): {"title": title, "at": time.strftime("%Y-%m-%d %H:%M"), "port": port}, **rest}, f, ensure_ascii=False, indent=1)
+            json.dump({**new, **rest}, f, ensure_ascii=False, indent=1)
         os.replace(tmp, HOME / "boards.json")
     except OSError as e:
         print("the list of boards was not written: %s" % (e.strerror or e), flush=True)
 
 
+def write_server(folder, port, token, path="/", top=None):
+    """Notes beside a board where it is open, for the commands."""
+    fd = os.open(str(folder / ".server"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(dict({"port": port, "token": token, "path": path}, **({"with": str(top)} if top else {})), f)
+
+
 def address(folder):
     """Where a board is open, or None."""
     try:
-        port = json.loads((folder / ".server").read_text())["port"]
-        socket.create_connection((HOST, port), 0.3).close()
-        return "http://%s:%d/" % (HOST, port)
+        at = json.loads((folder / ".server").read_text())
+        socket.create_connection((HOST, at["port"]), 0.3).close()
+        return "http://%s:%d%s" % (HOST, at["port"], at.get("path", "/"))
     except (OSError, ValueError, KeyError):
         return None
 
@@ -526,10 +775,10 @@ def ask(folder, path, value=None):
         return None
 
 
-def serve(folder, port):
-    running = ask(folder, "/board")
-    if running:
-        print("already open at http://%s:%d/" % (HOST, json.loads((folder / ".server").read_text())["port"]), flush=True)
+def serve(folder, port, together=False):
+    """Serves one board, or with `together` all the boards that stand in a folder."""
+    if ask(folder, "/board"):
+        print("already open at %s" % address(folder), flush=True)
         return 0
     if port is None:
         port = usual(folder)
@@ -538,45 +787,60 @@ def serve(folder, port):
     except OSError:
         server = ThreadingHTTPServer((HOST, 0), Handler)  # the port is taken: any free one will do
     server.daemon_threads = True
-    server.board, server.token = Board(folder), secrets.token_hex(8)
-    fd = os.open(str(folder / ".server"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump({"port": server.server_address[1], "token": server.token}, f)
+    server.room = room = Room(folder) if together else Room().one(folder)
+    room.at = server.server_address[1]
     signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
-    board = server.board
-    if board.shows:
-        board.follow()
-    remember(folder, board.load()["title"], server.server_address[1])
-    if port and server.server_address[1] != port:
+    alone = room.boards.get("")
+    write_server(folder, room.at, alone.token if alone else room.token)
+    if port and room.at != port:
         print("port %d is taken; this board is at" % port, flush=True)
-    print("http://%s:%d/" % (HOST, server.server_address[1]), flush=True)
 
     def watch():
-        """Follows the folder of pages while somebody looks, and ends a server that nobody needs."""
-        last_, told = time.monotonic(), ""
+        """Follows the folders of pages while somebody looks, takes in boards that were built since, and ends a server that nobody needs."""
+        last_, told, k = time.monotonic(), "", 0
         while True:
             time.sleep(WATCH)
-            if board.listeners:
+            k += 1
+            open_ = [b for b in list(room.boards.values()) if b.listeners]
+            if open_ or room.agents:
                 last_ = time.monotonic()
-                if board.shows:
-                    try:
-                        board.follow()
-                        told = ""
-                    except (OSError, ValueError) as e:  # a file went away while it was read: the next look finds the folder as it is
-                        if str(e) != told:
-                            told = str(e)
-                            print("the folder could not be read: %s" % e, file=sys.stderr, flush=True)
+                try:
+                    for b in open_:
+                        if b.shows:
+                            b.follow()
+                    if together and k % 3 == 0:
+                        room.gather()
+                    told = ""
+                except (OSError, ValueError) as e:  # a file went away while it was read: the next look finds the folder as it is
+                    if str(e) != told:
+                        told = str(e)
+                        print("the folder could not be read: %s" % e, file=sys.stderr, flush=True)
             elif time.monotonic() - last_ > IDLE:
                 server.shutdown()
                 return
-    threading.Thread(target=watch, daemon=True).start()
+    running = threading.Thread(target=server.serve_forever, daemon=True)
+    running.start()
     try:
-        server.serve_forever()
+        if alone:
+            if alone.shows:
+                alone.follow()
+            remember([(folder, alone.load()["title"])], room.at)
+            print("http://%s:%d/" % (HOST, room.at), flush=True)
+        else:
+            room.gather()
+            remember([(folder, folder.name)], room.at)
+            print("http://%s:%d/" % (HOST, room.at), flush=True)
+            for x in room.row():
+                print("  %s  %s  %s" % (room.boards[x["name"]].path(), flat(x["title"]), room.boards[x["name"]].folder), flush=True)
+        threading.Thread(target=watch, daemon=True).start()
+        while running.is_alive():
+            running.join(1)
     except KeyboardInterrupt:
-        pass
+        server.shutdown()
     finally:
         server.server_close()
-        (folder / ".server").unlink(missing_ok=True)
+        for f in [folder] + [b.folder for b in room.boards.values()]:
+            (f / ".server").unlink(missing_ok=True)
     return 0
 
 
@@ -639,11 +903,15 @@ def send(folder, change):
         sys.exit("refused: %s" % answer["problem"])
 
 
+def held(folder):
+    """The boards a command is about: one, or all that stand in a folder."""
+    return [folder] if (folder / "board.json").is_file() else list(standing(folder).values())
+
+
 def wait(folder):
-    """Returns once the person has handed over. Outlives a restart of the server."""
+    """Returns once the person has handed over, on this board or on one of those in the folder. Outlives a restart of the server."""
     def handed():
-        b = Board(folder).load()
-        return b.get("waiting") and not b.get("picked")
+        return [f for f in held(folder) for b in [Board(f).load()] if b.get("waiting") and not b.get("picked")]
     while not handed():
         try:
             at = json.loads((folder / ".server").read_text())
@@ -656,24 +924,35 @@ def wait(folder):
                         break
         except (OSError, ValueError, KeyError):
             time.sleep(1)
-    send(folder, {"ops": [], "picked": True})
+    for f in handed():
+        send(f, {"ops": [], "picked": True})
 
 
 def read(folder, everything):
-    b = Board(folder).load()
-    origin(folder, b)
-    lines = []
-    for e in b["log"]:
-        if e["by"] != "you" or (not everything and e["rev"] <= b.get("read", 0)):
+    """Prints what the person did. With several boards, under the title and the folder of each on which something happened."""
+    several, some = not (folder / "board.json").is_file(), False
+    for f in held(folder):
+        b = Board(f).load()
+        lines = []
+        for e in b["log"]:
+            if e["by"] != "you" or (not everything and e["rev"] <= b.get("read", 0)):
+                continue
+            if lines and e["say"].endswith(lines[-1]["say"]) and e["say"] != lines[-1]["say"] and e["say"].startswith(("Undo: ", "撤销：")):
+                lines.pop()  # done and undone: nothing happened
+            else:
+                lines.append(e)
+        if several and not lines and not b.get("waiting"):
             continue
-        if lines and e["say"].endswith(lines[-1]["say"]) and e["say"] != lines[-1]["say"] and e["say"].startswith(("Undo: ", "撤销：")):
-            lines.pop()  # done and undone: nothing happened
-        else:
-            lines.append(e)
-    print("\n".join("%s  %s%s" % (e["at"], flat(e["say"]), "  [%s]" % e["on"] if e.get("on") else "") for e in lines) or "nothing new")
-    if b.get("waiting"):
-        print("The person is waiting for an answer.")
-    send(folder, {"ops": [], "read": b["rev"]})
+        if several:
+            print("%s%s\n  %s" % ("\n" if some else "", flat(b["title"]), f))
+        some = True
+        origin(f, b)
+        print("\n".join("%s  %s%s" % (e["at"], flat(e["say"]), "  [%s]" % e["on"] if e.get("on") else "") for e in lines) or "nothing new")
+        if b.get("waiting"):
+            print("The person is waiting for an answer.")
+        send(f, {"ops": [], "read": b["rev"]})
+    if not some:
+        print("nothing new")
 
 
 def label(n):
@@ -681,6 +960,10 @@ def label(n):
 
 
 def show(folder):
+    if not (folder / "board.json").is_file():
+        for name, f in standing(folder).items():
+            print("%s  %s\n  %s" % (name, flat(Board(f).load()["title"]), f))
+        return
     b = Board(folder).load()
     origin(folder, b)
     nodes, kids = b["nodes"], {}
@@ -969,12 +1252,18 @@ def main(argv):
         return show_folder(folder, a)
     if (folder / pages.STATE / "board.json").is_file():
         folder = folder / pages.STATE
-    own(folder)
     _, problem = load(folder / "board.json")
-    if problem:
+    row = standing(folder) if problem and folder.is_dir() else {}
+    if problem and not row:
         sys.exit("no board in %s; build.py makes one" % folder)
+    if row and a.cmd not in ("serve", "wait", "read", "show", "stop"):
+        sys.exit("%s holds %d boards; `%s` takes the folder of one:\n%s" % (folder, len(row), a.cmd, "\n".join("  %s" % f for f in row.values())))
+    if not row:
+        own(folder)
+    elif (folder / ".server").is_symlink() or (folder / ROW).is_symlink():
+        sys.exit("%s has a link in place of a file of its own" % folder)
     if a.cmd == "serve":
-        return serve(folder, a.port)
+        return serve(folder, a.port, bool(row))
     if a.cmd in ("wait", "read"):
         if a.cmd == "wait":
             wait(folder)
@@ -982,6 +1271,9 @@ def main(argv):
     elif a.cmd == "show":
         show(folder)
     elif a.cmd == "stop":
+        beside = json.loads((folder / ".server").read_text()).get("with") if (folder / ".server").is_file() else None
+        if beside and ask(folder, "/board"):
+            sys.exit("this board is open together with others; `stop` takes their folder: %s" % beside)
         print("stopped" if ask(folder, "/stop", {}) is not None else "not running")
     elif a.cmd == "export":
         export(folder, a.out)
