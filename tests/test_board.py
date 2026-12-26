@@ -217,6 +217,15 @@ OVERLAPS = """() => { const e = [...document.querySelectorAll('.n:not([hidden])'
   return o; }"""
 
 
+# Words that a line runs over or behind: each line is walked along in small steps and held against every line of text.
+STRUCK = """() => { const z = new DOMMatrix(getComputedStyle(document.getElementById('world')).transform).a, words = [], hit = new Set();
+  document.querySelectorAll('.n:not([hidden]), .sign, .lab.word').forEach(e => { const all = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let t = all.nextNode(); t; t = all.nextNode()) { const r = document.createRange(); r.selectNodeContents(t);
+    if (t.data.trim()) for (const q of r.getClientRects()) if (q.width > 2) words.push([q.left + 1, q.top + 4 * z, q.right - 1, q.bottom - 4 * z, t.data.slice(0, 20)]); } });
+  document.querySelectorAll('#over path[data-way]').forEach(p => { const m = p.getScreenCTM(), n = p.getTotalLength();
+    for (let j = 0; j <= n; j += 5) { const q = p.getPointAtLength(j), x = q.x * m.a + m.e, y = q.y * m.d + m.f; words.forEach(r => { if (x > r[0] && x < r[2] && y > r[1] && y < r[3]) hit.add(p.dataset.way + ' over ' + r[4]); }); } });
+  return [...hit]; }"""
+
+
 class Browser(Case):
     """A board opened in a browser."""
 
@@ -573,7 +582,7 @@ class InTheBrowser(Browser):
     def test_page_cannot_leave_for_another_address(self):
         self.serve()
         self.put_page("""<script>location.href="http://127.0.0.1:9/"</script>""")
-        page = self.browser.new_page()
+        page = self.browser.new_page(viewport={"width": 1440, "height": 900})
         self.addCleanup(page.close)
         with page.expect_console_message(lambda m: "frame-src" in m.text, timeout=20000):
             page.goto(self.url)
@@ -933,6 +942,62 @@ class Tree(Browser):
         self.assertLess(self.box(page, "free")["x"], self.box(page, "all")["x"], "what carries it is to the left")
         self.assertGreater(self.box(page, "four")["y"], self.box(page, "free")["y"], "what speaks against it is below")
         self.assertAlmostEqual(self.box(page, "nospeech")["x"], self.box(page, "leave")["x"], delta=1, msg="what belongs to it is a list")
+
+    def lit(self, page):
+        return set(page.evaluate("() => [...document.querySelectorAll('.lit')].map(e => e.dataset.id)"))
+
+    def test_picked_out_idea_shows_its_chain_from_the_words_to_the_question(self):
+        page = self.open()
+        self.thing(page, "free").click()
+        self.assertLessEqual({"src-talk", "free", "all", "ten", "want"}, self.lit(page), "what it rests on and all that follows from it")
+        self.assertLessEqual({"four", "notsmall"}, self.lit(page), "what speaks against it and against what follows")
+        self.assertFalse({"surprise", "ask", "money"} & self.lit(page), "what only stands beside it")
+
+    def test_chain_shows_the_question_at_which_it_begins(self):
+        page = self.open()
+        self.thing(page, "hide").click()
+        self.assertLessEqual({"surprise", "want", "fuss", "dadsaid"}, self.lit(page))
+        self.assertNotIn("all", self.lit(page))
+
+    def test_chain_holds_while_the_pointer_and_the_board_move(self):
+        page = self.open()
+        lines = "() => [...document.querySelectorAll('#over path[data-held]')].map(p => p.dataset.held).sort()"
+        self.thing(page, "free").click()
+        lit, held = self.lit(page), page.evaluate(lines)
+        self.assertIn("t|free", held)
+        self.thing(page, "ten").hover()
+        page.mouse.wheel(60, 80)
+        page.wait_for_timeout(200)  # longer than the pointer has to rest on an idea before its lines answer
+        self.assertEqual((self.lit(page), page.evaluate(lines)), (lit, held))
+        page.keyboard.press("Escape")
+        self.assertEqual((self.lit(page), page.evaluate(lines)), (set(), []))
+
+    def test_picked_out_line_shows_what_leads_to_it_and_what_follows(self):
+        page = self.open()
+        page.keyboard.press("f")
+        page.evaluate("() => document.querySelector('.hit[data-l$=\"aim\"][data-l^=\"all\"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+        self.assertLessEqual({"free", "all", "aim", "want"}, self.lit(page))
+        self.assertNotIn("ten", self.lit(page))
+
+    def test_no_line_runs_through_words(self):
+        page = self.open()
+        self.assertEqual(page.evaluate(STRUCK), [])
+        for k, nid in enumerate(("all", "tomout", "album", "s-home", "want")):
+            with self.subTest(nid):
+                self.thing(page, nid).dispatch_event("click", {"clientX": 40 * k})
+                self.assertEqual(page.evaluate(STRUCK), [])
+                page.keyboard.press("Escape")
+
+    def test_whole_chain_comes_into_the_window_and_back(self):
+        page = self.open(size=(1000, 800))
+        self.thing(page, "ten").click()
+        where = "() => document.getElementById('world').style.transform"
+        before = page.evaluate(where)
+        page.keyboard.press("c")
+        for nid in self.lit(page) - {"src-talk", "src-chat"}:
+            expect(self.thing(page, nid)).to_be_in_viewport(ratio=.99)
+        page.keyboard.press("c")
+        self.assertEqual(page.evaluate(where), before)
 
     def test_other_word_puts_an_idea_on_the_other_side(self):
         page = self.open()

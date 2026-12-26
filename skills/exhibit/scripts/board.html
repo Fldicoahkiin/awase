@@ -12,7 +12,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#121417;--cell:#171A1E;--dot:#2B2F35;--text:#ECEEF1;--label:#C2C8D0;--sub:#979FAA;--card:#1B1E23;--border:#2F343B;--border2:#59616C;--soft:#262A31;--yes:#4FC78E;--no:#F07F72;--pin:#F58BB5;--pinbg:#3A1F2C;--act:#ECEEF1;--onact:#17191C;
  --c0:#7FAAF5;--c1:#4FC9A4;--c2:#E5A84B;--c3:#AB95F7;--c4:#5FC3DE;--c5:#B9C45A;--c6:#DB8FD6;--c9:#F58BB5;--tint:24%;color-scheme:dark}}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;--beat:110ms}
 body{overflow:hidden;background:var(--bg);color:var(--text);font:400 15px/1.55 var(--ff);-webkit-font-smoothing:antialiased}
 button,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -25,8 +25,8 @@ body:not(.whole) .far .sign.across{font-size:26px}
 #view.pan{cursor:grabbing}
 #world{position:absolute;left:0;top:0;width:1000px;height:0;transform-origin:0 0}
 svg.w{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
-svg.w path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-svg.w path,svg.w circle{transition:opacity 120ms}
+svg.w path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:calc(var(--sw,2)*var(--hz,1)*1px)}
+svg.w path,svg.w circle{transition:opacity 140ms,stroke 140ms}
 svg.w .hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
 #over{z-index:4}
 
@@ -52,13 +52,20 @@ svg.w .hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:point
 .leaf.out .key,.leaf.out .text{text-decoration:line-through!important;color:var(--sub)}.idea.leaf.prop{border:0}.leaf.writing .text{display:block;min-width:180px;min-height:1.6em}.leaf.writing .tags,.leaf.writing p{display:none}
 .leaf.set{background:var(--cell)}.leaf.set:hover{background:var(--card)}.leaf.sel{background:var(--card)!important;box-shadow:0 0 0 1.5px var(--text)!important}
 .tree .n.dim,.ways .n.dim{opacity:1}
+/* What stands in the chain that is picked out. It takes on its colour one step after another, away from where the click was. */
+.tree .leaf,.tree .limb,.tree .said mark{transition:background-color 160ms,box-shadow 160ms}
+.pinned .lit,.pinned .lit mark{transition-delay:calc(var(--hop,0)*var(--beat))!important}
+.tree .leaf.lit{background:color-mix(in srgb,var(--c) 9%,var(--bg));box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 45%,var(--bg))}
+.tree .limb.lit .key{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.tree .said.lit .txt{box-shadow:-10px 0 0 -7px var(--c)}
+@media (prefers-reduced-motion:reduce){.pinned .lit,.pinned .lit mark{transition-delay:0s!important}}
 .tree .leaf .port{right:auto;left:14px;top:auto;bottom:-7px;margin:0;width:13px;height:13px}
 .zone0{font-size:24px;font-weight:650;color:var(--sub);line-height:1.3}
 .ground{border-radius:18px;background:var(--cell)}
 .ways .leaf{max-width:var(--lw);text-align:center}.ways .leaf.sel{text-align:left}.is-cell.leaf,.is-head.leaf{max-width:210px;text-align:center}.is-head.leaf{max-width:280px;text-align:left}.is-cell .key,.is-cell .text{text-wrap:balance!important}.ways .leaf.is-head,.ways .leaf.is-head{max-width:var(--hw)}.leaf.is-head .key,.leaf.is-aim .key{font-size:18px;font-weight:650}.leaf.is-cell .key{font-size:15px;font-weight:500}.ways .leaf.is-aim{max-width:270px}.leaf.is-find{box-shadow:0 0 0 1.5px var(--c)}.leaf.miss .key,.leaf.miss .text{color:var(--no)}.ways .leaf.quoted,.ways .leaf.is-ground{max-width:var(--gw);text-align:left}
 .own-words span{display:block}.own-words{font-family:var(--raw)}.own-words small{margin-left:8px;font-size:13px;color:var(--sub);font-family:var(--ff)}.leaf.is-aside.quoted .key{color:var(--sub);font-size:14px}.leaf.is-ground.quoted .row{display:inline!important}.leaf.is-ground.quoted .own-words,.leaf.is-ground.quoted .own-words span:last-child{display:inline}.leaf.is-ground.quoted .key,.leaf.is-ground.quoted .text{display:none}.leaf.is-ground.quoted.writing .key{display:inline}.leaf.writing .own-words{display:none}.leaf.out .own-words{text-decoration:line-through;color:var(--sub)}
-.ways .port{display:none!important}.cell.bare{background:none}.cell.over,.cell.bare.over{background:color-mix(in srgb,var(--c3) 16%,transparent)}.sign.gate{text-align:center;font-size:16px;white-space:nowrap;background:var(--bg);padding:0 6px;border-radius:5px;z-index:1}.sign.gate.left{text-align:left;background:var(--bg);padding-right:8px;z-index:1}.sign.opt.mid{text-align:center}.sign.opens{pointer-events:auto;cursor:pointer}.sign.opens:hover{text-decoration:underline;text-underline-offset:4px}.sign.note{font-size:13px;font-weight:400;color:var(--sub)}.sign.none{appearance:none;border:0;background:var(--bg);z-index:1;padding:1px 5px;border-radius:6px;text-align:center;pointer-events:auto;font-size:14px;font-weight:400;color:var(--sub)}.sign.none:hover{color:var(--text)}svg.w text{fill:var(--text);font:600 14px var(--ff);text-anchor:middle}
-.lab.word{border:0;background:var(--bg);padding:0 5px;font-size:12.5px;line-height:18px;border-radius:5px;font-weight:500}
+.ways .port{display:none!important}.cell.bare{background:none}.cell.over,.cell.bare.over{background:color-mix(in srgb,var(--c3) 16%,transparent)}.sign.gate{text-align:center;font-size:16px;white-space:nowrap;background:var(--bg);padding:0 6px;border-radius:5px;z-index:1}.sign.gate.left{text-align:left;background:var(--bg);padding-right:8px;z-index:1}.sign.opt.mid{text-align:center}.sign.opens{pointer-events:auto;cursor:pointer}.sign.opens:hover{text-decoration:underline;text-underline-offset:4px}.sign.note{font-size:13px;font-weight:400;color:var(--sub)}.sign.none{appearance:none;border:0;background:var(--bg);z-index:1;padding:1px 5px;border-radius:6px;text-align:center;pointer-events:auto;font-size:14px;font-weight:400;color:var(--sub)}.sign.none:hover{color:var(--text)}
+.lab.word{border:0;background:none;padding:0;font-size:12.5px;line-height:16px;font-weight:600;transition:color 140ms}.afar .lab.word{visibility:hidden}
 
 .idea,.work{background:var(--card);border:1px solid var(--border);border-radius:10px}
 .idea:hover,.work:hover{border-color:var(--border2)}
@@ -214,10 +221,10 @@ var B=window.BOARD;if(!B)return;
 /* The interface is written in English; a board in another language takes its words from here. */
 var WORDS={zh:{
 "You, ":"你，","You":"你","agent":"agent","“{0}”":"「{0}」","what you said on {0}":"{0} 说的话",
-"What you said":"你说的","word for word":"原话，一字没改","What I understood":"我理解的","in my words":"我的转述，不对就改","What it stands on":"依据","files, output and articles":"文件、输出和文章","What was made":"做出来的","open one to use it here":"点「打开」，在画布里直接用","Not settled":"还没想定的",
+"What you said":"你说的","word for word":"原话，一字没改","What I understood":"我理解的","in my words":"我的转述，不对就改","The whole chain":"看整条","shows all of the chain that is picked out; again, goes back":"把选中的整条链路收进窗口；再按一次回到原处","What it stands on":"依据","files, output and articles":"文件、输出和文章","What was made":"做出来的","open one to use it here":"点「打开」，在画布里直接用","Not settled":"还没想定的",
 "and":"还有","but":"但是","so":"所以","because":"因为","does it":"做到了","misses it":"没做到",
 "Adopt":"采纳","Reject":"弃用","Keep":"保留","Agree":"同意","No":"不对","reading":"我的读法","inference":"我的推断","recommendation":"我的建议","dotted: the agent's own step":"带点线的，是 agent 自己推断的",
-"waits for you":"等你定","or":"或者","supports":"支持","shows all of it at once; goes back to where it opened":"一次看全；回到刚打开的地方","Click an idea":"点一条","lights up what it is tied to; what can be done with it is in the bar below":"亮出它牵着的线；能做什么，在底下那条里","Click a number":"点号码","goes to the words an idea rests on":"去看这一条依据的原话","in a statement, and the idea that rests on it is picked out":"选中靠它撑着的那一条","Drag an idea":"拖一条","beside another: to the right it follows, to the left it supports, below it speaks against":"放到另一条右边是接着它，左边是支持它，下面是反对它","agree, no, edit, say something, on the idea picked out":"对选中的那条：同意、不对、改字、说一句","go on from an idea, join it to another":"往后接一条，连到另一条","go to what lies there; Enter picks it out":"往那边走；回车选中","walks through from the start; goes to the next thing that waits for you":"从头走一遍；去下一条等你定的","to the right":"往右","to the left":"往左","above":"往上","below":"往下","Let it grow":"往哪边长","“{0}” now grows {1}":"让「{0}」{1}长","what follows, to the right":"接着的，往右","what carries it, from the left":"撑着它的，从左边来","what speaks against it, below":"反对它的，在下面","another possibility, a fork":"另一种可能，分叉","belongs to it, close under it":"属于它的，紧挨在下面","Let go: “{0}”, {1} …":"松手：「{0}」，{1}……","To the one it goes on from":"和前一条的关系","the words it rests on, {0}":"它依据的原话 {0}","Not part of this question":"这个问题没用到的","holds":"站得住","does not hold":"站不住","not known yet":"还不知道","not looked at":"还没看过","Pulls another way":"和它有出入的","Choose it":"选这个","chose “{0}”":"选了「{0}」","Say what you know here":"把你知道的写在这里","Holds here?":"在这儿站得住吗","“{0}” no longer says whether it holds":"「{0}」不再说站不站得住","As a table":"看成表格","As ways":"看成几条路","answered":"回了你","was in “{0}”":"原来在「{0}」","yours":"你写的","paraphrase":"转述，不是原文","Open the page":"打开原文","Open “{0}”":"打开「{0}」","You settled":"你定的","Hand this to the agent":"就这样，交给 agent","Settle it":"就这样","settled in “{0}”: {1}":"在「{0}」里定了：{1}","took back what was settled in “{0}”":"收回在「{0}」里定的","search it for “{0}”":"在页面里搜「{0}」","not checked against a copy":"没有对照存档核过","what I saw, with no output to keep":"我看到的，没有留下输出",
+"waits for you":"等你定","or":"或者","supports":"支持","shows all of it at once; goes back to where it opened":"一次看全；回到刚打开的地方","Click an idea":"点一条","lights up its whole chain, from the words to the conclusion, until you let it go; what can be done with it is in the bar below":"亮出它的整条链路：从原话一直到结论，看到你放开为止；能做什么，在底下那条里","Click a number":"点号码","goes to the words an idea rests on":"去看这一条依据的原话","in a statement, and the idea that rests on it is picked out":"选中靠它撑着的那一条","Drag an idea":"拖一条","beside another: to the right it follows, to the left it supports, below it speaks against":"放到另一条右边是接着它，左边是支持它，下面是反对它","agree, no, edit, say something, on the idea picked out":"对选中的那条：同意、不对、改字、说一句","go on from an idea, join it to another":"往后接一条，连到另一条","go to what lies there; Enter picks it out":"往那边走；回车选中","walks through from the start; goes to the next thing that waits for you":"从头走一遍；去下一条等你定的","to the right":"往右","to the left":"往左","above":"往上","below":"往下","Let it grow":"往哪边长","“{0}” now grows {1}":"让「{0}」{1}长","what follows, to the right":"接着的，往右","what carries it, from the left":"撑着它的，从左边来","what speaks against it, below":"反对它的，在下面","another possibility, a fork":"另一种可能，分叉","belongs to it, close under it":"属于它的，紧挨在下面","Let go: “{0}”, {1} …":"松手：「{0}」，{1}……","To the one it goes on from":"和前一条的关系","the words it rests on, {0}":"它依据的原话 {0}","Not part of this question":"这个问题没用到的","holds":"站得住","does not hold":"站不住","not known yet":"还不知道","not looked at":"还没看过","Pulls another way":"和它有出入的","Choose it":"选这个","chose “{0}”":"选了「{0}」","Say what you know here":"把你知道的写在这里","Holds here?":"在这儿站得住吗","“{0}” no longer says whether it holds":"「{0}」不再说站不站得住","As a table":"看成表格","As ways":"看成几条路","answered":"回了你","was in “{0}”":"原来在「{0}」","yours":"你写的","paraphrase":"转述，不是原文","Open the page":"打开原文","Open “{0}”":"打开「{0}」","You settled":"你定的","Hand this to the agent":"就这样，交给 agent","Settle it":"就这样","settled in “{0}”: {1}":"在「{0}」里定了：{1}","took back what was settled in “{0}”":"收回在「{0}」里定的","search it for “{0}”":"在页面里搜「{0}」","not checked against a copy":"没有对照存档核过","what I saw, with no output to keep":"我看到的，没有留下输出",
 "Pull a line from “{0}”":"从「{0}」拉一条线","Open":"打开","Enlarge":"看大图","Note":"批注","Click the spot you mean":"点画框里要说的那个位置","remove":"去掉",
 "Why: ":"理由 ","Against: ":"反对的理由 ","You changed this. It said: “{0}”":"你改过这句。agent 原来写的是：「{0}」","The agent would write: ":"agent 想改成：","It would rest on: ":"换成依据 ","Take it":"换上","Keep mine":"不换","Keep it":"留下","Drop it":"不要","Take off":"拿掉","Edit":"改字","Add below":"在下面加一条","Back to “{0}”":"放回「{0}」","From the one before":"和上一条","Say something to the agent":"跟 agent 说一句","What is wrong? The agent will read it":"哪里不对？写给 agent","Send":"说","Remove this line":"去掉这条线","Let go to put it under {0}":"松手，归到{0}","moved “{0}” from {1} to {2}":"把「{0}」从{1}挪到{2}","put “{0}” under {1}":"把「{0}」归到{1}","This page is not there any more: {0}":"这个页面不在了：{0}","What about this spot?":"这里怎么了","Save":"记下",
 "+ Add":"＋ 加一条","Undo":"撤销","Zoom out":"缩小","Zoom in":"放大","Back to 100%":"回到 100%","See all":"看全","How it works":"怎么用","Map":"缩略图","Make it an idea":"拿出来，当一条","Show the agent":"让 agent 看一眼","Copy my changes":"复制我的改动","Copy":"复制","Copied":"已复制","Close":"关闭","Go":"去看","Close it":"收起来",
@@ -455,17 +462,16 @@ function alone(o){
 }
 /* The ways, and what they run through. A broken line and a hollow mark stand for what the agent added itself; the line is thick once the person has chosen. */
 function crossed(g){
-  var v=g.v,R=parts(v),f=hov||sel,me=f&&(f===g.g?null:R.is[f])||null,up=g.up,D=lanes(v.down),K=v.id+"|";if(me&&me.k==="aim")me=null;
+  var v=g.v,R=parts(v),f=sel||hov,me=f&&(f===g.g?null:R.is[f])||null,up=g.up,D=lanes(v.down),K=v.id+"|";if(me&&me.k==="aim")me=null;if(!me&&pin&&!(sel&&(sel===g.g||R.is[sel])))me={k:"far"};
   var low=.3;
   function path(to,k,d,c,w,op,dash){line(to,K+k,"path",{d:d,stroke:c,"stroke-width":w,opacity:op,"stroke-dasharray":dash||"none"});}
-  function on_(a,d){return !me?1:me.k==="aside"?low:(a==null||a===me.a||me.k==="ground"&&d!=null&&d===me.d)&&(d==null||d===me.d||me.k==="head"||me.k==="cell"&&a!=null&&a===me.a)?1:low;}
+  function on_(a,d){return !me?1:me.k==="aside"||me.k==="far"?low:(a==null||a===me.a||me.k==="ground"&&d!=null&&d===me.d)&&(d==null||d===me.d||me.k==="head"||me.k==="cell"&&a!=null&&a===me.a)?1:low;}
   function dot(k,x,y,rad,fill,c,op,dash){line(over,K+k,"circle",{cx:x,cy:y,r:rad,fill:fill,stroke:c,"stroke-width":2,opacity:op,"stroke-dasharray":dash||"none"});}
   function pt(at,t){return up?[at,t]:[t,at];}
   function mv(p){return p[0]+" "+p[1];}
   if(!up&&!g.g)D.forEach(function(d){R.ground[d.id].forEach(function(i){var b=at(i),n=node(i);if(!b)return;var x=b.x+b.w+2,y=b.y+b.h/2,x1=g.wl+8,x2=g.cx-g.aw/2-8,m=(x2-x1)*.5,no=n.verdict==="disagree";path(wires,"w|"+i,"M"+x+" "+y+"H"+Math.max(x,x1)+"C"+(x1+m)+" "+y+" "+(x2-m)+" "+g.cy+" "+x2+" "+g.cy,g.hues[d.id],1.9,no?.15:(me&&me.k==="head"?low:on_(null,d.id))*.9,own_(n)?"3 5":"");});});
-  if(g.g){ // what matters comes from an idea in another place: the line runs from there to the gate
-    D.forEach(function(d){var q=g.gates.filter(function(z){return z.id===d.id;})[0];R.ground[d.id].forEach(function(i){var b=at(i),n=node(i),lit_=f===i||me&&me.d===d.id;if(!b||!q)return;var x2=up?q.lo-6:q.at,y2=up?q.at-20:q.lo-33,x1=b.x+b.w/2,y1=b.y+b.h+2,dn=y2>y1;if(!dn)y1=b.y-2;var m=Math.max(50,Math.abs(y2-y1)*.5)*(dn?1:-1);if(up&&Math.abs(x2-x1)>Math.abs(y2-y1)*2){x1=x2>b.x+b.w?b.x+b.w+2:b.x-2;y1=b.y+b.h/2;var h=(x2-x1)*.5;path(wires,"w|"+i,"M"+x1+" "+y1+"C"+(x1+h)+" "+y1+" "+(x2-Math.abs(h))+" "+y2+" "+x2+" "+y2,g.hues[d.id],lit_?2.4:1.5,n.verdict==="disagree"?.12:lit_?1:.4,"");}else path(wires,"w|"+i,"M"+x1+" "+y1+"C"+x1+" "+(y1+m)+" "+(up?x2-60:x2)+" "+(up?y2:y2-m)+" "+x2+" "+y2,g.hues[d.id],lit_?2.4:1.5,n.verdict==="disagree"?.12:lit_?1:.4,"");});});
-    var hd=at(g.g);if(hd)path(wires,"trunk","M"+g.cx+" "+(hd.y+hd.h+4)+"V"+(g.cy-13),color(g.g),2.4,.9);
+  if(g.g){
+    var hd=at(g.g);if(hd)path(wires,"trunk","M"+g.cx+" "+(hd.y+hd.h+4)+"V"+(g.cy-13),color(g.g),2.4,me&&me.k==="far"?.4:.9);
   }
   if(!up)R.aside.forEach(function(i){var b=!g.g&&at(i);if(b)path(wires,"w|"+i,"M"+(b.x+b.w+4)+" "+(b.y+b.h/2)+"c40 0 50 -14 72 -34","var(--sub)",1.6,me&&me.a==null&&me.k==="aside"||!me?.9:low,"3 5");});
   if(!up&&!g.g)path(wires,"trunk","M"+(g.cx-g.aw/2-8)+" "+g.cy+"H"+(g.cx-13),"var(--text)",1.9,1);
@@ -481,7 +487,7 @@ function crossed(g){
       path(wires,"s|"+k,"M"+mv(pt(x,from))+"L"+mv(pt(x,q.at-gap)),c,w,fade*on_(row.id),dash=mine||r.r==="open"&&!r.by?"3 6":"");from=q.at+gap;
       if(r.r==="yes")dot("y|"+k,p[0],p[1],kept?6.5:5,mine?"var(--bg)":hue,hue,op);
       else if(r.r==="no")path(over,"n|"+k,"M"+(p[0]-5.5)+" "+(p[1]-5.5)+"l11 11m0 -11l-11 11","var(--no)",2.6,op);
-      else if(r.r==="open"){dot("o|"+k,p[0],p[1],11,"var(--bg)",hue,op,"4 3");var t=line(over,K+"q|"+k,"text",{x:p[0],y:p[1]+5,opacity:op});if(t.textContent!=="?")t.textContent="?";}
+      else if(r.r==="open"){dot("o|"+k,p[0],p[1],11,"var(--bg)",hue,op,"4 3");path(over,"q|"+k,"M"+(p[0]-3.1)+" "+(p[1]-2.4)+"c0 -4.3 6.4 -4.2 6.4 -.2c0 2.5 -3.2 2.3 -3.2 4.6m0 3.4v.1","var(--text)",1.9,op);}
     });
     var tail=up?row.low+18:g.end-(row.on?0:12);path(wires,"e|"+row.id,"M"+mv(pt(x,from))+"L"+mv(pt(x,tail)),c,w,fade*on_(row.id),row.on?"":dash);
     if(kept)path(over,"k|"+row.id,up?"M"+(x-7)+" "+(tail-8)+"L"+x+" "+tail+"L"+(x+7)+" "+(tail-8):"M"+(tail-8)+" "+(x-7)+"L"+tail+" "+x+"L"+(tail-8)+" "+(x+7),c,w,fade*on_(row.id));
@@ -497,7 +503,8 @@ function crossed(g){
    Where an idea stands follows from what it does to the one it goes on from. What follows from it goes on to the right, what carries it comes in from the left,
    what speaks against it stands below and faces it, other possibilities fork, and what belongs to it stands close under it. No shape is chosen for a group: it is what its ideas do. */
 var SIDE={so:"right",or:"right",because:"left",but:"down",and:"under"},SIDES=["right","left","down","up"],OF={right:"so",left:"because",down:"but",under:"and",up:null},PX=62;
-function reachOf(d){return d==="left"?Math.max(PX,len(ALONG.because,12.5)+48):PX;}
+/* How far apart two ideas stand: room for the word on a level stretch of the line, and for the line to bend. */
+function reachOf(d){return Math.max(PX,!worded()?0:(d==="left"?len(ALONG.because,12.5):Math.max(len(ALONG.so,12.5),len(ALONG.or,12.5)))+60);}
 /* How far below its top the lines of a thing begin and end. */
 function anchor(i,h){return node(i)&&node(i).kind==="page"?Math.min(h/2,60):Math.min(h/2,17);}
 function sideOf(n){return n.kind==="page"?"right":SIDE[n.rel]||(SIDES.indexOf(n.side)>=0?n.side:"right");}
@@ -608,6 +615,7 @@ function plane(o){
   // a group goes before the one whose heading it is let go at, or to the end
   placed_.filter(function(q){return q.g;}).forEach(function(q,j,l){S.push({parent:"G",side:null,rel:null,a:l[j-1]&&l[j-1].g,b:q.g,index:"g"+j,x:q.x,y:q.y,w:200});if(j===l.length-1)S.push({parent:"G",side:null,rel:null,a:q.g,index:"g-",x:q.x,y:q.y+q.h+60,w:200});});
   out.filter(function(n){return n.off.from==="P";}).forEach(function(n){way[n.id]={p:null};var c=block(n.id);shifted(c.l,n.off.x,n.off.y);var k=0;while(k++<400&&c.l.some(function(q){return !q.slot&&taken.some(function(t){return hit(q,t);});}))shifted(c.l,0,24);put(c.l);});
+  Object.keys(way).forEach(function(k){var c=way[k].top;if(c)way[k].high=c.l.reduce(function(m,q){return q.slot||q.cell||q.way?m:Math.min(m,q.y);},1e9)-(P[k]?P[k].y:0);});
   var deep_=0;taken.forEach(function(q){deep_=Math.max(deep_,q.y+q.h);});var raw=sources(deep_,-150);Object.assign(P,raw.P);H=H.concat(raw.H);
   return {P:P,S:S,C:C,H:H,home:home_,taken:taken,way:way,rails:rails,picts:picts,areas:placed_,raw:raw};
 }
@@ -623,62 +631,209 @@ function sources(high,right){
   return {P:P,H:H,x:x0-26,right:right+26,low:low};
 }
 /* The lines between ideas. What a line looks like says what it does: an arrow goes to what follows, one that comes in carries the idea it ends at, a bar stops at what is spoken against,
-   an open ring is where possibilities part. A full line belongs to what stands on words or a source, a broken one to what the agent added itself. */
-function limbs(on){
-  var back_0=.28;
-  function P_(k,d,c,w,o,dash,to){line(to||wires,k,"path",{d:d,stroke:c,"stroke-width":w,opacity:o,"stroke-dasharray":dash||"none"});}
-  function tip(k,x,y,dx,dy,c,o){P_(k,"M"+(x-dx*7-dy*5)+" "+(y-dy*7-dx*5)+"L"+x+" "+y+"L"+(x-dx*7+dy*5)+" "+(y-dy*7+dx*5),c,1.9,o,"",over);}
-  Object.keys(shape.rails||{}).forEach(function(g){var a=at(g),l=(shape.rails[g]||[]).filter(function(i){return at(i)&&shape.way[i].d==="rail"&&!shape.way[i].over;});if(a&&l.length&&!lies[g]){var b=at(l[l.length-1]);P_("rail|"+g,"M"+(a.x+9)+" "+(a.y+a.h+2)+"V"+(b.y+Math.min(b.h/2,16)-9),color(g),2.6,on&&!on[g]?back_0:.9);}});
-  var many={};Object.keys(shape.way||{}).forEach(function(i){var q=shape.way[i],k=q.p+q.d;many[k]=(many[k]||0)+1;});
+   an open ring is where possibilities part. A full line belongs to what stands on words or a source, a broken one to what the agent added itself.
+   A line starts where the words of the one end and stops where the words of the other begin. On its way it is whole: its word stands above it, and it goes round what it does not touch. */
+function endOf(i,a){var s=size[i],t=s&&s.t||a.w;return a.x+Math.min(a.w,t);}
+function swing(x1,y1,x2,y2){if(Math.abs(y1-y2)<1.5)return "H"+x2;var m=(x2-x1)*.55;return "C"+(x1+m)+" "+y1+" "+(x2-m)+" "+y2+" "+x2+" "+y2;}
+function arrow(x,y,dx,dy){return "M"+(x-dx*7-dy*5)+" "+(y-dy*7-dx*5)+"L"+x+" "+y+"L"+(x-dx*7+dy*5)+" "+(y-dy*7+dx*5);}
+function bar(x,y,dx,dy){return "M"+(x-dy*8)+" "+(y-dx*8)+"L"+(x+dy*8)+" "+(y+dx*8);}
+/* The line of one idea, drawn between where the two stand: `d` its way, `start` the thing it is drawn from, `tip` its head, `ring` where possibilities part, `say` the place of its word. */
+function limb(i,spot){
+  var q=shape.way[i],b=spot(i),a=q.p&&spot(q.p),n=node(i),r=n&&n.rel;if(!a||!b||!n)return null;
+  var W=r&&REL[r]?len(ALONG[r],12.5):0,ya=a.y+anchor(q.p,a.h),yb=b.y+anchor(i,b.h),far=reachOf(q.d),x1,x2,o={start:q.p,w:2.2,long:W};
+  if(q.d==="rail"){
+    if(lies[q.p])return null;var x0=a.x+9,y0=a.y+a.h+3;
+    if(q.over){var yt=b.y+Math.min(q.high||0,0)-12,cx=b.x+Math.min(28,b.w/2);o.d=bend([[x0,y0],[x0,yt],[cx,yt],[cx,b.y-3]],14);o.strip=[x0-6,y0,x0+6,yt];}
+    else{o.d=bend([[x0,y0],[x0,yb],[b.x+1,yb]],12);o.strip=[x0-6,y0,x0+6,yb];}
+    o.w=2.4;return o;
+  }
+  if(q.d==="on"){x1=b.x-(W?W+28:44);o.d="M"+x1+" "+yb+"H"+(b.x-4);o.tip=arrow(b.x-3,yb,1,0);o.plain=1;if(W)o.say=[x1+W/2+4,yb-10];return o;}
+  if(q.d==="right"){
+    x1=endOf(q.p,a)+8;x2=b.x-(r==="so"||r==="or"?5:2);if(r==="or"){o.ring=[x1+4,ya];x1+=8;}
+    if(q.rise){var up_=b.y-q.rise,cx_=b.x+Math.min(28,b.w/2),xs=Math.max(x1+14,a.x+a.w+16);o.d=bend([[x1,ya],[xs,ya],[xs,up_],[cx_,up_],[cx_,b.y-4]],12);if(r==="so")o.tip=arrow(cx_,b.y-3,0,1);if(W)o.say=[xs+18+W/2,up_-9];return o;}
+    var to=W?b.x-W-18:b.x-12,from_=Math.max(x1,Math.min(a.x+a.w+2,to-24));o.d="M"+x1+" "+ya+"H"+from_+swing(from_,ya,to,yb)+"H"+x2;
+    if(r==="so")o.tip=arrow(x2+1,yb,1,0);if(W)o.say=[to+W/2+3,yb-9];o.zone=[a.x+a.w,Math.min(ya,yb)-20,b.x,Math.max(ya,yb)+4];return o;
+  }
+  if(q.d==="left"){
+    x1=endOf(i,b)+8;x2=a.x-6;o.start=i;
+    if(q.rise){var ul=b.y-q.rise,cl=b.x+Math.min(28,b.w/2);o.d=bend([[cl,b.y-3],[cl,ul],[a.x-26,ul],[a.x-26,ya],[x2,ya]],12);if(r)o.tip=arrow(x2+1,ya,1,0);if(W)o.say=[cl+16+W/2,ul-9];return o;}
+    var on=Math.max(x1+4,a.x-far+(W?W+12:8));o.d="M"+x1+" "+yb+"H"+on+swing(on,yb,x2-(Math.abs(ya-yb)<1.5?0:6),ya)+"H"+x2;
+    if(r==="because")o.tip=arrow(x2+1,ya,1,0);if(W)o.say=[on-W/2-3,yb-9];o.zone=[a.x-far,Math.min(ya,yb)-20,a.x,Math.max(ya,yb)+4];return o;
+  }
+  if(q.d==="under"){var xu=a.x+10;o.d=bend([[xu,a.y+a.h-1],[xu,yb],[b.x+3,yb]],7);o.w=1.6;return o;}
+  // against, or simply below or above
+  var no=r==="but",up=q.d==="up",hung=!up&&twigs(q.p).some(function(k){return shape.way[k.id]&&shape.way[k.id].d==="under";});o.start=i;if(no)o.no=1;
+  if(hung){var xl=a.x-14,ye=a.y+Math.max(a.h-9,Math.min(a.h/2+6,30));o.d=bend([[b.x-1,yb],[xl,yb],[xl,ye],[a.x-(no?5:1),ye]],10);if(no)o.tip=bar(a.x-4,ye,1,0);if(W)o.say=[b.x-W/2-6,yb-10];return o;}
+  x2=b.x+Math.min(26,b.w/2);x1=Math.max(a.x+14,Math.min(a.x+a.w-14,x2));var y1=up?a.y-3:a.y+a.h+(no?7:3),y2=up?b.y+b.h+3:b.y-3,level=y2+(up?14:-14);
+  o.d=Math.abs(x1-x2)<1.5?"M"+x2+" "+y2+"V"+y1:bend([[x2,y2],[x2,level],[x1,level],[x1,y1]],12);if(no)o.tip=bar(x1,y1,0,1);if(W)o.say=Math.abs(x1-x2)<1.5?[x2+W/2+9,(y1+y2)/2]:[(x1+x2)/2,level-10];return o;
+}
+/* How a line stands to the chain that is held: 2 in it, -1 beside it; 1 when the pointer is at one of its ends; 0 when nothing is picked out. */
+function tone(k){return pin?pin.e[k]?2:peek&&peek.e[k]?1:-1:peek&&peek.e[k]?1:0;}
+function faint(c,k){return k>99?c:"color-mix(in srgb,"+c+" "+k+"%,var(--bg))";}
+/* Draws a line. One in the chain steps back with the others and is drawn a second time on top, and that one runs on from the end where the chain was picked up, so that the eye is led along the reasoning. */
+function thread(k,o,c,dash){
+  var t=tone(k),s,e,tk,fresh_;if(o.no)c="var(--no)";s=faint(c,t<0||t===2?22:t===1?pin?60:100:o.rest||100);
+  if(t<2||!o.asked)line(low_,k,"path",{"data-way":k,d:o.d,stroke:s,"stroke-width":o.w+(t===1?.9:0),"stroke-dasharray":dash||"none"});
+  if(o.tip)line(low_,"tt|"+k,"path",{d:o.tip,stroke:s,"stroke-width":o.no?2.8:2.1,"stroke-dasharray":"none"});
+  if(t===2){
+    tk="z|"+k;fresh_=!pool[tk];e=line(high_,tk,"path",{"data-held":k,d:o.d,stroke:c,"stroke-width":o.w+(pin.e[k].h<1?1.4:pin.e[k].h<2?.9:.5),"stroke-dasharray":dash||"none"});if(fresh_)runs(e,pin.e[k].h,pin.e[k].from!==o.start,dash);
+    if(o.tip){fresh_=!pool["zt|"+k];e=line(high_,"zt|"+k,"path",{d:o.tip,stroke:c,"stroke-width":o.no?3.2:2.8,"stroke-dasharray":"none"});if(fresh_)comes(e,pin.e[k].h);}
+  }
+  if(o.ring)line(high_,"or|"+o.start,"circle",{cx:o.ring[0],cy:o.ring[1],r:4,fill:"var(--bg)",stroke:t<0&&!(pool["or|"+o.start]&&pool["or|"+o.start]._pass===pass&&pool["or|"+o.start]._.stroke===c)?s:c,"stroke-width":2});
+  return t;
+}
+var BEAT=110;
+function runs(e,h,back,dash){
+  if(still.matches||!e.animate||!e.getTotalLength)return;var L=e.getTotalLength(),p="",n;if(!L)return;
+  if(dash){n=Math.min(400,Math.ceil(L/8));for(var j=0;j<n;j++)p+="3 5 ";p+="0 "+(L+12);L=n*8;}else p=L+" "+(L+12);
+  e.animate([{strokeDasharray:p,strokeDashoffset:back?-L-6:L+6},{strokeDasharray:p,strokeDashoffset:0}],{duration:Math.min(420,170+L*.3),delay:Math.min(h,6)*BEAT,easing:"cubic-bezier(.3,0,.2,1)",fill:"backwards"});
+}
+function comes(e,h){if(!still.matches&&e.animate)e.animate([{opacity:0},{opacity:1}],{duration:120,delay:Math.min(h,6)*BEAT+(h?150:60),fill:"backwards"});}
+function limbs(){
   Object.keys(shape.way||{}).forEach(function(i){
-    var q=shape.way[i],b=at(i),a=q.p&&at(q.p),n=node(i);if(!a||!b||drag&&drag.set[i])return;
-    var c=n.kind==="page"?"var(--c9)":color(i),r=n.rel,o=on?on[i]&&on[q.p]?1:back_0:.9,dash=own_(n)?"3 5":"",w=2,ya=a.y+anchor(q.p,a.h),yb=b.y+anchor(i,b.h),x1,x2,m,mx,my;
-    if(q.d==="rail"){if(lies[q.p])return;
-      if(q.over){var yt=b.y,cx=b.x+Math.min(28,b.w/2);yt=q.top?q.top.y0:0;P_("t|"+i,bend([[a.x+9,a.y+a.h+2],[a.x+9,b.y-14],[cx,b.y-14],[cx,b.y-2]]),c,2.4,o,dash);return;}
-      P_("t|"+i,"M"+(a.x+9)+" "+(yb-10)+"Q"+(a.x+9)+" "+yb+" "+(a.x+19)+" "+yb+"H"+(b.x-1),c,2.4,o,dash);return;}
-    if(q.d==="on"){x1=q.x1||b.x-50;var wd=ALONG[r]?16+len(ALONG[r],12.5):0;P_("t|"+i,"M"+(b.x-46-wd)+" "+yb+"H"+(b.x-3),"var(--label)",1.9,o,dash);tip("tt|"+i,b.x-2,yb,1,0,"var(--label)",o);if(wd)word("r-"+i,ALONG[r],b.x-24-wd/2,yb,"var(--label)",o);return;}
-    if(q.d==="right"){
-      x1=a.x+a.w+(r==="or"?9:2);x2=b.x-(r==="so"?4:2);m=(x2-x1)*.55;
-      if(q.rise){var up_=b.y-q.rise,cx_=b.x+Math.min(28,b.w/2);P_("t|"+i,bend([[x1,ya],[x1+16,ya],[x1+16,up_],[cx_,up_],[cx_,b.y-3]]),c,w,o,dash);if(r==="so")tip("tt|"+i,cx_,b.y-2,0,1,c,o);if(r==="or")line(over,"or|"+q.p,"circle",{cx:a.x+a.w+5,cy:ya,r:4,fill:"var(--bg)",stroke:c,"stroke-width":1.8,opacity:o});if(r&&REL[r])word("r-"+i,ALONG[r],(x1+16+cx_)/2,up_,c,o);return;}
-      P_("t|"+i,"M"+x1+" "+ya+"C"+(x1+m)+" "+ya+" "+(x2-m)+" "+yb+" "+x2+" "+yb,c,w,o,dash);
-      if(r==="so")tip("tt|"+i,x2+1,yb,1,0,c,o);if(r==="or")line(over,"or|"+q.p,"circle",{cx:a.x+a.w+5,cy:ya,r:4,fill:"var(--bg)",stroke:c,"stroke-width":1.8,opacity:o});mx=(x1+x2)/2;my=(ya+yb)/2;if(many[q.p+q.d]>1&&r){mx=x2-10-len(ALONG[r],12.5)/2;my=yb;}
-    }else if(q.d==="left"){
-      x1=b.x+b.w+2;x2=a.x-4;m=(x2-x1)*.55;
-      if(q.rise){var ul=b.y-q.rise,cl=b.x+Math.min(28,b.w/2);P_("t|"+i,bend([[cl,b.y-3],[cl,ul],[x2-20,ul],[x2-20,ya],[x2,ya]]),c,w,o,dash);tip("tt|"+i,x2+1,ya,1,0,c,o);if(r&&REL[r])word("r-"+i,ALONG[r],(cl+x2-20)/2,ul,c,o);return;}
-      P_("t|"+i,"M"+x1+" "+yb+"C"+(x1+m)+" "+yb+" "+(x2-m)+" "+ya+" "+x2+" "+ya,c,w,o,dash);tip("tt|"+i,x2+1,ya,1,0,c,o);mx=(x1+x2)/2;my=(ya+yb)/2;if(many[q.p+q.d]>1){mx=x1+12+len(ALONG.because,12.5)/2;my=yb;}
-    }else if(q.d==="under"){P_("t|"+i,"M"+(a.x+10)+" "+(a.y+a.h-1)+"V"+(yb-6)+"Q"+(a.x+10)+" "+yb+" "+(a.x+16)+" "+yb+"H"+(b.x+2),c,1.5,o*.8,dash);return;}
-    else{ // against, or simply below or above
-      var no=r==="but",up=q.d==="up";x2=b.x+Math.min(26,b.w/2);x1=Math.max(a.x+14,Math.min(a.x+a.w-14,x2));var y1=up?a.y-(no?5:2):a.y+a.h+(no?6:2),y2=up?b.y+b.h+2:b.y-2;m=(y2-y1)*.5;if(no)c="var(--no)";
-      P_("t|"+i,"M"+x2+" "+y2+"C"+x2+" "+(y2-m)+" "+x1+" "+(y1+m)+" "+x1+" "+y1,c,w,o,dash);if(no)P_("tt|"+i,"M"+(x1-9)+" "+y1+"H"+(x1+9),c,2.6,o,"",over);mx=(x1+x2)/2;my=(y1+y2)/2;
-    }
-    if(r&&REL[r])word("r-"+i,ALONG[r],mx,my,c,o);
+    var q=shape.way[i],n=node(i);if(!q.p||!n||!at(i)||!at(q.p)||drag&&drag.set[i])return;var o=limb(i,at);if(!o)return;
+    var c=n.kind==="page"?"var(--c9)":o.plain?"var(--label)":color(i),t=thread("t|"+i,o,c,own_(n)?"3 5":"");if(o.say)word("r-"+i,ALONG[n.rel],o.say[0],o.say[1],o.no?"var(--no)":c,t<0?.45:1);
   });
-  if(drag&&drag.slot&&goal["*"]&&drag.slot.parent){var g=goal["*"],pa=at(drag.slot.parent);if(pa)P_("graft",curve_(pa,g,drag.slot.side||"right"),"var(--c3)",2.4,1,"5 5");}
+  if(drag&&drag.slot&&goal["*"]&&drag.slot.parent){var g=goal["*"],pa=at(drag.slot.parent);if(pa)line(low_,"graft","path",{d:curve_(pa,g,drag.slot.side||"right"),stroke:"var(--c3)","stroke-width":2.6,"stroke-dasharray":"5 5"});}
 }
 function curve_(a,b,d){var h=d==="right"||d==="left",x1=h?d==="right"?a.x+a.w:a.x:a.x+Math.min(20,a.w/2),y1=h?a.y+Math.min(17,a.h/2):d==="up"?a.y:a.y+a.h,x2=h?d==="right"?b.x:b.x+b.w:b.x+Math.min(20,b.w/2),y2=h?b.y+b.h/2:d==="up"?b.y+b.h:b.y;return "M"+x1+" "+y1+"L"+x2+" "+y2;}
-/* A line between two ideas that stand apart: it leaves and arrives at the sides that face each other. */
-function arc(l,a,b,g){
-  if(l.rel==="because"){var t0=a;a=b;b=t0;}
-  if(node(l.b).kind==="page"&&stem(l.b)===l.a||node(l.b).kind==="page"&&g<1)return;
-  var no=l.rel==="lacks"||l.rel==="but",c=no?"var(--no)":color(l.rel==="because"?l.b:l.a),o=g>0?1:g<0?.12:.5,ax=a.x+a.w/2,bx=b.x+b.w/2,ay=a.y+a.h/2,by=b.y+b.h/2,x1,y1,x2,y2,d,h,mx,my,gapx=b.x>a.x+a.w?b.x-a.x-a.w:a.x>b.x+b.w?a.x-b.x-b.w:0,gapy=b.y>a.y+a.h?b.y-a.y-a.h:a.y>b.y+b.h?a.y-b.y-b.h:0,s;
-  if(gapx>40&&gapx>=gapy*.6){s=b.x>a.x?1:-1;x1=s>0?a.x+a.w+3:a.x-3;x2=s>0?b.x-6:b.x+b.w+6;y1=ay;y2=by;h=Math.max(50,gapx*.45)*s;d="M"+x1+" "+y1+"C"+(x1+h)+" "+y1+" "+(x2-h)+" "+y2+" "+x2+" "+y2;mx=(x1+x2)/2;my=(y1+y2)/2;}
-  else if(gapy>10){s=b.y>a.y?1:-1;x1=ax;x2=bx;y1=s>0?a.y+a.h+3:a.y-3;y2=s>0?b.y-6:b.y+b.h+6;h=Math.max(30,gapy*.45)*s;d="M"+x1+" "+y1+"C"+x1+" "+(y1+h)+" "+x2+" "+(y2-h)+" "+x2+" "+y2;mx=(x1+x2)/2;my=(y1+y2)/2;s=s*2;}
-  else{x1=a.x+a.w+3;x2=b.x+b.w+6;y1=ay;y2=by;h=Math.max(x1,x2)+46;d="M"+x1+" "+y1+"C"+h+" "+y1+" "+h+" "+y2+" "+x2+" "+y2;mx=h-12;my=(y1+y2)/2;s=-1;}
-  line(wires,"l|"+l.id,"path",{d:d,stroke:c,"stroke-width":g>0?2.4:1.5,opacity:o,"stroke-dasharray":"none"});
-  if(l.rel==="but"||l.rel==="lacks")line(over,"a|"+l.id,"path",{d:Math.abs(s)>1?"M"+(x2-8)+" "+y2+"H"+(x2+8):"M"+x2+" "+(y2-8)+"V"+(y2+8),stroke:c,"stroke-width":2.6,opacity:o,"stroke-dasharray":"none"});
-  else{var u=s>0?1:-1,X_=x2,Y_=y2;line(over,"a|"+l.id,"path",{d:Math.abs(s)>1?"M"+(X_-5)+" "+(Y_-u*7)+"L"+X_+" "+Y_+"L"+(X_+5)+" "+(Y_-u*7):"M"+(X_-u*7)+" "+(Y_-5)+"L"+X_+" "+Y_+"L"+(X_-u*7)+" "+(Y_+5),stroke:c,"stroke-width":1.9,opacity:o,"stroke-dasharray":"none"});}
-  var spot=clearOf(d,[mx,my]);mx=spot[0];my=spot[1];mids[l.id]=spot;if(node(l.b).kind!=="page"&&REL[l.rel])word("w-"+l.id,ALONG[l.rel],mx,my,c,o);line(wires,"h|"+l.id,"path",{d:d,"class":"hit","data-l":l.id});
+/* ---- the way of a line between things that stand apart ----
+   It goes through the free space between things, with as few turns as it can, and never behind words. The space is cut at the edges of all things; the way is looked for along these cuts. */
+function mesh(){
+  if(shape.mesh)return shape.mesh;var hard=[],soft=[],spine=[],X_=[],Y_=[],G=9,M=shape.mesh={};
+  function box_(x,y,w,h){hard.push([x-8,y-8,x+w+8,y+h+8]);X_.push(x-G,x+w+G);Y_.push(y-G,y+h+G);}
+  Object.keys(goal).forEach(function(i){var g=goal[i];if(i==="*"||!size[i]||!els[i])return;if(node(i).kind==="group")box_(g.x,g.y-g.h*1.1,g.w*2.1,g.h*2.1);else box_(g.x,g.y,g.w,g.h);});
+  (shape.H||[]).forEach(function(q){if(q.c!=="ground"&&q.t)box_(q.x,q.y,Math.min(q.w,len(q.t,18)+10),q.h||24);});
+  (shape.C||[]).forEach(function(c){soft.push([c.x,c.y,c.x+c.w,c.y+c.h]);});(shape.picts||[]).forEach(function(g){if(g.up||g.g){var b=(shape.areas||[]).filter(function(q){return q.g===g.g;})[0];if(b)soft.push([b.x,b.y,b.x+b.w,b.y+b.h]);}});
+  Object.keys(shape.way||{}).forEach(function(i){var o=limb(i,function(k){return goal[k];});if(!o)return;if(o.zone)soft.push(o.zone);if(o.strip)spine.push(o.strip);if(o.say)hard.push([o.say[0]-o.long/2-5,o.say[1]-9,o.say[0]+o.long/2+5,o.say[1]+9]);});
+  gates_().forEach(function(z){if(z.end.v)Y_.push(z.end.q[1]);else X_.push(z.end.q[0]);});
+  var b=bounds;X_.push(b.x-40,b.x+b.w+40);Y_.push(b.y-40,b.y+b.h+40);
+  function tidy(l){l=l.map(Math.round).sort(function(p,q){return p-q;});return l.filter(function(v,j){return !j||v!==l[j-1];});}
+  var xs=M.xs=tidy(X_),ys=M.ys=tidy(Y_),nx=M.nx=xs.length,ny=ys.length,H=M.H=new Uint8Array(nx*ny).fill(1),V=M.V=new Uint8Array(nx*ny).fill(1);
+  function under(l,v){var a=0,c=l.length;while(a<c){var m=a+c>>1;if(l[m]<v)a=m+1;else c=m;}return a;} // the first not below v
+  function mark(r,put){
+    var x0=under(xs,r[0]),x1=under(xs,r[2]),y0=under(ys,r[1]),y1=under(ys,r[3]),i,j;
+    for(j=y0;j<y1;j++)if(ys[j]>r[1])for(i=Math.max(0,x0-1);i<x1;i++)if(xs[i+1]>r[0])put(H,j*nx+i);
+    for(j=Math.max(0,y0-1);j<y1;j++)if(ys[j+1]>r[1])for(i=x0;i<x1;i++)if(xs[i]>r[0])put(V,j*nx+i);
+  }
+  soft.forEach(function(r){mark(r,function(A,k){A[k]=4;});});hard.forEach(function(r){mark(r,function(A,k){A[k]=0;});});spine.forEach(function(r){mark([r[0]-7,r[1],r[2]+7,r[3]],function(A,k){if(A===V)A[k]=0;});});
+  M.hard=hard;M.spine=spine;M.under=under;M.cost=new Float32Array(nx*ny*2);M.seen=new Int32Array(nx*ny*2);M.prev=new Int32Array(nx*ny*2);M.run=0;return M;
 }
-/* A place on a curve where a word covers nothing. */
-var clearings={};
-function clearOf(d,at0){
-  var k=d+shape._n;if(clearings[k])return clearings[k];var c=(d.match(/-?[\d.]+/g)||[]).map(Number),L=shape.taken||[],best=at0;
-  if(c.length===8)[.5,.42,.58,.34,.66,.26,.74,.18,.82].some(function(t){var u=1-t,x=u*u*u*c[0]+3*u*u*t*c[2]+3*u*t*t*c[4]+t*t*t*c[6],y=u*u*u*c[1]+3*u*u*t*c[3]+3*u*t*t*c[5]+t*t*t*c[7];if(L.some(function(q){return q.x<x+22&&x-22<q.x+q.w&&q.y<y+13&&y-13<q.y+q.h;}))return false;if(Object.keys(spoken).some(function(k){var q=spoken[k];return Math.abs(q[0]-x)<40&&Math.abs(q[1]-y)<18;}))return false;best=[x,y];return true;});
-  if(Object.keys(clearings).length>400)clearings={};return clearings[k]=best;
+/* What matters in a choice comes from ideas in other areas: from each a line runs to the gate where it is asked of every option. */
+function gates_(){
+  var l=[];(shape.picts||[]).forEach(function(g){if(!g.g)return;var R=parts(g.v);lanes(g.v.down).forEach(function(d){var q=g.gates.filter(function(z){return z.id===d.id;})[0];if(!q)return;var x=g.up?q.lo-6:q.at,y=g.up?q.at-20:q.lo-33;
+    (R.ground[d.id]||[]).forEach(function(i){l.push({k:"w|"+g.v.id+"|"+i,from:i,to:"",net:"w"+g.v.id+d.id,c:g.hues[d.id],dash:"",out:node(i).verdict==="disagree",end:g.up?{p:[x,y],q:[x-12,y],c:0}:{p:[x,y],q:[x,y-12],v:1,c:0}});});});});return l;
+}
+/* Where a line can leave or reach a thing: the point at its words, the point in the free space beside it, and whether it goes on level. */
+function ports(i,into,y0){
+  var g=goal[i],n=node(i),y=y0==null?g.y+anchor(i,g.h):y0,t=endOf(i,g),tail=into?6:8,l=[];
+  if(n.kind==="source")return [{p:[g.x+g.w,y],q:[g.x+g.w+9,y],c:0}];
+  l.push({p:[t+tail,y],q:[g.x+g.w+9,y],c:into?70:twigs(i).some(function(k){return sideOf(k)==="right";})?60:0},{p:[g.x+Math.min(26,g.w/2),g.y+g.h+(into?5:3)],q:[g.x+Math.min(26,g.w/2),g.y+g.h+9],v:1,c:into?60:10});
+  if(into){var w=shape.way&&shape.way[i],low=twigs(i).some(function(k){var d=sideOf(k);return d==="under"||d==="down";}),busy=w&&w.p||twigs(i).some(function(k){return sideOf(k)==="left";});l.push({p:[g.x-5,y],q:[g.x-9,y],c:busy?160:0},{p:[g.x+Math.min(26,g.w/2),g.y-4],q:[g.x+Math.min(26,g.w/2),g.y-9],v:1,c:w&&(w.over||w.d==="down")?120:10});if(low)l[1].c+=90;}
+  return l;
+}
+/* A way found before the dragging began, as long as its two ends stand where they did. */
+function kept_(k,from,to){var h=shape.held;return h.routes[k]&&[from,to].every(function(i){var a=h.at[i],b=goal[i];return !i||a&&b&&a.x===b.x&&a.y===b.y;})?h.routes[k]:null;}
+function route(from,to,y0,end){
+  var M=mesh(),k=from+">"+(end?end.p.join():to)+">"+(y0||""),R=shape.routes||(shape.routes={});if(R[k]!==undefined)return R[k];if(shape.held)return kept_(k,from,to);
+  var xs=M.xs,ys=M.ys,nx=M.nx,ny=ys.length,run=++M.run,cost=M.cost,seen=M.seen,prev=M.prev,heap=[],TURN=46,ends={},A=ports(from,false,y0),Z_=end?[end]:ports(to,true),aims=Z_.map(function(z){return z.q;}),done=-1;
+  /* the two cuts beside a point in the free space, on the line on which it lies */
+  function beside(z){
+    var x=Math.round(z.q[0]),y=Math.round(z.q[1]),l=[],i,j;
+    if(!z.v){i=M.under(xs,x);if(xs[i]!==x)return l;j=M.under(ys,y);if(ys[j]===y)l.push([i,j,0]);else if(j>0&&j<ny&&M.V[(j-1)*nx+i])l.push([i,j-1,Math.abs(y-ys[j-1])],[i,j,Math.abs(ys[j]-y)]);}
+    else{j=M.under(ys,y);if(ys[j]!==y)return l;i=M.under(xs,x);if(xs[i]===x)l.push([i,j,0]);else if(i>0&&i<nx&&M.H[j*nx+i-1])l.push([i-1,j,Math.abs(x-xs[i-1])],[i,j,Math.abs(xs[i]-x)]);}
+    return l;
+  }
+  function guess(i,j){var m=1e9;for(var q=0;q<aims.length;q++)m=Math.min(m,Math.abs(xs[i]-aims[q][0])+Math.abs(ys[j]-aims[q][1]));return m;}
+  function push(f,s){var c=heap.length;heap.push([f,s]);while(c){var p=c-1>>1;if(heap[p][0]<=heap[c][0])break;var t=heap[p];heap[p]=heap[c];heap[c]=t;c=p;}}
+  function pop(){var top_=heap[0],e=heap.pop();if(heap.length){heap[0]=e;var c=0;for(;;){var l=2*c+1,r=l+1,m=c;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===c)break;var t=heap[m];heap[m]=heap[c];heap[c]=t;c=m;}}return top_;}
+  function reach_(s,c,p){if(seen[s]===run&&cost[s]<=c)return;seen[s]=run;cost[s]=c;prev[s]=p;var u=s>>1;push(c+guess(u%nx,Math.floor(u/nx)),s);}
+  A.forEach(function(z,a){beside(z).forEach(function(b){var along=b[2]?z.v?0:1:z.v?1:0;reach_((b[1]*nx+b[0])*2+along,b[2]+z.c+(b[2]?TURN:0),-1-a);});});
+  Z_.forEach(function(z,a){beside(z).forEach(function(b){var u=b[1]*nx+b[0];(ends[u]=ends[u]||[]).push({a:a,c:b[2]+z.c,v:b[2]?z.v?0:1:z.v?1:0,turn:b[2]?TURN:0});});});
+  var best=1e9,at_=-1,which=-1,tries=0;
+  while(heap.length&&tries++<120000){
+    var e=pop(),s=e[1],c=cost[s],u=s>>1,d=s&1,i=u%nx,j=(u-i)/nx;if(e[0]>c+guess(i,j)+.01)continue;if(e[0]>=best)break;
+    (ends[u]||[]).forEach(function(z){var f=c+z.c+z.turn+(z.v!==d?TURN:0);if(f<best){best=f;at_=s;which=z.a;}});
+    if(i<nx-1&&M.H[u])reach_((u+1)*2,c+(xs[i+1]-xs[i])*M.H[u]+(d?TURN:0),s);if(i&&M.H[u-1])reach_((u-1)*2,c+(xs[i]-xs[i-1])*M.H[u-1]+(d?TURN:0),s);
+    if(j<ny-1&&M.V[u])reach_((u+nx)*2+1,c+(ys[j+1]-ys[j])*M.V[u]+(d?0:TURN),s);if(j&&M.V[u-nx])reach_((u-nx)*2+1,c+(ys[j]-ys[j-1])*M.V[u-nx]+(d?0:TURN),s);
+  }
+  if(at_<0)return R[k]=null;
+  var P=[Z_[which].p,Z_[which].q],s1=at_;while(s1>=0){u=s1>>1;P.push([xs[u%nx],ys[Math.floor(u/nx)]]);s1=prev[s1];}P.push(A[-1-s1].q,A[-1-s1].p);P.reverse();
+  return R[k]={P:iron(middle(plain(P),M),M)};
+}
+/* Leaves out the points at which a way does not turn. */
+function plain(P){
+  var o=[];P.forEach(function(p){var l=o.length;if(l&&Math.abs(o[l-1][0]-p[0])<1.1&&Math.abs(o[l-1][1]-p[1])<1.1)return;
+    if(l>1&&(Math.abs(o[l-2][0]-o[l-1][0])<1.1&&Math.abs(o[l-1][0]-p[0])<1.1||Math.abs(o[l-2][1]-o[l-1][1])<1.1&&Math.abs(o[l-1][1]-p[1])<1.1))o[l-1]=p.slice();else o.push(p.slice());});return o;
+}
+/* Moves each stretch of a way into the middle of the gap it goes through, or a little away from the thing it goes along. */
+function middle(P,M){
+  for(var i=1;i<P.length-2;i++){
+    var a=P[i],b=P[i+1],v=Math.abs(a[0]-b[0])<1.1,k=v?0:1,l=1-k,lo=Math.min(a[l],b[l]),hi=Math.max(a[l],b[l]),c=a[k],L=-1e9,R=1e9;
+    M.hard.forEach(function(r){if(r[l]>=hi+1||r[l+2]<=lo-1)return;if(r[k+2]<=c+1)L=Math.max(L,r[k+2]);else if(r[k]>=c-1)R=Math.min(R,r[k]);});if(v)M.spine.forEach(function(r){if(r[1]>=hi||r[3]<=lo)return;if(r[2]<=c+1)L=Math.max(L,r[2]);else if(r[0]>=c-1)R=Math.min(R,r[0]);});
+    var to=R-L<60?(L+R)/2:c-L<14?L+14:R-c<14?R-14:c;
+    // the stretches at the two ends stay where the words are
+    if(i===1&&Math.abs(P[0][k]-to)<4||i===P.length-3&&Math.abs(P[P.length-1][k]-to)<4)continue;a[k]=b[k]=to;
+  }
+  return P;
+}
+/* Takes out a small step to the side where the way can run straight on. */
+function iron(P,M){
+  function free_(a,b){var x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);return !M.hard.some(function(r){return r[0]+3<x1&&x0<r[2]-3&&r[1]+3<y1&&y0<r[3]-3;});}
+  for(var i=1,n=0;i<P.length-2&&n<40;i++,n++){
+    var a=P[i-1],b=P[i],c=P[i+1],d=P[i+2],k=Math.abs(b[0]-c[0])<1.1?1:0;if(Math.abs(b[k]-c[k])>40||Math.abs(a[k]-b[k])>1.1||Math.abs(c[k]-d[k])>1.1||(b[1-k]-a[1-k])*(d[1-k]-c[1-k])<=0)continue;
+    var on=d.slice(),back=a.slice(),e=P[i+3],z=P[i-2];on[k]=b[k];back[k]=c[k];
+    if(e&&i+3<P.length&&free_(a,on)&&free_(on,e)&&Math.abs(on[k]-e[k])>7)P.splice(i,3,on);else if(z&&free_(back,d)&&free_(z,back)&&Math.abs(back[k]-z[k])>7)P.splice(i-1,3,back);else continue;i=0;
+  }
+  return P;
+}
+/* Lines that leave or reach a thing at the same spot stand a little apart there. */
+function fan(list){
+  var E=[];list.forEach(function(w){[[0,1],[w.P.length-1,w.P.length-2]].forEach(function(j){var a=w.P[j[0]],b=w.P[j[1]];E.push({w:w,j:j,k:Math.abs(a[0]-b[0])<1.1?0:1,at:a.slice()});});});
+  E.forEach(function(e){if(e.done)return;var g=E.filter(function(q){return q.k===e.k&&Math.abs(q.at[0]-e.at[0])<12&&Math.abs(q.at[1]-e.at[1])<12&&Math.abs(q.at[e.k]-e.at[e.k])<4;}),nets=[];g.forEach(function(q){q.done=1;if(nets.indexOf(q.w.net)<0)nets.push(q.w.net);});if(nets.length<2)return;
+    // in the order in which they turn off, so that they do not cross
+    nets.sort(function(m,n){function off(net){var q=g.filter(function(z){return z.w.net===net;})[0],P=q.w.P,s=q.j[0]?-1:1,c=P[q.j[1]+s];return c?c[q.k]-q.at[q.k]:0;}return off(m)-off(n);});
+    var gap=Math.min(9,16/(nets.length-1));g.forEach(function(q){if(q.w.P.length<3)return;var d=(nets.indexOf(q.w.net)-(nets.length-1)/2)*gap;q.w.P[q.j[0]][q.k]+=d;q.w.P[q.j[1]][q.k]+=d;});});
+}
+/* Ways of different lines that share a gap run side by side. */
+function apart(list){
+  var S=[];list.forEach(function(w,n){for(var i=1;i<w.P.length-2;i++){var a=w.P[i],b=w.P[i+1],v=Math.abs(a[0]-b[0])<1.1,l=v?1:0;S.push({w:w,i:i,v:v,c:a[v?0:1],lo:Math.min(a[l],b[l]),hi:Math.max(a[l],b[l]),net:w.net});}});
+  S.sort(function(p,q){return p.v-q.v||p.c-q.c;});var used_=[];
+  S.forEach(function(s,j){if(used_[j])return;var g=[s],grew=true;used_[j]=1;while(grew){grew=false;S.forEach(function(t,m){if(!used_[m]&&t.v===s.v&&g.some(function(q){return Math.abs(q.c-t.c)<5&&q.lo<t.hi&&t.lo<q.hi;})){used_[m]=1;g.push(t);grew=true;}});}
+    var nets=[];g.forEach(function(q){if(nets.indexOf(q.net)<0)nets.push(q.net);});if(nets.length<2)return;nets.sort();var gap=Math.min(6,18/(nets.length-1));
+    g.forEach(function(q){var k=q.v?0:1,d=(nets.indexOf(q.net)-(nets.length-1)/2)*gap;q.w.P[q.i][k]=q.w.P[q.i+1][k]=q.c+d;});});
+}
+/* The lines between things that stand apart, all that are to be seen now: those that join ideas always, those from the words to an idea when the chain or the pointer asks for them. */
+function trails(){
+  var want=[],sig=shape._n+"|";
+  all("idea").forEach(function(n){if(!goal[n.id]||drag&&drag.set[n.id])return;(n.quotes||[]).forEach(function(q,j){
+    var k="q|"+n.id+"|"+j,s=goal[q.src];if(!s||tone(k)<1)return;var m=marks[q.src+"|"+n.id],y=m?m.y+2:20;want.push({k:k,from:q.src,to:n.id,y0:s.y+y,x0:m?s.x+m.x:null,net:n.id,c:color(n.id),dash:""});});});
+  B.links.forEach(function(l){
+    var a=l.rel==="because"?l.b:l.a,b=a===l.a?l.b:l.a,k="l|"+l.id;if(!goal[a]||!goal[b]||a===b||drag&&(drag.set[a]||drag.set[b]))return;if(node(l.b).kind==="page"&&(stem(l.b)===l.a||tone(k)<1))return;
+    want.push({k:k,from:a,to:b,net:k,l:l,no:l.rel==="lacks"||l.rel==="but",c:color(a)});});
+  gates_().forEach(function(w){if(goal[w.from]&&!(drag&&drag.set[w.from]))want.push(w);});
+  sig+=want.map(function(w){return w.k;}).join();if(shape.trailed!==sig){shape.trailed=sig;shape.trails=want.map(function(w){var r=route(w.from,w.to,w.y0,w.end);if(r){w.P=r.P.map(function(p){return p.slice();});}return w;});var ok=shape.trails.filter(function(w){return w.P;});apart(ok);fan(ok);}
+  shape.trails.forEach(function(w){
+    var a=at(w.from),e0=w.end&&{x:w.end.p[0],y:w.end.p[1],w:0,h:0},b=e0||at(w.to),ga=goal[w.from],gb=e0||goal[w.to];if(!a||!b||!ga||!gb||!w.P&&shape.held)return;var P=w.P,ax=a.x-ga.x,ay=a.y-ga.y,bx=b.x-gb.x,by=b.y-gb.y;
+    if(!P){var y1=w.y0||ga.y+ga.h/2,right=gb.x>ga.x+ga.w;P=right?[[ga.x+ga.w+3,y1],[ga.x+ga.w+20,y1],[ga.x+ga.w+20,gb.y+anchor(w.to,gb.h)],[gb.x-5,gb.y+anchor(w.to,gb.h)]]:[[ga.x+26,ga.y+ga.h+3],[ga.x+26,ga.y+ga.h+12],[gb.x+26,ga.y+ga.h+12],[gb.x+26,gb.y>ga.y?gb.y-4:gb.y+gb.h+5]];}
+    if(ax||ay||bx||by)P=P.map(function(p,j,l){var t=j/(l.length-1);t=t<.5?0:1;return [p[0]+ax*(1-t)+bx*t,p[1]+ay*(1-t)+by*t];}); // while things move, each end goes with its own
+    var n=P.length,e=P[n-1],f=P[n-2],dx=Math.sign(Math.round(e[0]-f[0])),dy=dx?0:Math.sign(e[1]-f[1]),o={d:bend(P,16),start:w.from,w:w.l?1.9:w.end?1.7:1.6,no:w.no,asked:!w.l&&!w.end,rest:w.out?16:w.end?50:w.l?68:100};
+    if(w.end);else if(w.l)o.tip=w.no?bar(e[0],e[1],Math.abs(dx),Math.abs(dy)):arrow(e[0]+dx,e[1]+dy,dx,dy);else if(w.x0!=null)line(low_,"u|"+w.k,"path",{d:"M"+(a.x+w.x0-ga.x)+" "+P[0][1]+"H"+P[0][0],stroke:w.c,"stroke-width":1.2});
+    var t=thread(w.k,o,w.c,w.dash);if(!w.l)return;
+    var spot=clearOf(P,len(ALONG[w.l.rel]||"",12.5),shape.trails.filter(function(q){return q!==w&&q.P;}));mids[w.l.id]=spot;if(node(w.l.b).kind!=="page"&&REL[w.l.rel])word("w-"+w.l.id,ALONG[w.l.rel],spot[0],spot[1],w.no?"var(--no)":w.c,t<0?.45:1);
+    line(wires,"h|"+w.l.id,"path",{d:o.d,"class":"hit","data-l":w.l.id});
+  });
+}
+/* The place for the word of a way: above its longest level stretch, else beside an upright one, where it covers nothing. */
+function clearOf(P,W,rest){
+  function struck(x,y){return rest.some(function(w){return w.P.some(function(b,j){var a=w.P[j-1];return a&&Math.min(a[0],b[0])<x+W/2+3&&x-W/2-3<Math.max(a[0],b[0])&&Math.min(a[1],b[1])<y+8&&y-8<Math.max(a[1],b[1]);});});}
+  var L=[],T=shape.taken||[],i;for(i=0;i<P.length-1;i++){var a=P[i],b=P[i+1],v=Math.abs(a[0]-b[0])<1.1,m=v?Math.abs(a[1]-b[1]):Math.abs(a[0]-b[0]);if(v?m>24:m>W+16)[.5,.3,.7,.15,.85].forEach(function(t){var x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;L.push({l:m+(v?0:120)-Math.abs(t-.5)*40,at:v?[x+W/2+7,y]:[x,y-10]});if(v)L.push({l:m-10-Math.abs(t-.5)*40,at:[x-W/2-7,y]});});}
+  L.sort(function(p,q){return q.l-p.l;});var ok=L.filter(function(q){var x=q.at[0],y=q.at[1];return !T.some(function(z){return z.x<x+W/2+3&&x-W/2-3<z.x+z.w&&z.y<y+9&&y-9<z.y+z.h;})&&!Object.keys(spoken).some(function(k){var z=spoken[k];return Math.abs(z[0]-x)<W&&Math.abs(z[1]-y)<16;})&&!struck(x,y);})[0]||L[0];
+  if(ok)return ok.at;var c=P[Math.floor(P.length/2)];return [c[0],c[1]-10];
 }
 /* The word on a line, in the colour of the line. */
 var spoken={};
-function word(id,t,x,y,c,o){var l=labs[id];if(!l){l=labs[id]=el("span","lab word");world.appendChild(l);}if(l.textContent!==t)l.textContent=t;l.style.color=c;l.style.opacity=o<.5?o:1;l.style.transform="translate("+x+"px,"+y+"px) translate(-50%,-50%)";spoken[id]=[x,y];}
+function word(id,t,x,y,c,o){var l=labs[id];if(!l){l=labs[id]=el("span","lab word");world.appendChild(l);}if(l.textContent!==t)l.textContent=t;if(l._c!==c)l.style.color=l._c=c;l.style.opacity=o;l.style.transform="translate("+x+"px,"+y+"px) translate(-50%,-50%)";spoken[id]=[x,y];}
 /* The nearest clear place to the one asked for. */
 function free(r,taken){
   function ok(x,y){var t={x:x,y:y,w:r.w,h:r.h};return y>=0&&x>=0&&!taken.some(function(q){return hit(t,q);});}
@@ -800,7 +955,7 @@ var seen={};
 function stale(i){delete seen[i];}
 function looks(i){
   var n=node(i),v=n.kind==="idea"?laid(i):null,q=v&&v.ways&&!formed[v.id]&&parts(v).is[i],k=[mode,table(),V.grow,v&&v.ways?[v.id,!!formed[v.id],world.style.getPropertyValue("--lw"),JSON.stringify(q||0),q&&q.d&&void_(q.d,v),q&&q.k==="head"&&sums(q.a,v)].join():"",width(i),sel===i];
-  if(n.kind==="source")k.push(JSON.stringify(pieces(i).map(function(r){return [r.a,r.b,color(r.ids[0]),r.ids.indexOf(sel)>=0,r.ids,refs().at[i+"|"+r.a]];})),refs().at[i+"|*"]);
+  if(n.kind==="source")k.push(JSON.stringify(pieces(i).map(function(r){return [r.a,r.b,color(r.ids[0]),!tree()&&r.ids.indexOf(sel)>=0,r.ids,refs().at[i+"|"+r.a]];})),refs().at[i+"|*"]);
   if(n.kind==="group")k.push(color(i),all("page").filter(function(p){return p.group===i;}).map(function(p){return p.id+p.key;}).join());
   if(n.kind==="idea")k.push(color(i),loose(i),depth(i),(node(n.home)||{}).key,(refs().of[i]||[]).join());
   if(n.kind==="page")k.push(using===i,noting===i,shownAs[i]||0);
@@ -828,7 +983,7 @@ function does(i,k){
   if(n.kind==="idea"){
     var p=n.state==="proposed";
     if(k==="y"){if(p)takeIn(i);else verdict(i,"agree");}else if(k==="n"){if(p)takeOff(i);else verdict(i,"disagree");}
-    else if(k==="Backspace"||k==="Delete")takeOff(i);else if(k==="e")edit(i,false,!!n.key);else if(k==="o"&&!p&&grows(i))fresh(i);else if(k==="l")join(i);
+    else if(k==="Backspace"||k==="Delete")takeOff(i);else if(k==="e")edit(i,false,!!n.key);else if(k==="o"&&!p&&grows(i))fresh(i);else if(k==="l")join(i);else if(k==="c"&&pinned())whole_();
     else if(k==="r"){if(sel!==i)choose(i,true);$("dock").querySelector("textarea").focus({preventScroll:true});}else return false;return true;
   }
   if(n.kind==="group"){if(k==="o")fresh(i);else if(k==="e")edit(i,false,true);else if((k==="Backspace"||k==="Delete")&&sel===i)remove(i,_("took off “{0}”",name(i)));else return false;return true;}
@@ -850,6 +1005,7 @@ function dock(){
   if(crosses(i))Object.keys(HOLDS).forEach(function(k,j){var h=btn(HOLDS[k],n.holds===k?"on":"",function(){hold(i,k);});h.setAttribute("aria-pressed",String(n.holds===k));if(!j)h.style.marginLeft="10px";a.appendChild(h);});
   a.appendChild(key(btn(_("Edit"),"",function(){edit(i,false,true);}),"E"));
   a.appendChild(key(btn(_("Take off"),"",function(){takeOff(i);}),"⌫"));
+  if(tree())a.appendChild(key(btn(_("The whole chain"),"",whole_),"C"));
   if(n.off&&node(n.home))a.appendChild(btn(_("Back to “{0}”",node(n.home).key),"",function(){commit([{op:"set",id:i,fields:{off:null,parent:n.home,order:last(n.home),home:null}}],_("put “{0}” back in “{1}”",name(i),name(n.home)));show(i);}));
   d.appendChild(a);x.placeholder=_("Say something to the agent");x.setAttribute("aria-keyshortcuts","R");x.setAttribute("aria-label",x.placeholder);x.value=drafts[i]||"";x.rows=1;
   function go(){var t=x.value.trim();if(!t)return;delete drafts[i];x.value="";commit([{op:"set",id:i,fields:{talk:(node(i).talk||[]).concat([{by:"you",text:t}])}}],_("wrote at “{0}”: {1}",name(i),t),false,true);x.focus({preventScroll:true});}
@@ -863,16 +1019,27 @@ function snug(e){
   c.querySelectorAll(".key,.text,p,.own-words>span,.tags>*").forEach(function(t){var r=document.createRange();r.selectNodeContents(t);[].forEach.call(r.getClientRects(),function(z){x1=Math.max(x1,z.right);});});
   if(x1>x0){var s=getComputedStyle(e),w=Math.ceil((x1-x0)/k+parseFloat(s.paddingLeft)+parseFloat(s.paddingRight)+parseFloat(s.borderLeftWidth)*2)+3;if(w<e.offsetWidth){e.style.width=w+"px";if(e.offsetHeight>h+2)e.style.width="max-content";}}
 }
+/* Where the first line of an idea ends. Lines leave from there: they are tied to the words, not to the edge of a box that is not drawn. */
+function ending(e){
+  var x=0,top_=null,low=0,k=e.getBoundingClientRect(),z=k.width/e.offsetWidth||1;
+  e.querySelectorAll(".key,.text.solo,.own-words>span,.tags>*").forEach(function(t){if(!t.textContent)return;var r=document.createRange();r.selectNodeContents(t);[].forEach.call(r.getClientRects(),function(q){if(!q.width)return;if(top_===null){top_=q.top;low=q.bottom;}if(q.top<low-3&&q.bottom>top_)x=Math.max(x,q.right);});});
+  return x?(x-k.left)/z:e.offsetWidth;
+}
 function measure(i){
-  var e=els[i];if(!e)return;if(leafy()&&node(i).kind==="idea"&&editing!==i)snug(e);size[i]={w:e.offsetWidth,h:e.offsetHeight};
+  var e=els[i];if(!e)return;if(leafy()&&node(i).kind==="idea"&&editing!==i)snug(e);size[i]={w:e.offsetWidth,h:e.offsetHeight};if(tree()&&node(i).kind==="idea")size[i].t=ending(e);
   if(node(i).kind==="source"){Object.keys(marks).forEach(function(k){if(k.indexOf(i+"|")===0)delete marks[k];});var r=e.getBoundingClientRect(),k=r.width/e.offsetWidth||1;e.querySelectorAll("mark").forEach(function(m){var q=m.getClientRects(),f=q[0];q=q[q.length-1];if(!q)return;m.dataset.i.split(" ").forEach(function(id){var s=marks[i+"|"+id],e={x:(q.right-r.left)/k,y:(q.bottom-r.top)/k,x0:(f.left-r.left)/k,y0:(f.bottom-r.top)/k};if(s){e.x0=s.x0;e.y0=s.y0;}marks[i+"|"+id]=e;});});}
 }
 function render(){
   kin={};setup();
   Object.keys(els).forEach(function(i){if(!node(i)){els[i].remove();[els,size,cur,seen,marks_].forEach(function(o){delete o[i];});}});
   document.body.classList.toggle("tree",leafy());document.body.classList.toggle("ways",ways());var ids=Object.keys(B.nodes),on=related(sel);ids.filter(card).forEach(function(i){els[i].hidden=false;stale_.push(i);});stale_.splice(0).forEach(measure);
-  ids.forEach(function(i){els[i].classList.toggle("dim",!!on&&!on[i]&&node(i).kind!=="column");});
+  ids.forEach(function(i){els[i].classList.toggle("dim",!!on&&!on[i]&&node(i).kind!=="column");});lights();
   document.body.classList.toggle("reading",!!sel);arrange();dock();$("undo").disabled=!undo.length;status();
+}
+/* Colours what stands in the chain that is held. */
+function lights(){
+  var pin=pinned();document.body.classList.toggle("pinned",!!pin);if(!tree())return;
+  Object.keys(els).forEach(function(i){var h=pin&&pin.at[i],on=!!pin&&h!==undefined,e=els[i];e.classList.toggle("lit",on);if(on)e.style.setProperty("--hop",Math.min(h,6));if(node(i).kind==="source")e.querySelectorAll("mark").forEach(function(m){m.classList.toggle("on",on&&m.dataset.i.split(" ").some(function(k){return pin.at[k]!==undefined;}));});});
 }
 var stale_=[],marks_={};
 /* What a thing is tied to: the words it rests on, the versions that carry it out, what hangs under it. */
@@ -891,10 +1058,45 @@ function related(i){
 }
 /* The gate of a choice in another area that an idea is the reason for. */
 function grounds(i){var r=null;Object.keys(lies).some(function(g){var v=lies[g],q=v.ways&&!formed[v.id]&&parts(v).is[i];if(q&&q.k==="ground")r={k:"ground",d:q.d,v:v};return !!r;});return r;}
+/* What leads to what, and the line that shows it: words lead to the idea that rests on them, what carries an idea to that idea, an idea to what follows from it and in the end to the question it answers. */
+function flows(){
+  if(kin["flows"])return kin["flows"];var F=kin["flows"]={into:{},out:{}};
+  function add(a,b,k,o){if(!node(a)||!node(b)||a===b)return;o=o||{};(F.out[a]=F.out[a]||[]).push({to:b,k:k,no:o.no,last:o.last});(F.into[b]=F.into[b]||[]).push({to:a,k:k,no:o.no,last:o.last});}
+  all("idea").forEach(function(n){
+    (n.quotes||[]).forEach(function(q,j){if(q.src)add(q.src,n.id,"q|"+n.id+"|"+j);});
+    var p=stem(n.id),m=p&&node(p);if(!m||m.kind==="column")return;var v=claims()[n.id],k=v&&v.ways&&!formed[v.id]&&parts(v).is[n.id];if(k&&!(k.k==="head"&&m.kind==="group"))return; // what stands in a choice is tied to it below
+    if(worded()&&(m.kind==="group"||n.rel==="because"||n.rel==="but"||n.rel==="and"))add(n.id,p,"t|"+n.id,{no:n.rel==="but"});else add(p,n.id,"t|"+n.id);
+  });
+  all("page").forEach(function(n){var p=stem(n.id);if(p)add(p,n.id,"t|"+n.id);});
+  B.links.forEach(function(l){var turn_=l.rel==="because";add(turn_?l.b:l.a,turn_?l.a:l.b,"l|"+l.id,{no:l.rel==="but"||l.rel==="lacks"});});
+  // in a choice, what matters is asked of each option, and what holds there speaks for the option; a chain that only passes by does not turn off to what matters
+  Object.keys(lies).forEach(function(g){var v=lies[g];if(!v.ways||formed[v.id])return;var R=parts(v);lanes(v.across).forEach(function(a){var h=(R.head[a.id]||[])[0];lanes(v.down).forEach(function(d){(R.cell[a.id+"|"+d.id]||[]).forEach(function(c){if(h)add(c,h,"");(R.ground[d.id]||[]).forEach(function(w){add(w,c,"w|"+v.id+"|"+w,{last:1});});});});});});
+  return F;
+}
+/* The chain a thing stands in: back to the words it rests on, and on to all that follows from it, with what speaks against what follows. It never turns round on the way, so what merely stands beside it stays out; only the question that each step answers is shown with it.
+   `at` says how many steps away each thing is, `e` for each line the step at which it is reached and the thing it is reached from. With `near`, only the first step. */
+function chain(i,near,way1){
+  var F=flows(),o={at:{},e:{}},seen_={},q=[],n=node(i);if(!n||n.kind==="column")return null;
+  function step_(x,from,h,dir){if(x.k&&!o.e[x.k])o.e[x.k]={h:h,from:from};if(o.at[x.to]===undefined)o.at[x.to]=h+1;if(dir&&!near&&!seen_[dir+x.to]){seen_[dir+x.to]=1;q.push([x.to,dir,h+1]);}}
+  function run_(){while(q.length){var c=q.shift(),k=c[0],dir=c[1],h=c[2];((dir<0?F.into:F.out)[k]||[]).forEach(function(x){if(x.last&&dir<0&&h)return;step_(x,k,h,x.last?0:dir);});if(dir>0&&h)(F.into[k]||[]).forEach(function(x){if(x.no)step_(x,k,h,0);});if(dir<0&&h)(F.out[k]||[]).forEach(function(x){if(node(x.to).kind==="group"&&k!==i)step_(x,k,h,0);});}}
+  o.at[i]=0;
+  if(n.kind==="group"&&!near){(function go(k,h){twigs(k).forEach(function(c){if(o.at[c.id]!==undefined)return;o.at[c.id]=h+1;o.e["t|"+c.id]={h:h,from:k};go(c.id,h+1);});})(i,0);under_(i).forEach(function(k){if(o.at[k.id]===undefined)o.at[k.id]=1;});Object.keys(o.at).forEach(function(k){(F.into[k]||[]).concat(F.out[k]||[]).forEach(function(x){step_(x,k,o.at[k],0);});});return o;}
+  seen_["-1"+i]=seen_["1"+i]=1;if(way1!==1)q.push([i,-1,0]);if(way1!==-1)q.push([i,1,0]);run_();return o;
+}
+/* The chain that is held: of the idea or the line that is picked out. The pointer does not change it. */
+function pinned(){
+  var k="pin|"+(sel||"")+"|"+(wireSel||"");if(kin[k]!==undefined)return kin[k];if(!tree())return kin[k]=null;if(sel)return kin[k]=chain(sel);
+  var l=wireSel&&B.links.filter(function(q){return q.id===wireSel;})[0];if(!l)return kin[k]=null;
+  var a=l.rel==="because"?l.b:l.a,b=a===l.a?l.b:l.a,o={at:{},e:{}};o.e["l|"+l.id]={h:0,from:a};[chain(a,false,-1),chain(b,false,1)].forEach(function(far){if(!far)return;Object.keys(far.at).forEach(function(i){if(o.at[i]===undefined)o.at[i]=far.at[i];});Object.keys(far.e).forEach(function(i){if(!o.e[i])o.e[i]=far.e[i];});});return kin[k]=o;
+}
+
 var raf=0,t0=0,from={},shape={},pace=210;
 var laps=0;
 function arrange(o,now){
-  shape=layout(o);shape._n=++laps;goal=shape.P;var x1=0,y1=0,x0=0,y0=0;
+  var was=shape;shape=layout(o);goal=shape.P;shape.drawn=Object.keys(goal).map(function(i){var g=goal[i],s=size[i]||g;return i+","+g.x+","+g.y+","+g.w+","+g.h+","+(s.t||0);}).join(";")+B.links.length;
+  // where everything stands as it did, the ways found between things still hold; while something is dragged or written they are left as they were
+  if(was.drawn===shape.drawn){["_n","mesh","routes"].forEach(function(k){shape[k]=was[k];});if(o&&o.drag||editing)shape.held=was.held;}else{shape._n=++laps;if((o&&o.drag||editing)&&was.routes){shape.held=was.held||{routes:was.routes,at:was.P};}}
+var x1=0,y1=0,x0=0,y0=0;
   Object.keys(goal).forEach(function(i){var g=goal[i];if(els[i]&&els[i].hidden)els[i].hidden=false;var q=g;x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+q.h);if(i!=="*"&&!cur[i]){var p=cur[node(i).parent];cur[i]={x:g.x,y:p&&node(i).kind==="idea"?p.y:g.y};}});
   (shape.H||[]).forEach(function(q){x0=Math.min(x0,q.x);y0=Math.min(y0,q.y);x1=Math.max(x1,q.x+q.w);y1=Math.max(y1,q.y+(q.h||30));});(shape.picts||[]).forEach(function(q){if(!q.up)x1=Math.max(x1,q.end);});Object.keys(els).forEach(function(i){if(!goal[i]&&!(drag&&drag.set[i])){delete cur[i];els[i].hidden=true;}});heads();
   bounds={x:x0,y:y0,w:Math.max(1,x1-x0),h:Math.max(1,y1-y0)};from={};Object.keys(cur).forEach(function(i){from[i]={x:cur[i].x,y:cur[i].y};});t0=performance.now();cancelAnimationFrame(raf);
@@ -920,15 +1122,15 @@ function heads(){
 function cellKey(c){return "c|"+(c.v||V).id+"|"+c.at.each+"|"+c.at.across+"|"+c.at.down;}
 
 /* ---- lines: each keeps its element, and a frame writes only what changed ---- */
-var pool={},pass=0,mids={};
+var pool={},pass=0,mids={},pin=null,peek=null,low_=svg("g",{}),high_=svg("g",{});over.appendChild(low_);over.appendChild(high_);
 function line(to,key,tag,a){
   var e=pool[key],k;if(!e){e=pool[key]=svg(tag,{});e._={};to.appendChild(e);}
-  for(k in a)if(e._[k]!==a[k]){e._[k]=a[k];if(k==="stroke"||k==="fill")e.style[k]=a[k];else e.setAttribute(k,a[k]);}
+  for(k in a)if(e._[k]!==a[k]){e._[k]=a[k];if(k==="stroke"||k==="fill")e.style[k]=a[k];else if(k==="stroke-width"&&tag==="path")e.style.setProperty("--sw",a[k]);else e.setAttribute(k,a[k]);}
   e._pass=pass;return e;
 }
 wires.addEventListener("pointerdown",function(ev){if(ev.target.dataset.l)ev.stopPropagation();});
 wires.addEventListener("click",function(ev){var l=ev.target.dataset.l;if(!l)return;ev.stopPropagation();sel=null;wireSel=wireSel===l?null:l;render();});
-function bend(P){var d="M"+P[0].join(" "),i,a,b,c,r,s,q;for(i=1;i<P.length-1;i++){a=P[i-1];b=P[i];c=P[i+1];s=Math.hypot(b[0]-a[0],b[1]-a[1])||1;q=Math.hypot(c[0]-b[0],c[1]-b[1])||1;r=Math.min(9,s/2,q/2);d+="L"+(b[0]-(b[0]-a[0])/s*r)+" "+(b[1]-(b[1]-a[1])/s*r)+"Q"+b.join(" ")+" "+(b[0]+(c[0]-b[0])/q*r)+" "+(b[1]+(c[1]-b[1])/q*r);}return d+"L"+P[P.length-1].join(" ");}
+function bend(P,R){var d="M"+P[0].join(" "),i,a,b,c,r,s,q;for(i=1;i<P.length-1;i++){a=P[i-1];b=P[i];c=P[i+1];s=Math.hypot(b[0]-a[0],b[1]-a[1])||1;q=Math.hypot(c[0]-b[0],c[1]-b[1])||1;r=Math.min(R||9,s/2,q/2);d+="L"+(b[0]-(b[0]-a[0])/s*r)+" "+(b[1]-(b[1]-a[1])/s*r)+"Q"+b.join(" ")+" "+(b[0]+(c[0]-b[0])/q*r)+" "+(b[1]+(c[1]-b[1])/q*r);}return d+"L"+P[P.length-1].join(" ");}
 /* From a card in a picture to a point beside the picture. */
 function around(i,b,x,y){
   var n=node(i);while(n&&!(shape.home||{})[n.id]&&node(n.parent))n=node(n.parent);var c=n&&shape.home&&shape.home[n.id],left=x<b.x,y0=b.y+18;if(!c)return left?curve(x,y,b.x,y0):curve(b.x+b.w,y0,x,y);
@@ -940,12 +1142,12 @@ function around(i,b,x,y){
 function curve(x,y,x2,y2){var m=Math.max(40,(x2-x)*.5);return "M"+x+" "+y+"C"+(x+m)+" "+y+" "+(x2-m)+" "+y2+" "+x2+" "+y2;}
 function draw(){
   pass++;spoken={};
-  var used={},f=hov||sel,on=related(f);if(!sel&&on&&Object.keys(on).length<2){f=null;on=null;}var fk=f&&node(f)?node(f).kind:"";
+  var used={},f=sel||hov,on=tree()?null:related(f);pin=pinned();peek=tree()&&hov&&hov!==sel&&!drag&&node(hov)?chain(hov,true):null;if(!sel&&on&&Object.keys(on).length<2){f=null;on=null;}var fk=f&&node(f)?node(f).kind:"";
   function path(to,key,d,c,w,op,dash){return line(to,key,"path",{d:d,stroke:c,"stroke-width":w,opacity:op,"stroke-dasharray":dash||"none"});}
   function lit(i,j){if(!on)return 0;if(fk==="group")return on[i]&&on[j]&&(top(i)===node(f)||top(j)===node(f))?1:-1;return i===f||j===f?1:-1;}
   function look(l){return l>0?[2.6,1]:l<0?[1.5,.1]:[2,.62];}
   // from the exact words to what was understood from them
-  all("idea").forEach(function(n){
+  if(!tree())all("idea").forEach(function(n){
     var b=at(n.id);var qs=(n.quotes||[]).filter(function(q){return at(q.src);});if(!b||loose(n.id)&&!(on&&on[n.id])||drag&&drag.set[n.id]&&!drag.slot)return;
     qs.forEach(function(q,j){
       if(B.folder)return;var s=at(q.src),m=marks[q.src+"|"+n.id]||{x:s.w,y:20,x0:0,y0:20},c=color(n.id),k=look(lit(n.id,q.src)),y=s.y+m.y,x=s.x+s.w,y2=b.y+Math.min(b.h/2,17)+(j-(qs.length-1)/2)*5,h=Math.max(60,(b.x-x)*.45);if(b.x<x||lit(n.id,q.src)<1)return;
@@ -955,9 +1157,8 @@ function draw(){
   // from an idea to the versions that carry it out, or miss it
   var ends={};B.links.forEach(function(l){if(node(l.b).kind==="page")(ends[l.b]=ends[l.b]||[]).push(l);});
   Object.keys(ends).forEach(function(k){ends[k].sort(function(p,q){return (cur[p.a]||{}).y-(cur[q.a]||{}).y;});});
-  (shape.picts||[]).forEach(crossed);if(tree())limbs(on);if(!ways())B.links.forEach(function(l){
+  (shape.picts||[]).forEach(crossed);if(tree()){limbs();trails();}else if(!ways())B.links.forEach(function(l){
     var a=at(l.a),b=at(l.b);if(!a||!b||a===b||drag&&(drag.set[l.a]||drag.set[l.b])||shape.rest&&(shape.rest[l.a]||shape.rest[l.b])&&lit(l.a,l.b)<1)return;var g=wireSel===l.id?1:lit(l.a,l.b),k=look(g),c=color(l.a),y=a.y+Math.min(a.h/2,24),x=a.x+a.w,d,mx,my;
-    if(tree()){arc(l,a,b,g);return;}
     {
       if(node(l.b).kind==="page"&&node(l.a).kind!=="page"&&g<1)return;if(node(l.a).kind==="page"&&B.links.some(function(q){var c0=at(q.b);return q.rel==="next"&&q.a===l.a&&q.b!==l.b&&c0&&(shape.home||{})[q.b]===(shape.home||{})[l.b]&&(c0.y<b.y-4||Math.abs(c0.y-b.y)<=4&&c0.x<b.x);})&&g<1)return;var ya=a.y+Math.min(a.h/2,node(l.a).kind==="page"?a.h/2:24),yz=b.y+Math.min(b.h/2,node(l.b).kind==="page"?b.h/2:24),r1=a.x+a.w,r2=b.x+b.w,n1=l.rel==="lacks";c=n1?"var(--no)":node(l.a).kind==="page"?"var(--border2)":c;
       if(b.x>=r1-4){var ca=(shape.home||{})[l.a],cb=(shape.home||{})[l.b],gu=ca&&cb&&cb.x-ca.x-ca.w>ca.w*.6?(b.y>a.y||yz===ya?ca.y+ca.h+9:ca.y-9):null;d=gu===null?curve(r1,ya,b.x-7,yz):bend([[r1,ya],[r1+20,ya],[r1+20,gu],[b.x-26,gu],[b.x-26,yz],[b.x-7,yz]]);path(over,"a|"+l.id,"M"+(b.x-11)+" "+(yz-5)+"L"+(b.x-4)+" "+yz+"L"+(b.x-11)+" "+(yz+5),c,2,k[1]);mx=gu===null?(r1+b.x)/2:r1+44;my=gu===null?(ya+yz)/2:gu;}
@@ -1464,6 +1665,14 @@ function show(i){
   var g=goal[i];if(!g)return;if(Z<.7){var px=g.x*Z+X+g.w*Z/2,py=g.y*Z+Y;zoom(1,px,py);g=goal[i];}var l=g.x*Z+X,t=g.y*Z+Y,r=l+g.w*Z,b=t+g.h*Z,m=innerWidth<700?18:90,top_=innerWidth<700?72:110,low=innerHeight-(innerWidth<700?170:130),dx=0,dy=0;
   if(r>innerWidth-m)dx=innerWidth-m-r;if(l+dx<m)dx=m-l;if(b>low)dy=low-b;if(t+dy<top_)dy=top_-t;if(dx||dy){X+=dx;Y+=dy;}fitted=athome=false;cam(true);
 }
+/* All of the chain that is held, in the window at once; asked again, back to where it was. */
+var stood_=null;
+function whole_(){
+  var p=pinned(),k=(sel||"")+"|"+(wireSel||"");if(!p)return;if(stood_&&stood_.k===k&&Math.abs(stood_.x1-X)+Math.abs(stood_.y1-Y)<2){X=stood_.x;Y=stood_.y;Z=stood_.z;stood_=null;limit(true);return;}
+  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,low=innerWidth<900?190:90;function take_(a,b,c,d){x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,c);y1=Math.max(y1,d);}
+  Object.keys(p.at).forEach(function(i){var g=goal[i];if(!g)return;if(node(i).kind!=="source"){take_(g.x,g.y,g.x+g.w,g.y+g.h);return;}var some=false;Object.keys(p.at).forEach(function(j){var m=marks[i+"|"+j];if(m){some=true;take_(g.x,g.y+Math.min(m.y0,m.y)-24,g.x+g.w,g.y+m.y+10);}});if(!some)take_(g.x,g.y,g.x+g.w,g.y+Math.min(g.h,120));});
+  if(x1<x0)return;var was={k:k,x:X,y:Y,z:Z};Z=Math.max(.05,Math.min(1,(innerWidth-60)/(x1-x0),(innerHeight-76-low)/(y1-y0)));X=(innerWidth-(x1-x0)*Z)/2-x0*Z;Y=68+(innerHeight-76-low-(y1-y0)*Z)/2-y0*Z;fitted=athome=false;cam(true);was.x1=X;was.y1=Y;stood_=was;
+}
 var roll=null;
 view.addEventListener("wheel",function(ev){
   ev.preventDefault();if(using)return;stopGlide();var k=ev.deltaMode===1?16:1,z=ev.ctrlKey||ev.metaKey;if(roll&&roll.z!==z)roll=null;if(!roll)roll={z:z,x:0,y:0,f:1};
@@ -1502,7 +1711,7 @@ $("q").onclick=function(){var h=$("help");h.hidden=!h.hidden;this.setAttribute("
 var chart=svg("svg",{}),tiles={},lens=svg("rect",{rx:16});chart.style.maxHeight="104px";lens.style.cssText="fill:none;stroke:var(--text)";chart.appendChild(lens);$("mini").appendChild(chart);
 function mini(){
   var b=bounds,was={};chart.setAttribute("viewBox",(b.x-24)+" "+(b.y-24)+" "+(b.w+48)+" "+(b.h+48));
-  Object.keys(els).forEach(function(i){var a=at(i),n=node(i);if(!a||!n||n.kind==="column")return;var v=n.verdict,t=tiles[i];if(!t){t=tiles[i]=svg("rect",{rx:12});chart.insertBefore(t,lens);}was[i]=1;t.setAttribute("x",a.x);t.setAttribute("y",a.y);t.setAttribute("width",a.w);t.setAttribute("height",a.h);t.style.fill=v==="agree"||v==="adopt"?"var(--yes)":v==="disagree"||v==="reject"?"var(--no)":n.kind==="idea"||n.kind==="group"?color(i):"var(--border2)";});
+  Object.keys(els).forEach(function(i){var a=at(i),n=node(i);if(!a||!n||n.kind==="column")return;var v=n.verdict,t=tiles[i];if(!t){t=tiles[i]=svg("rect",{rx:12});chart.insertBefore(t,lens);}was[i]=1;t.setAttribute("x",a.x);t.setAttribute("y",a.y);t.setAttribute("width",a.w);t.setAttribute("height",a.h);t.style.fill=v==="agree"||v==="adopt"?"var(--yes)":v==="disagree"||v==="reject"?"var(--no)":n.kind==="idea"||n.kind==="group"?color(i):"var(--border2)";t.style.opacity=pin&&pin.at[i]===undefined?.22:1;});
   Object.keys(tiles).forEach(function(i){if(!was[i]){tiles[i].remove();delete tiles[i];}});eye();
 }
 /* What the window shows, drawn on the small map. */
@@ -1524,7 +1733,7 @@ addEventListener("keydown",function(ev){
     if(walking&&(L===" "||L==="ArrowRight"||L==="ArrowDown"||L==="ArrowLeft"||L==="ArrowUp")&&!(t.closest&&t.closest("button"))){ev.preventDefault();walk(L==="ArrowLeft"||L==="ArrowUp"?-1:1);return;}
     if(who&&does(who,L)){ev.preventDefault();if(els[who]&&!editing&&!using&&document.activeElement===document.body)els[who].focus({preventScroll:true});return;}
     if(!using&&/^[1-9]$/.test(L)&&VIEWS[L-1]){ev.preventDefault();turn(VIEWS[L-1]);return;}
-    var g_={f:function(){$("fit").click();},j:nextWaiting,w:function(){walk();},"/":seek,"?":function(){$("q").click();},"+":function(){$("zin").click();},"=":function(){$("zin").click();},"-":function(){$("zout").click();},"0":function(){$("pct").click();}}[L];
+    var g_={c:pinned()?whole_:null,f:function(){$("fit").click();},j:nextWaiting,w:function(){walk();},"/":seek,"?":function(){$("q").click();},"+":function(){$("zin").click();},"=":function(){$("zin").click();},"-":function(){$("zout").click();},"0":function(){$("pct").click();}}[L];
     if(g_&&!using){ev.preventDefault();g_();return;}
   }
   if(tree()&&t===c&&c&&ev.key==="Tab"&&!ev.shiftKey&&(node(i).kind==="group"||node(i).kind==="idea"&&node(i).state!=="proposed")){ev.preventDefault();fresh(i);return;}
@@ -1576,7 +1785,7 @@ addEventListener("resize",function(){fitBars();if(leafy()&&!drag&&!pulling&&!edi
 document.documentElement.lang=B.lang;
 [["handover",live?"Show the agent":"Copy my changes"],["add","+ Add"],["undo","Undo"],["walk","Walk through"],["look","Find"],["fit","See all"],["take","Make it an idea"]].forEach(function(x){$(x[0]).textContent=_(x[1]);});
 [["zout","Zoom out"],["zin","Zoom in"],["q","How it works"],["mini","Map"]].forEach(function(x){$(x[0]).setAttribute("aria-label",_(x[1]));});$("pct").title=_("Back to 100%");
-[["⌘K, /","finds anything and does anything"],["Scroll, drag the open","moves the board; pinch or ⌘ and scroll zooms"],["F  Esc","shows all of it at once; goes back to where it opened"],["Click an idea","lights up what it is tied to; what can be done with it is in the bar below"],["Click a number","goes to the words an idea rests on"],["Click a mark","in a statement, and the idea that rests on it is picked out"],["Drag an idea","beside another: to the right it follows, to the left it supports, below it speaks against"],["Select words","in a statement to make them an idea, in a page to note them"],["The round handle","of an idea: pull it to a page or to another idea"],["Right-click","anything, for what can be done with it; with Shift, the browser's own menu"],["Double-click","an idea to rewrite it, the open to write a new one"],["Y  N  E  R","agree, no, edit, say something, on the idea picked out"],["Tab  L","go on from an idea, join it to another"],["↑ ↓ ← →","go to what lies there; Enter picks it out"],["Alt and an arrow","moves the card, as dragging does"],["W  J","walks through from the start; goes to the next thing that waits for you"],["A  X  K  M  C","adopt, reject, keep, note, compare, on a page"],["1 2 3","asks another question; the same things take new places"],["⌘V","pastes an outline as ideas"],["⌘Z  ⇧⌘Z","undo and redo"]].forEach(function(x){var d=$("help").firstChild;d.appendChild(el("dt",null,_(x[0])));d.appendChild(el("dd",null,_(x[1])));});
+[["⌘K, /","finds anything and does anything"],["Scroll, drag the open","moves the board; pinch or ⌘ and scroll zooms"],["F  Esc","shows all of it at once; goes back to where it opened"],["Click an idea","lights up its whole chain, from the words to the conclusion, until you let it go; what can be done with it is in the bar below"],["Click a number","goes to the words an idea rests on"],["Click a mark","in a statement, and the idea that rests on it is picked out"],["Drag an idea","beside another: to the right it follows, to the left it supports, below it speaks against"],["Select words","in a statement to make them an idea, in a page to note them"],["The round handle","of an idea: pull it to a page or to another idea"],["Right-click","anything, for what can be done with it; with Shift, the browser's own menu"],["Double-click","an idea to rewrite it, the open to write a new one"],["Y  N  E  R","agree, no, edit, say something, on the idea picked out"],["Tab  L","go on from an idea, join it to another"],["C","shows all of the chain that is picked out; again, goes back"],["↑ ↓ ← →","go to what lies there; Enter picks it out"],["Alt and an arrow","moves the card, as dragging does"],["W  J","walks through from the start; goes to the next thing that waits for you"],["A  X  K  M  C","adopt, reject, keep, note, compare, on a page"],["1 2 3","asks another question; the same things take new places"],["⌘V","pastes an outline as ideas"],["⌘Z  ⇧⌘Z","undo and redo"]].forEach(function(x){var d=$("help").firstChild;d.appendChild(el("dt",null,_(x[0])));d.appendChild(el("dd",null,_(x[1])));});
 tabs();mode="mid";world.className=mode;render();step(1);fit();step(1);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){again();render();arrange(null,true);if(athome||fitted)fit();});
 })();
