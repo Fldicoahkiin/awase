@@ -1,0 +1,710 @@
+{
+ "lang": "en",
+ "root": "../..",
+ "title": "awase: say it clearly, then hand it over",
+ "labels": {
+  "said": "Somebody says",
+  "work": "What it stands on"
+ },
+ "sources": [
+  {
+   "id": "ask",
+   "kind": "said",
+   "by": "an invented reader",
+   "where": "an invented example",
+   "text": "I asked an agent for a home page: calm, not corporate, and I gave it a reference. Its first line read “Calm. Not corporate.”, and it ended almost the way the reference ends. A few rounds later it is a mess, with _v2 files all over the repo. It also keeps asking me long lists of questions, and some of them it could just look up. I know what I want, I just don't have the words the field uses. How do I get it to think further, without our whole conversation ending up in the result?"
+  },
+  {
+   "id": "roles",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 6,
+   "short": "The entry skill: the division of work"
+  },
+  {
+   "id": "small",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 10,
+   "short": "The entry skill: small changes"
+  },
+  {
+   "id": "open",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 18,
+   "short": "The entry skill: find out, then ask"
+  },
+  {
+   "id": "against",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 30,
+   "short": "The entry skill: how advice is given"
+  },
+  {
+   "id": "fresh",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 46,
+   "short": "The entry skill: a fresh maker"
+  },
+  {
+   "id": "rewrite",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 50,
+   "short": "The entry skill: a new direction"
+  },
+  {
+   "id": "words",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 22,
+   "short": "The entry skill: think further"
+  },
+  {
+   "id": "reach",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": [
+    60,
+    67
+   ],
+   "short": "The entry skill: which piece when"
+  },
+  {
+   "id": "sort",
+   "kind": "file",
+   "path": "skills/brief/SKILL.md",
+   "lines": 26,
+   "short": "The brief skill: words for a feeling"
+  },
+  {
+   "id": "count",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 9,
+   "short": "Test record: how much was tested"
+  },
+  {
+   "id": "copied",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 211,
+   "short": "Test record: copying"
+  },
+  {
+   "id": "looked",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 49,
+   "short": "Test record: looking elsewhere"
+  },
+  {
+   "id": "case",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 127,
+   "short": "Test record: the other side"
+  },
+  {
+   "id": "harm",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 33,
+   "short": "Test record: small matters"
+  },
+  {
+   "id": "leak",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 261,
+   "short": "Test record: words that leak"
+  },
+  {
+   "id": "lean",
+   "kind": "passage",
+   "by": "Anthropic",
+   "date": "2026",
+   "url": "https://www.anthropic.com/research/agents-judgment-calls",
+   "short": "Analysts follow their agent",
+   "gist": "Analysts made judgment calls with an agent. 86% of the time they chose what their agent leaned to; afterwards 15% said the reasons had come from the agent.",
+   "find": "went with their agent’s lean 86% of the time"
+  }
+ ],
+ "axes": {
+  "step": {
+   "title": "The step",
+   "of": [
+    {
+     "id": "talk",
+     "title": "Talk"
+    },
+    {
+     "id": "hand",
+     "title": "Hand over"
+    },
+    {
+     "id": "make",
+     "title": "Make"
+    },
+    {
+     "id": "look",
+     "title": "Look"
+    }
+   ]
+  },
+  "who": {
+   "title": "Who",
+   "of": [
+    {
+     "id": "you",
+     "title": "You"
+    },
+    {
+     "id": "agent",
+     "title": "The agent you talk to"
+    },
+    {
+     "id": "other",
+     "title": "An agent that never heard the talk"
+    }
+   ]
+  }
+ },
+ "views": [
+  {
+   "id": "flow",
+   "title": "From talk to result",
+   "across": "step",
+   "down": "who"
+  }
+ ],
+ "links": [
+  {
+   "from": "another",
+   "to": "w-make",
+   "joins": "so"
+  },
+  {
+   "from": "terms",
+   "to": "a-talk",
+   "joins": "because"
+  }
+ ],
+ "groups": [
+  {
+   "id": "hard",
+   "title": "What goes wrong",
+   "ideas": [
+    {
+     "id": "leaks",
+     "title": "The talk ends up in the result",
+     "from": [
+      {
+       "src": "ask",
+       "q": "Its first line read “Calm. Not corporate.”, and it ended almost the way the reference ends"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "near",
+       "title": "What is nearest gets copied",
+       "from": [
+        {
+         "src": "fresh",
+         "q": "whatever is nearest gets copied in"
+        }
+       ],
+       "joins": "because",
+       "ideas": [
+        {
+         "id": "less",
+         "title": "Reference gone: 14 copies become 1",
+         "from": [
+          {
+           "src": "copied",
+           "q": "copying fell from 14 of 20 to 1 of 20"
+          }
+         ],
+         "joins": "because",
+         "ideas": [
+          {
+           "id": "notall",
+           "title": "Stronger models did not copy anyway",
+           "from": [
+            {
+             "src": "copied",
+             "q": "Opus and Sonnet did not copy in either case"
+            }
+           ],
+           "joins": "but"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "another",
+       "title": "Let one make it who never heard it",
+       "from": [
+        {
+         "src": "fresh",
+         "q": "build it in a context that receives only the goal"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "mess",
+     "title": "Every round makes it messier",
+     "from": [
+      {
+       "src": "ask",
+       "q": "A few rounds later it is a mess"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "both",
+       "title": "A patch beside the old keeps both",
+       "from": [
+        {
+         "src": "rewrite",
+         "q": "a patch beside the old keeps both"
+        }
+       ],
+       "joins": "because"
+      },
+      {
+       "id": "whole",
+       "title": "A new direction replaces the old line",
+       "from": [
+        {
+         "src": "rewrite",
+         "q": "build as if the new line had been there from the start"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "asks",
+     "title": "It asks too much",
+     "from": [
+      {
+       "src": "ask",
+       "q": "It also keeps asking me long lists of questions, and some of them it could just look up"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "lookup",
+       "title": "What can be looked up is not asked",
+       "from": [
+        {
+         "src": "open",
+         "q": "Ask them only what it leaves open and no file, experiment or source can answer"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "jargon",
+     "title": "You lack the field's words",
+     "from": [
+      {
+       "src": "ask",
+       "q": "I know what I want, I just don't have the words the field uses"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "terms",
+       "title": "It brings them to you",
+       "from": [
+        {
+         "src": "words",
+         "q": "the field's words for what they are describing"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "split",
+   "title": "Who does what",
+   "ideas": [
+    {
+     "id": "agent",
+     "title": "Agent: read, try, build, check",
+     "from": [
+      {
+       "src": "roles",
+       "q": "The agent can read widely, run an experiment in minutes, build several versions and check them"
+      }
+     ]
+    },
+    {
+     "id": "you",
+     "title": "You: say what for, judge by looking",
+     "from": [
+      {
+       "src": "roles",
+       "q": "The human knows what the work is for and can tell by looking whether a result is right"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "follow",
+       "title": "People follow what an agent leans to",
+       "from": [
+        {
+         "src": "lean"
+        }
+       ],
+       "joins": "but",
+       "ideas": [
+        {
+         "id": "other",
+         "title": "So advice comes with its other side",
+         "from": [
+          {
+           "src": "against",
+           "q": "the strongest case against it"
+          }
+         ],
+         "joins": "so"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "way",
+   "title": "From talk to result",
+   "ideas": [
+    {
+     "id": "y-talk",
+     "title": "Half a sentence will do",
+     "from": [
+      {
+       "own": "inference"
+      }
+     ],
+     "at": {
+      "step": "talk",
+      "who": "you"
+     }
+    },
+    {
+     "id": "a-talk",
+     "title": "Says it whole, reads up, shows some",
+     "from": [
+      {
+       "src": "words",
+       "q": "what an expert would do here that nobody asked for"
+      }
+     ],
+     "at": {
+      "step": "talk",
+      "who": "agent"
+     }
+    },
+    {
+     "id": "a-hand",
+     "title": "Writes down goal, limits, material",
+     "from": [
+      {
+       "src": "fresh",
+       "q": "receives only the goal, the constraints, the material and what done means"
+      }
+     ],
+     "at": {
+      "step": "hand",
+      "who": "agent"
+     },
+     "ideas": [
+      {
+       "id": "feel",
+       "title": "“Calm” becomes a property, not a line",
+       "from": [
+        {
+         "src": "sort",
+         "q": "never place the words themselves in the result"
+        }
+       ],
+       "joins": "and"
+      }
+     ]
+    },
+    {
+     "id": "w-make",
+     "title": "Makes it from that page alone",
+     "from": [
+      {
+       "src": "fresh",
+       "q": "build it in a context"
+      }
+     ],
+     "at": {
+      "step": "make",
+      "who": "other"
+     }
+    },
+    {
+     "id": "w-look",
+     "title": "Another reads it as its reader would",
+     "from": [
+      {
+       "src": "fresh",
+       "q": "have a context that did not make it"
+      }
+     ],
+     "at": {
+      "step": "look",
+      "who": "other"
+     }
+    },
+    {
+     "id": "y-look",
+     "title": "Look, and say yes or no",
+     "from": [
+      {
+       "src": "roles",
+       "q": "can tell by looking whether a result is right"
+      }
+     ],
+     "at": {
+      "step": "look",
+      "who": "you"
+     }
+    }
+   ]
+  },
+  {
+   "id": "tried",
+   "title": "Tried: does it work?",
+   "ideas": [
+    {
+     "id": "four",
+     "title": "Of 39 rules, 4 work in a test",
+     "from": [
+      {
+       "src": "count",
+       "q": "4 work in a test"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "rest",
+       "title": "26 have not been tested",
+       "from": [
+        {
+         "src": "count",
+         "q": "26 are untested"
+        }
+       ],
+       "joins": "but"
+      }
+     ]
+    },
+    {
+     "id": "see",
+     "title": "Looks at other products: 3/3, was 0/12",
+     "from": [
+      {
+       "src": "looked",
+       "q": "3 of 3 runs each looked at other products before the first change, against 0 of 12"
+      }
+     ]
+    },
+    {
+     "id": "counter",
+     "title": "Argues against itself: 3/3, was 0/3",
+     "from": [
+      {
+       "src": "case",
+       "q": "in 3 of 3 runs, 0 of 3 with the text before it"
+      }
+     ]
+    },
+    {
+     "id": "leave",
+     "title": "Leaves small changes small: 12/12",
+     "from": [
+      {
+       "src": "harm",
+       "q": "no extra versions in 12 of 12 runs"
+      }
+     ]
+    },
+    {
+     "id": "still",
+     "title": "Rules alone do not stop leaks: 6/6",
+     "from": [
+      {
+       "src": "leak",
+       "q": "the person's own words reached the page in 6 of 6 runs"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "script",
+       "title": "So a script looks for them",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "when",
+   "title": "When to use it",
+   "ideas": [
+    {
+     "id": "big",
+     "title": "For others to read, or many rounds",
+     "from": [
+      {
+       "src": "fresh",
+       "q": "When the result is for someone else to read or look at"
+      },
+      {
+       "own": "inference"
+      }
+     ]
+    },
+    {
+     "id": "tiny",
+     "title": "A plain small change needs none of it",
+     "from": [
+      {
+       "src": "small",
+       "q": "needs none of this"
+      }
+     ],
+     "joins": "but"
+    },
+    {
+     "id": "first",
+     "title": "Begin with something you cannot put",
+     "from": [
+      {
+       "own": "recommendation"
+      }
+     ],
+     "proposed": true,
+     "why": "That is where its reading and its versions show most.",
+     "against": "It is also where you can hardly tell whether it helped or you worked it out yourself."
+    }
+   ]
+  },
+  {
+   "id": "names",
+   "title": "Just one piece of it",
+   "ideas": [
+    {
+     "id": "n-terms",
+     "title": "terms: the field's words",
+     "from": [
+      {
+       "src": "reach",
+       "q": "not the field's words for it"
+      }
+     ]
+    },
+    {
+     "id": "n-deepen",
+     "title": "deepen: go further into it",
+     "from": [
+      {
+       "src": "reach",
+       "q": "the request is shallow"
+      }
+     ],
+     "joins": "or"
+    },
+    {
+     "id": "n-research",
+     "title": "research: material first",
+     "from": [
+      {
+       "src": "reach",
+       "q": "built from material that is not at hand yet"
+      }
+     ]
+    },
+    {
+     "id": "n-probe",
+     "title": "probe: settle what is open",
+     "from": [
+      {
+       "src": "reach",
+       "q": "An open edge only the human can settle"
+      }
+     ],
+     "joins": "or"
+    },
+    {
+     "id": "n-decide",
+     "title": "decide: record a choice",
+     "from": [
+      {
+       "src": "reach",
+       "q": "A trade-off that is the human's to make"
+      }
+     ]
+    },
+    {
+     "id": "n-brief",
+     "title": "brief: hand it to a fresh one",
+     "from": [
+      {
+       "src": "reach",
+       "q": "from a long or messy conversation"
+      }
+     ],
+     "joins": "or"
+    },
+    {
+     "id": "n-review",
+     "title": "review: read it cold",
+     "from": [
+      {
+       "src": "reach",
+       "q": "A deliverable nobody has read as its reader would"
+      }
+     ]
+    },
+    {
+     "id": "n-realign",
+     "title": "realign: tidy a drifted project",
+     "from": [
+      {
+       "src": "reach",
+       "q": "no longer reads as one thing"
+      }
+     ],
+     "joins": "or"
+    }
+   ]
+  }
+ ]
+}

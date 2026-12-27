@@ -1,0 +1,42 @@
+# Shows the board that introduces awase at https://fldicoahkiin.github.io/awase/, built with https://github.com/Fldicoahkiin/exhibit.
+name: Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: Fldicoahkiin/exhibit
+          path: exhibit
+      - name: Build the boards, in the order they stand in the list
+        run: |
+          build() { python3 exhibit/skills/exhibit/scripts/build.py "$2" "boards/$1/board"; sleep 1; }
+          build en docs/introduction/en.json
+          build zh docs/introduction/zh.json
+          python3 exhibit/skills/exhibit/scripts/board.py export boards site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,710 @@
+{
+ "lang": "zh",
+ "root": "../..",
+ "title": "awase：把话说清，再交出去",
+ "labels": {
+  "said": "有人这样说",
+  "work": "凭据"
+ },
+ "sources": [
+  {
+   "id": "ask",
+   "kind": "said",
+   "by": "一位虚构的读者",
+   "where": "虚构的例子",
+   "text": "我让 agent 写个首页，说要安静一点，别像大公司，还给了一个参考。它写出来第一句就是“安静，不像大公司”，结尾跟参考的结尾几乎一样。再改几轮，越改越乱，仓库里一堆 _v2。它还老问我一长串问题，有些自己查一下就知道。我知道自己想要什么，就是说不成行话。怎样才能让它多想一点，又别把我们聊的过程写进去？"
+  },
+  {
+   "id": "roles",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 6,
+   "short": "入口说明：分工"
+  },
+  {
+   "id": "small",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 10,
+   "short": "入口说明：小改动"
+  },
+  {
+   "id": "open",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 18,
+   "short": "入口说明：先查再问"
+  },
+  {
+   "id": "against",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 30,
+   "short": "入口说明：建议怎么给"
+  },
+  {
+   "id": "fresh",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 46,
+   "short": "入口说明：换一个来做"
+  },
+  {
+   "id": "rewrite",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 50,
+   "short": "入口说明：改方向"
+  },
+  {
+   "id": "words",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": 22,
+   "short": "入口说明：多想一点"
+  },
+  {
+   "id": "reach",
+   "kind": "file",
+   "path": "skills/awase/SKILL.md",
+   "lines": [
+    60,
+    67
+   ],
+   "short": "入口说明：哪种情况用哪个"
+  },
+  {
+   "id": "sort",
+   "kind": "file",
+   "path": "skills/brief/SKILL.md",
+   "lines": 26,
+   "short": "交接说明：感觉的词怎么处理"
+  },
+  {
+   "id": "count",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 9,
+   "short": "测试记录：一共试了多少"
+  },
+  {
+   "id": "copied",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 211,
+   "short": "测试记录：照抄"
+  },
+  {
+   "id": "looked",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 49,
+   "short": "测试记录：看别家"
+  },
+  {
+   "id": "case",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 127,
+   "short": "测试记录：反对的理由"
+  },
+  {
+   "id": "harm",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 33,
+   "short": "测试记录：小事"
+  },
+  {
+   "id": "leak",
+   "kind": "file",
+   "path": "docs/why.md",
+   "lines": 261,
+   "short": "测试记录：原话漏进去"
+  },
+  {
+   "id": "lean",
+   "kind": "passage",
+   "by": "Anthropic",
+   "date": "2026",
+   "url": "https://www.anthropic.com/research/agents-judgment-calls",
+   "short": "分析师跟着 agent 走",
+   "gist": "让分析师带着 agent 做判断。86% 的时候，他们选了 agent 倾向的那个；事后只有 15% 的人说这理由来自 agent。",
+   "find": "went with their agent’s lean 86% of the time"
+  }
+ ],
+ "axes": {
+  "step": {
+   "title": "哪一步",
+   "of": [
+    {
+     "id": "talk",
+     "title": "聊"
+    },
+    {
+     "id": "hand",
+     "title": "交接"
+    },
+    {
+     "id": "make",
+     "title": "做"
+    },
+    {
+     "id": "look",
+     "title": "看"
+    }
+   ]
+  },
+  "who": {
+   "title": "谁",
+   "of": [
+    {
+     "id": "you",
+     "title": "你"
+    },
+    {
+     "id": "agent",
+     "title": "跟你聊的 agent"
+    },
+    {
+     "id": "other",
+     "title": "没听过聊天的 agent"
+    }
+   ]
+  }
+ },
+ "views": [
+  {
+   "id": "flow",
+   "title": "从聊天到成品",
+   "across": "step",
+   "down": "who"
+  }
+ ],
+ "links": [
+  {
+   "from": "another",
+   "to": "w-make",
+   "joins": "so"
+  },
+  {
+   "from": "terms",
+   "to": "a-talk",
+   "joins": "because"
+  }
+ ],
+ "groups": [
+  {
+   "id": "hard",
+   "title": "难在哪",
+   "ideas": [
+    {
+     "id": "leaks",
+     "title": "聊天里的话跑进了成品",
+     "from": [
+      {
+       "src": "ask",
+       "q": "它写出来第一句就是“安静，不像大公司”，结尾跟参考的结尾几乎一样"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "near",
+       "title": "离得最近的，最容易被抄",
+       "from": [
+        {
+         "src": "fresh",
+         "q": "whatever is nearest gets copied in"
+        }
+       ],
+       "joins": "because",
+       "ideas": [
+        {
+         "id": "less",
+         "title": "拿走参考，照抄从 14 次降到 1 次",
+         "from": [
+          {
+           "src": "copied",
+           "q": "copying fell from 14 of 20 to 1 of 20"
+          }
+         ],
+         "joins": "because",
+         "ideas": [
+          {
+           "id": "notall",
+           "title": "好一点的模型本来就不抄",
+           "from": [
+            {
+             "src": "copied",
+             "q": "Opus and Sonnet did not copy in either case"
+            }
+           ],
+           "joins": "but"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "another",
+       "title": "换一个没听过聊天的来做",
+       "from": [
+        {
+         "src": "fresh",
+         "q": "build it in a context that receives only the goal"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "mess",
+     "title": "越改越乱",
+     "from": [
+      {
+       "src": "ask",
+       "q": "再改几轮，越改越乱"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "both",
+       "title": "新的叠在旧的上，两样都留下",
+       "from": [
+        {
+         "src": "rewrite",
+         "q": "a patch beside the old keeps both"
+        }
+       ],
+       "joins": "because"
+      },
+      {
+       "id": "whole",
+       "title": "改主意，就把旧的整条换掉",
+       "from": [
+        {
+         "src": "rewrite",
+         "q": "build as if the new line had been there from the start"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "asks",
+     "title": "它问得太多",
+     "from": [
+      {
+       "src": "ask",
+       "q": "它还老问我一长串问题，有些自己查一下就知道"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "lookup",
+       "title": "能查到的自己查",
+       "from": [
+        {
+         "src": "open",
+         "q": "Ask them only what it leaves open and no file, experiment or source can answer"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "jargon",
+     "title": "你说不成行话",
+     "from": [
+      {
+       "src": "ask",
+       "q": "我知道自己想要什么，就是说不成行话"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "terms",
+       "title": "它来给你行话",
+       "from": [
+        {
+         "src": "words",
+         "q": "the field's words for what they are describing"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "split",
+   "title": "怎么分工",
+   "ideas": [
+    {
+     "id": "agent",
+     "title": "agent：查、试、多做几种、自检",
+     "from": [
+      {
+       "src": "roles",
+       "q": "The agent can read widely, run an experiment in minutes, build several versions and check them"
+      }
+     ]
+    },
+    {
+     "id": "you",
+     "title": "你：定目的，看成不成",
+     "from": [
+      {
+       "src": "roles",
+       "q": "The human knows what the work is for and can tell by looking whether a result is right"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "follow",
+       "title": "人容易跟着 agent 的建议走",
+       "from": [
+        {
+         "src": "lean"
+        }
+       ],
+       "joins": "but",
+       "ideas": [
+        {
+         "id": "other",
+         "title": "所以建议要连反对的理由一起给",
+         "from": [
+          {
+           "src": "against",
+           "q": "the strongest case against it"
+          }
+         ],
+         "joins": "so"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "way",
+   "title": "从聊天到成品",
+   "ideas": [
+    {
+     "id": "y-talk",
+     "title": "话说一半也行",
+     "from": [
+      {
+       "own": "inference"
+      }
+     ],
+     "at": {
+      "step": "talk",
+      "who": "you"
+     }
+    },
+    {
+     "id": "a-talk",
+     "title": "说全，去查，给你几种看",
+     "from": [
+      {
+       "src": "words",
+       "q": "what an expert would do here that nobody asked for"
+      }
+     ],
+     "at": {
+      "step": "talk",
+      "who": "agent"
+     }
+    },
+    {
+     "id": "a-hand",
+     "title": "只写目的、限制和材料",
+     "from": [
+      {
+       "src": "fresh",
+       "q": "receives only the goal, the constraints, the material and what done means"
+      }
+     ],
+     "at": {
+      "step": "hand",
+      "who": "agent"
+     },
+     "ideas": [
+      {
+       "id": "feel",
+       "title": "“安静”变成做法，不写进成品",
+       "from": [
+        {
+         "src": "sort",
+         "q": "never place the words themselves in the result"
+        }
+       ],
+       "joins": "and"
+      }
+     ]
+    },
+    {
+     "id": "w-make",
+     "title": "只看这一页来做",
+     "from": [
+      {
+       "src": "fresh",
+       "q": "build it in a context"
+      }
+     ],
+     "at": {
+      "step": "make",
+      "who": "other"
+     }
+    },
+    {
+     "id": "w-look",
+     "title": "再换一个，像读者那样挑",
+     "from": [
+      {
+       "src": "fresh",
+       "q": "have a context that did not make it"
+      }
+     ],
+     "at": {
+      "step": "look",
+      "who": "other"
+     }
+    },
+    {
+     "id": "y-look",
+     "title": "看一眼，说行不行",
+     "from": [
+      {
+       "src": "roles",
+       "q": "can tell by looking whether a result is right"
+      }
+     ],
+     "at": {
+      "step": "look",
+      "who": "you"
+     }
+    }
+   ]
+  },
+  {
+   "id": "tried",
+   "title": "试过，管用吗",
+   "ideas": [
+    {
+     "id": "four",
+     "title": "39 条规则，4 条试出了效果",
+     "from": [
+      {
+       "src": "count",
+       "q": "4 work in a test"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "rest",
+       "title": "26 条还没试过",
+       "from": [
+        {
+         "src": "count",
+         "q": "26 are untested"
+        }
+       ],
+       "joins": "but"
+      }
+     ]
+    },
+    {
+     "id": "see",
+     "title": "会先去看别家怎么做：3/3，原来 0/12",
+     "from": [
+      {
+       "src": "looked",
+       "q": "3 of 3 runs each looked at other products before the first change, against 0 of 12"
+      }
+     ]
+    },
+    {
+     "id": "counter",
+     "title": "会说反对自己的理由：3/3，原来 0/3",
+     "from": [
+      {
+       "src": "case",
+       "q": "in 3 of 3 runs, 0 of 3 with the text before it"
+      }
+     ]
+    },
+    {
+     "id": "leave",
+     "title": "小改动不添乱：12/12",
+     "from": [
+      {
+       "src": "harm",
+       "q": "no extra versions in 12 of 12 runs"
+      }
+     ]
+    },
+    {
+     "id": "still",
+     "title": "光写规则，挡不住原话漏进去：6/6",
+     "from": [
+      {
+       "src": "leak",
+       "q": "the person's own words reached the page in 6 of 6 runs"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "script",
+       "title": "所以用脚本来查",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "when",
+   "title": "什么时候用",
+   "ideas": [
+    {
+     "id": "big",
+     "title": "给别人看的，或者改来改去的",
+     "from": [
+      {
+       "src": "fresh",
+       "q": "When the result is for someone else to read or look at"
+      },
+      {
+       "own": "inference"
+      }
+     ]
+    },
+    {
+     "id": "tiny",
+     "title": "一眼看得明白的小改，直接改",
+     "from": [
+      {
+       "src": "small",
+       "q": "needs none of this"
+      }
+     ],
+     "joins": "but"
+    },
+    {
+     "id": "first",
+     "title": "先拿一件说不清的事试",
+     "from": [
+      {
+       "own": "recommendation"
+      }
+     ],
+     "proposed": true,
+     "why": "说不清的时候，它多查、多摆几种，差别最明显。",
+     "against": "说不清的事，做出来也难判断是它帮了忙，还是你自己想通了。"
+    }
+   ]
+  },
+  {
+   "id": "names",
+   "title": "只想用其中一样",
+   "ideas": [
+    {
+     "id": "n-terms",
+     "title": "terms：找行话",
+     "from": [
+      {
+       "src": "reach",
+       "q": "not the field's words for it"
+      }
+     ]
+    },
+    {
+     "id": "n-deepen",
+     "title": "deepen：想深一点",
+     "from": [
+      {
+       "src": "reach",
+       "q": "the request is shallow"
+      }
+     ],
+     "joins": "or"
+    },
+    {
+     "id": "n-research",
+     "title": "research：先找材料",
+     "from": [
+      {
+       "src": "reach",
+       "q": "built from material that is not at hand yet"
+      }
+     ]
+    },
+    {
+     "id": "n-probe",
+     "title": "probe：问清剩下的",
+     "from": [
+      {
+       "src": "reach",
+       "q": "An open edge only the human can settle"
+      }
+     ],
+     "joins": "or"
+    },
+    {
+     "id": "n-decide",
+     "title": "decide：记下一个决定",
+     "from": [
+      {
+       "src": "reach",
+       "q": "A trade-off that is the human's to make"
+      }
+     ]
+    },
+    {
+     "id": "n-brief",
+     "title": "brief：写交接，换人做",
+     "from": [
+      {
+       "src": "reach",
+       "q": "from a long or messy conversation"
+      }
+     ],
+     "joins": "or"
+    },
+    {
+     "id": "n-review",
+     "title": "review：像读者那样看",
+     "from": [
+      {
+       "src": "reach",
+       "q": "A deliverable nobody has read as its reader would"
+      }
+     ]
+    },
+    {
+     "id": "n-realign",
+     "title": "realign：收拾改乱的项目",
+     "from": [
+      {
+       "src": "reach",
+       "q": "no longer reads as one thing"
+      }
+     ],
+     "joins": "or"
+    }
+   ]
+  }
+ ]
+}

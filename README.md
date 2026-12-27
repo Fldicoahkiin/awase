@@ -12,6 +12,8 @@ An agent builds from whatever sits closest to it, and that is the conversation, 
 
 awase (合わせ, "bringing two things into line") is a set of agent skills for that gap. A rule that describes the reader helps with content; a list of words readers now recognise helps with wording; neither stops the conversation from leaking in. What does is changing what the agent holds when it writes: the agent brings more terms, options, sources and checks to the table, you choose among them, and a fresh context that sees only the result of those choices does the writing.
 
+**[See it laid out](https://fldicoahkiin.github.io/awase/)** ([中文](https://fldicoahkiin.github.io/awase/zh/)): one invented reader's complaint taken apart on a board, with what each part of awase does about it and which of its rules worked when they were tested.
+
 ## Install
 
 Claude Code:
@@ -99,7 +101,7 @@ The producing context sees only the brief.
 python3 -m unittest discover tests
 ```
 
-The tests run `review`'s script on small examples. One test holds [docs/why.md](docs/why.md) to the text of the entry skill, so a changed rule needs its reason changed with it.
+The tests run `review`'s script on small examples. One test holds [docs/why.md](docs/why.md) to the text of the entry skill, so a changed rule needs its reason changed with it. Another holds the board in `docs/introduction` to the lines it cites.
 
 ## License
 
