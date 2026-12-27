@@ -33,7 +33,17 @@ eta (a workbench for always-on agents that loads Agent Plugins): awase is an [Ag
 
 The agent needs to be able to start subagents (fresh contexts) and open web pages. Without subagents, `brief` and `review` write their brief or review packet to a file and ask you to open a new session with only that file.
 
-`exhibit` builds and serves its board with scripts that ship in the skill: Python 3.9 or later, standard library only, plus `git` when a board cites commits or a file as it was at a commit. The board is served to your machine alone. `review` compares a deliverable with your messages the same way: Python 3.9 or later, standard library only, on your machine.
+`review` compares a deliverable with your messages with a script that ships in the skill: Python 3.9 or later, standard library only, on your machine.
+
+## A board to check the reasoning on
+
+[exhibit](https://github.com/Fldicoahkiin/exhibit) is a plugin of its own that lays the agent's reasoning out on a board you both change: your exact words on one side, what follows from them on the other. When it is installed, awase uses it to show you findings, reasoning and versions to choose from; without it, they come in the reply or as a page. In Claude Code, awase's marketplace has it too:
+
+```
+/plugin install exhibit@awase
+```
+
+[![A board with a voice message on the left and what an agent made of it on the right](https://raw.githubusercontent.com/Fldicoahkiin/exhibit/master/docs/exhibit-tree.webp)](https://github.com/Fldicoahkiin/exhibit)
 
 ## Where to start
 
@@ -59,19 +69,6 @@ In Claude Code the commands are named `/awase:<name>`, for example `/awase:probe
 
 **`review`** — A context that never saw the work reads it as its reader would and marks what only makes sense to someone who was there, and wording that reads as generated. Before that, a script lists the stretches the work shares with what you wrote in the conversation, which a reader who never saw it cannot find. Output: a list of marks with rewrites. In Claude Code the plugin ships that reader as the `awase:cold-reader` subagent, which starts without your CLAUDE.md files and has no file-editing tools.
 
-**`exhibit`** — Shows which of your words the agent built on, and what the rest stands on.
-
-![A board with a voice message on the left and what an agent made of it on the right. One idea is pressed and its chain lights up; a question is put to the agent, which reads it, works and answers; a second version of the board shows what changed](docs/exhibit-demo.webp)
-
-- Your words and what the agent found, such as lines of a file, a command's output, commits and published texts, stand whole in one zone; what follows from them stands in another, tied to them by numbers.
-- An idea stands where its part in the reasoning puts it: what carries it to the left, what follows to the right, what speaks against it below, options against what matters, people against days. All of it is in view, and pressing an idea lights up its chain back to the exact words.
-- You move, rewrite, reject and add ideas on the board, and the agent answers there. What it adds waits until you keep it. The board shows whether the agent is listening, reading or working, and which of your words it read and left without an answer.
-- Several boards of one conversation, such as subjects or versions, open at one address, and going from one version to the next shows what changed.
-- The build refuses a quote that is not in its source and an idea with neither a source nor a mark that it is the agent's own; whether a source supports the idea stays yours to judge.
-- It takes over an XMind file or an outline to think further, and opens a folder of HTML pages, pictures and Markdown to compare, choose from and pin notes to.
-
-Output: a board served on your machine, or one HTML file. [What it looks like](docs/exhibit.md), with one message thought through and [a board that introduces `exhibit`](docs/introduction/exhibit.html) to download and open.
-
 **`realign`** — For a project that grew through many rounds of agent edits. Recovers what it is for now, lists what only the history explains, settles with you what stays, and rebuilds in small reversible steps. Output: a description of the project, the list of leftovers, and the commits.
 
 ## How the pieces hand over
@@ -81,7 +78,6 @@ The work happens in more than one context.
 - `terms`, `deepen`, `research`, `probe` and `decide` widen what is on the table and get your choices.
 - `brief` turns those choices into the only thing the producing context sees. It starts fresh, without the conversation.
 - `review` runs in another context that never saw the work, with the common-version list from `research`. Its marks go to a new context to revise.
-- `exhibit` lays the reasoning and the result in front of you. Its sources are what you said, what `research` found, and the files, command output and commits of the work; its checks run in a script, so they hold whether or not the agent remembers them.
 
 The producing context sees only the brief.
 
@@ -94,14 +90,7 @@ The producing context sees only the brief.
 - Anthropic's [Claude Code best practices](https://code.claude.com/docs/en/best-practices): let the agent interview you into a spec, then build from it in a fresh session; a fresh reviewer helps because it hasn't seen your reasoning.
 - Kirk et al., [Understanding the Effects of RLHF on LLM Generalisation and Diversity](https://arxiv.org/abs/2310.06452) (ICLR 2024): tuned models give narrower outputs, which is where the default look comes from. `research` brings in material the average doesn't have.
 - Shape Narrative, [设计规范为什么会失效？](https://mp.weixin.qq.com/s/C3tmg9gJ1DtSHzla6KwfVg): in design teams, a one-off exception becomes the next template unless its reason, scope and end date are written down. `decide` records exactly those.
-- Anthropic's [skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): prefer scripts for deterministic operations, and validate in a loop of run, fix, run again. `exhibit` keeps what can be checked in its build script and what needs judgment in prose.
-- Ding et al., [Citations and Trust in LLM Generated Responses](https://arxiv.org/abs/2501.01303) (2025), and Kim et al., [Fostering Appropriate Reliance on Large Language Models](https://arxiv.org/abs/2502.08554) (2025): a citation raises trust even when it is random, trust falls among readers who check the citations, and reliance on wrong answers falls when sources are provided. `exhibit` ties each idea to what it rests on by a number and a line (the cited words, or for published text a paraphrase and a link) and marks the agent's own steps as its own.
-- tt-a1i's [HTML Canvas](https://github.com/tt-a1i/html-canvas) puts live prototypes in frames on a canvas, with a verdict and pinned notes on each; `exhibit` shows finished pages the same way, reads the same tags in a page, and takes over the choices made there.
-- Studies of how people check a model's reasoning: an [interactive graph](https://arxiv.org/abs/2510.22922) led to more of the errors than plain text did, [summaries](https://arxiv.org/abs/2605.25856) raised trust without improving performance, and [arguments for and against](https://arxiv.org/abs/2605.10930) did better than explanations. `exhibit` lets the person change the reasoning, marks the agent's own steps, and refuses a suggestion without the case against it.
-- Barbara Tversky's [Visualizing Thought](https://www.tc.columbia.edu/faculty/bt2158/faculty-profile/files/2011_Tversky_VisualizingThoughts.pdf) (2011): what is closer in thought is put closer on the page, readers of English lay time out from left to right, and an arrow is read as a relation that runs one way. On `exhibit`'s board the side an idea stands on says what it does to the one it goes on from.
-- MindNode's [Automatic Layout with a Personal Touch](https://mindnode.com/post/automatic-layout-with-a-personal-touch) lets one node leave the layout while the rest keep to it; on `exhibit`'s board an idea let go in the open stays there, not settled yet.
-- Going from one of `exhibit`'s boards to another: [tldraw](https://tldraw.dev/sdk-features/pages) keeps your place on each page, and Keynote's [Magic Move](https://support.apple.com/guide/keynote/tanff5ae749e/mac) moves what two slides share and dissolves the rest.
-- Innei's [Artideck](https://github.com/Innei/artideck) shows on each comment whether the agent has read it and is working on it; `exhibit` follows what you changed the same way, and says when it was read and not answered.
+- Anthropic's [skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): prefer scripts for deterministic operations, and validate in a loop of run, fix, run again. `review` finds the words a work shares with the conversation with a script and leaves the judgment to a reader.
 - Matt Pocock's [grill-me](https://github.com/mattpocock/skills), GitHub's [Spec Kit](https://github.github.com/spec-kit/) and obra's [Superpowers](https://github.com/obra/superpowers) showed that asking before building works; awase adds the hand-off to a clean context and the cold read at the end.
 
 ## Tests
@@ -110,7 +99,7 @@ The producing context sees only the brief.
 python3 -m unittest discover tests
 ```
 
-The tests build `exhibit`'s example board, check what the build accepts and refuses, and run the agent's commands against a served board. They need `git`. With Playwright and its Chromium installed, they also use the board in a browser; without, those tests are skipped. One test holds [docs/why.md](docs/why.md) to the text of the entry skill, so a changed rule needs its reason changed with it.
+The tests run `review`'s script on small examples. One test holds [docs/why.md](docs/why.md) to the text of the entry skill, so a changed rule needs its reason changed with it.
 
 ## License
 

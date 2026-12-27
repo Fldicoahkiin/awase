@@ -272,6 +272,7 @@ The reasons are kept out of the skill on purpose. A loaded skill stays in contex
 > | A deliverable for someone else, from a long or messy conversation | `awase:brief`, which gathers material, builds and reviews |
 > | A deliverable nobody has read as its reader would | `awase:review` |
 > | A project that grew over many rounds and no longer reads as one thing | `awase:realign` |
+> | Reasoning, evidence or versions the human has to judge | the `exhibit` skill if it is installed; otherwise the reply, or a page |
 
 - Why: The person can call one skill for the case at hand.
 - From: Daily use: each way the work goes off needs a short command.
