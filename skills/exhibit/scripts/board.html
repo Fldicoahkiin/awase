@@ -1700,12 +1700,12 @@ world.addEventListener("click",function(ev){
   var i=m&&node(m.dataset.i.split(" ")[0])&&mode!=="far"?m.dataset.i.split(" ")[0]:e.dataset.id;if(noting===e.dataset.id){if(ev.target.closest(".shield"))note(noting,ev);return;}if(node(i).kind==="column")return;choose(sel===i?null:i,true);
 });
 var tap=null;
-function second(ev){return tap&&performance.now()-tap.t<430&&Math.hypot(ev.clientX-tap.x,ev.clientY-tap.y)<9;}
+function second(ev){return tap&&ev.timeStamp-tap.t<430&&Math.hypot(ev.clientX-tap.x,ev.clientY-tap.y)<9;}
 addEventListener("pointerdown",function(ev){if(ev.button===0&&second(ev)){ev.stopPropagation();ev.preventDefault();}},true);
 addEventListener("click",function(ev){
   if(second(ev)){var k=tap;tap=null;ev.stopPropagation();ev.preventDefault();if(!node(k.id))return;if(node(k.id).kind==="page")use(k.id);else edit(k.id,false,k.key);return;}
   var e=ev.target.closest&&ev.target.closest(".n"),n=e&&node(e.dataset.id);tap=null;
-  if(n&&!editing&&noting!==n.id&&!ev.target.closest("button,a,textarea")&&(n.kind==="group"||n.kind==="idea"||n.kind==="page"&&ev.target.closest(".shot")))tap={id:n.id,t:performance.now(),x:ev.clientX,y:ev.clientY,key:!!ev.target.closest(".key")};
+  if(n&&!editing&&noting!==n.id&&!ev.target.closest("button,a,textarea")&&(n.kind==="group"||n.kind==="idea"||n.kind==="page"&&ev.target.closest(".shot")))tap={id:n.id,t:ev.timeStamp,x:ev.clientX,y:ev.clientY,key:!!ev.target.closest(".key")};
 },true);
 var blankAt=-1e4;view.addEventListener("click",function(ev){if(ev.target.closest(".n")){blankAt=-1e4;return;}var twice=ev.timeStamp-blankAt<430;blankAt=ev.timeStamp;if(!twice||using)return;blankAt=-1e4;if(!node("G"))return;{var wx=(ev.clientX-X)/Z,wy=(ev.clientY-Y)/Z,cc=(shape.C||[]).filter(function(c){return wx>=c.x-8&&wx<=c.x+c.w+8&&wy>=c.y-6&&wy<=c.y+c.h+6;})[0];if(cc){fresh("",null,cc);return;}if(table()||shape.raw&&shape.raw.right-shape.raw.x>60&&wx<shape.raw.right)return;}fresh("",{x:Math.round((ev.clientX-X)/Z),y:Math.max(0,Math.round((ev.clientY-Y)/Z-18))});});
 var hoverT;
