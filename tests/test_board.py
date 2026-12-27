@@ -1157,6 +1157,14 @@ class Row(Case):
     def row(self, url):
         return [b["name"] for b in self.get(url + "first/board")["boards"]]
 
+    def change(self, folder, nodes, without=()):
+        """Changes a board before it is opened."""
+        b = self.kept(folder)
+        b["nodes"] = {k: dict(n, **nodes.get(k, {})) for k, n in b["nodes"].items() if k not in without}
+        b["nodes"].update({k: dict({"id": k, "kind": "idea", "text": "", "by": "agent", "state": "set", "quotes": [], "why": "", "talk": []}, **n) for k, n in nodes.items() if k not in b["nodes"]})
+        b["links"] = [x for x in b["links"] if x["a"] in b["nodes"] and x["b"] in b["nodes"]]
+        (folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
+
     def eventually(self, what, seconds=20):
         end = threading.Event()
         for _ in range(seconds * 10):
@@ -1272,8 +1280,13 @@ class Switching(Row, Browser):
         page.wait_for_selector(".leaf")
         return page
 
+    def unroll(self, page):
+        if page.locator("#which").get_attribute("aria-expanded") != "true":
+            page.locator("#which").click()
+
     def tab(self, page, title):
-        return page.locator("#boards a", has_text=title)
+        self.unroll(page)
+        return page.locator("#boards .r:not(.away) a", has_text=title)
 
     def go(self, page, title, name):
         self.tab(page, title).click()
@@ -1327,9 +1340,10 @@ class Switching(Row, Browser):
 
     def test_new_board_is_named_and_written_on(self):
         page = self.open()
+        self.unroll(page)
         page.get_by_role("button", name="Open another board").click()
         page.wait_for_url("**/board-1/")
-        page.locator("#boards input").fill("Guests")
+        page.locator("#head input").fill("Guests")
         page.keyboard.press("Enter")
         expect(page.locator(".root .key")).to_have_text("Guests")
         page.mouse.dblclick(900, 700)
@@ -1341,8 +1355,8 @@ class Switching(Row, Browser):
         page = self.open()
         page.goto(page.url + "?look")
         page.wait_for_selector(".leaf")
-        expect(page.locator("#boards button")).to_have_count(0)
         self.tab(page, "Second").click(button="right")
+        expect(page.locator("#boards button")).to_have_count(0)
         expect(page.locator("#menu")).to_be_hidden()
         page.keyboard.press("/")
         page.locator("#find input").fill("board")
@@ -1356,6 +1370,74 @@ class Switching(Row, Browser):
         page.wait_for_selector(".leaf")
         page.keyboard.press("[")
         page.wait_for_url("**/first/")
+
+    def test_list_stays_while_going_from_board_to_board_and_rolls_up_on_the_board(self):
+        page = self.open()
+        self.go(page, "Second", "second")
+        expect(page.locator("#boards")).to_be_visible()
+        self.go(page, "First", "first")
+        page.mouse.click(900, 820)
+        expect(page.locator("#boards")).to_be_hidden()
+        page.reload()
+        expect(page.locator("#which")).to_have_attribute("aria-expanded", "false")
+
+    def test_list_is_used_from_the_keyboard(self):
+        page = self.open()
+        page.keyboard.press("b")
+        page.keyboard.press("ArrowDown")
+        page.keyboard.press("Enter")
+        page.wait_for_url("**/second/")
+        expect(self.tab(page, "Second")).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(page.locator("#boards")).to_be_hidden()
+
+    def test_board_dragged_in_the_list_stands_where_it_is_let_go(self):
+        page = self.open()
+        expect(self.tab(page, "Second").locator("small")).to_have_text("the same as this one")
+        a, b = self.tab(page, "First").bounding_box(), self.tab(page, "Second").bounding_box()
+        page.mouse.move(a["x"] + 40, a["y"] + 12)
+        page.mouse.down()
+        page.mouse.move(a["x"] + 40, b["y"] + b["height"], steps=6)
+        page.mouse.up()
+        self.eventually(lambda: self.row(page.url.replace("first/", "")) == ["second", "first"])
+        self.assertTrue(page.url.endswith("/first/"))
+
+    def test_bracket_pressed_twice_goes_two_boards_on(self):
+        shutil.copytree(self.built, self.top / "third" / "board")
+        page = self.open()
+        page.evaluate("() => ['', ''].forEach(() => dispatchEvent(new KeyboardEvent('keydown', {key: ']', bubbles: true})))")
+        expect(page).to_have_url(re.compile("/third/$"))
+
+    def test_another_version_says_what_differs_and_goes_there(self):
+        self.change(self.two, {"money": {"key": "No money left"}}, without=("album",))
+        page = self.open()
+        expect(self.tab(page, "Second").locator("small")).to_have_text("against this one: 1 fewer, 1 changed")
+        self.go(page, "Second", "second")
+        expect(page.locator("#tell")).to_contain_text("Against “First”: 1 fewer, 1 changed")
+        page.locator("#tell").get_by_role("button", name="Go").click()
+        expect(self.thing(page, "money")).to_have_class(re.compile(r"\bsel\b"))
+
+    def test_ideas_that_move_between_versions_end_where_they_belong(self):
+        self.change(self.two, {"x%d" % k: {"parent": "all", "order": 20 + k, "key": "Another %d" % k} for k in range(4)})
+        places = "() => Object.fromEntries([...document.querySelectorAll('.leaf:not([hidden])')].map(e => [e.dataset.id, e.style.transform]))"
+        still = self.open()
+        page = self.browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="no-preference")
+        self.addCleanup(page.close)
+        page.goto(still.url)
+        self.go(still, "Second", "second")
+        self.go(page, "Second", "second")
+        page.wait_for_function("w => JSON.stringify((%s)()) === w" % places, arg=still.evaluate("() => JSON.stringify((%s)())" % places))
+
+    def test_click_at_once_after_going_to_a_board_is_heard(self):
+        page = self.browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="no-preference")
+        self.addCleanup(page.close)
+        page.add_init_script("addEventListener('pagereveal', e => e.viewTransition && e.viewTransition.ready.then(() => document.getAnimations().forEach(a => a.pause())))")
+        page.goto(self.serve() + "first/")
+        at = self.thing(page, "free").bounding_box()
+        page.keyboard.press("]")
+        page.wait_for_url("**/second/")
+        page.mouse.click(at["x"] + 14, at["y"] + 7)
+        expect(self.thing(page, "free")).to_have_class(re.compile(r"\bsel\b"))
 
     def test_board_put_away_comes_back_through_find(self):
         page = self.open()

@@ -1,6 +1,6 @@
 ---
 name: exhibit
-description: "Lay your reasoning out for the person on a board you both change: their exact words and the sources in one zone, what follows from them in another, and each idea standing where its part in the reasoning puts it (what carries it, what follows, what speaks against it, what else is possible, options against criteria, who did what when). Everything is in view, with nothing to open. Takes over a mind map (.xmind) or an outline to think it further. Several boards of one conversation stand in a row at one address. Also shows a folder of HTML pages, pictures and Markdown side by side, with adopt or reject, pinned notes and earlier versions. Use to take apart an event, a text or a line of thought, to hand over an investigation, research or a design direction with its evidence, to compare design variants, prototypes or screens before and after, to settle a direction over several rounds, or when invoked as awase:exhibit. Not for a short answer, a one-line change or a report to another agent."
+description: "Lay your reasoning out for the person on a board you both change: their exact words and the sources in one zone, what follows from them in another, and each idea standing where its part in the reasoning puts it (what carries it, what follows, what speaks against it, what else is possible, options against criteria, who did what when). Everything is in view, with nothing to open. Takes over a mind map (.xmind) or an outline to think it further. Several boards of one conversation open at one address, where the person switches between them. Also shows a folder of HTML pages, pictures and Markdown side by side, with adopt or reject, pinned notes and earlier versions. Use to take apart an event, a text or a line of thought, to hand over an investigation, research or a design direction with its evidence, to compare design variants, prototypes or screens before and after, to settle a direction over several rounds, or when invoked as awase:exhibit. Not for a short answer, a one-line change or a report to another agent."
 ---
 
 A person can correct your thinking only when they can see it. In prose they have to rebuild it: which of their words you took to mean what, what each conclusion stands on, how one leads to the next. An exhibit is a board that shows this as one picture, all of it at once. The person moves over it as over a map and opens nothing.
@@ -100,23 +100,23 @@ If a command shows a `${…}` placeholder where a folder belongs, your host did 
 
 ## Several boards
 
-A conversation can need more than one board. Serve the folder that holds them, and they open at one address, in a row of names in which the person switches:
+A conversation can need more than one board. Serve the folder that holds them, and they open at one address. The name at the head of the board unrolls a list of them in which the person switches:
 
 ```
 python3 "${CLAUDE_SKILL_DIR}/scripts/board.py" serve <folder of boards>
 ```
 
-Serve it this way from the first board on. A board you build in that folder later joins the row by itself, and the person is told. A folder of pages in it that has been opened once stands there too. One `wait <folder of boards>` listens to all of them and prints what the person did under the title and the folder of each board; `read` and `show` take the folder as well. Every other command takes the folder of one board.
+Serve it this way from the first board on. A board you build in that folder later joins the list by itself, and the person is told. A folder of pages in it that has been opened once stands there too. One `wait <folder of boards>` listens to all of them and prints what the person did under the title and the folder of each board; `read` and `show` take the folder as well. Every other command takes the folder of one board.
 
 Make another board for:
 
 - another subject, when it shares few of the ideas and sources of the first;
-- another version of the thinking, when the person should be able to hold it against the earlier one. Copy the document, keep the ids of the ideas that stay, and say in the title what is different. Going from one to the other then stays at the same idea;
+- another version of the thinking, when the person should be able to hold it against the earlier one. Copy the document, keep the ids of the ideas that stay, and say in the title what is different. Going from one to the other then stays at the same idea, what moved is seen to move, and the board says how many ideas were added, dropped or changed and goes to each. An idea with a new id counts as another idea;
 - another side of a matter that needs ideas of its own, such as what it costs beside how it works.
 
 Stay on the same board when a line of thought goes on, and use a view when the same ideas only have to stand in other places. Two or three boards are a choice the person can see; more, and they have to remember what is where.
 
-The person can open an empty board, copy one to go on from it, rename boards, move them in the row and put them away. `read` tells you of a board they opened or copied. A copy is their next version: work there, and leave the one it came from as it is.
+The person can open an empty board, copy one to go on from it, rename boards, move them in the list and put them away. `read` tells you of a board they opened or copied. A copy is their next version: work there, and leave the one it came from as it is.
 
 ## Work on it together
 

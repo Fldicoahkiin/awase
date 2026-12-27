@@ -38,9 +38,9 @@ Each of these is drawn in the place of its own question, among the rest. A quest
 
 ## Several boards in one conversation
 
-A second subject, a later version of the same thinking, or a side of the matter with ideas of its own gets a board of its own. They stand in a row of names at the top, at one address, each with the number of things on it that wait for you. <kbd>[</kbd> and <kbd>]</kbd> go to the one beside.
+A second subject, a later version of the same thinking, or a side of the matter with ideas of its own gets a board of its own. They open at one address. The name at the top unrolls the list of them, each with what sets it apart from the board you are on and the number of things on it that wait for you. The list stays open while you go from one to another and rolls up when you turn to the board. <kbd>B</kbd> opens it, and <kbd>[</kbd> and <kbd>]</kbd> go to the board before and the one after without it.
 
-A board you come back to is as you left it. Between two versions of the same board you stay at the same idea, so going back and forth shows what became of it. You can open an empty board, copy one to go on from it, rename them, put them in another order, and put away those you are done with.
+A board you come back to is as you left it. Between two versions of the same board you stay at the same idea. What stands elsewhere moves there before your eyes, and a line says how many ideas were added, dropped or changed and takes you to them one by one. You can open an empty board, copy one to go on from it, rename them, put them in another order, and put away those you are done with.
 
 ## You change it, and the agent reads what you changed
 

@@ -160,15 +160,32 @@ body.using .col{visibility:hidden}
 .bar .go{background:var(--act)!important;color:var(--onact)}
 #head{left:16px;top:14px;padding-left:14px;gap:8px}
 #head b{font-weight:600}
-/* The boards opened together: a row of names, always there. The questions of the board that is shown stand after them, behind a rule. */
+/* The boards opened together. The name of the one that is shown stands at the head; pressed, it unrolls the list of all of them, which stays until the person turns to the board again.
+   Boards stand one under another: the next one comes from below. A later version of the same thinking does not come from anywhere: it stays in place, and what differs moves. */
 @view-transition{navigation:auto}
-#head{view-transition-name:head}#tools{view-transition-name:tools}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:170ms}
-@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
-#boards{display:flex;align-items:stretch;min-width:0;overflow-x:auto;scrollbar-width:none;margin:-4px 0}.many #title{display:none!important}.many #head{padding-left:4px;max-width:calc(100vw - 32px)}
-#boards a,#boards input{flex:none;max-width:220px;color:var(--sub);text-decoration:none;font-size:15px;line-height:1.4;padding:9px 12px;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:9px}
-#boards a:hover{color:var(--text)}#boards a[aria-current]{color:var(--text);font-weight:600}#boards a[aria-current]::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:2px;background:var(--text)}
-#boards i{font-style:normal;font-size:12px;font-weight:600;color:var(--c3);margin-left:6px;font-variant-numeric:tabular-nums}#boards input{appearance:none;border:0;outline:2px solid var(--c3);outline-offset:-4px;background:none;color:var(--text);font-weight:600;width:200px}
-#boards button{flex:none;color:var(--sub);padding:6px 11px;margin:3px 0}.many #asks:not(:empty),.many #todo:not([hidden]){border-left:1px solid var(--border);border-radius:0;padding-left:8px;margin-left:4px}
+#view{view-transition-name:view}#head{view-transition-name:head}#which .t{view-transition-name:which}#boards{view-transition-name:boards}#here{view-transition-name:here}#top{view-transition-name:top}#tools{view-transition-name:tools}#mini{view-transition-name:mini}#dock{view-transition-name:dock}#tell{view-transition-name:tell}
+::view-transition{pointer-events:none}::view-transition-old(root),::view-transition-old(boards):not(:only-child){display:none}::view-transition-new(root),::view-transition-new(boards):not(:only-child){animation:none}
+::view-transition-group(*){animation-duration:200ms;animation-timing-function:cubic-bezier(.23,1,.32,1)}::view-transition-old(*){animation-duration:110ms}::view-transition-new(*){animation-duration:160ms}
+::view-transition-group(head),::view-transition-group(top),::view-transition-group(which){overflow:hidden;border-radius:11px}::view-transition-old(head),::view-transition-new(head),::view-transition-old(top),::view-transition-new(top),::view-transition-old(which),::view-transition-new(which){width:auto;height:100%}::view-transition-old(top),::view-transition-new(top){left:auto;right:0}
+[data-came=same]::view-transition-old(view),[data-came=same]::view-transition-new(view){animation-duration:130ms}
+[data-came=down]{--from:30px}[data-came=up]{--from:-30px}
+[data-came=down]::view-transition-old(view),[data-came=up]::view-transition-old(view){animation:off_ 100ms cubic-bezier(.4,0,1,1) both}[data-came=down]::view-transition-new(view),[data-came=up]::view-transition-new(view){animation:on_ 200ms cubic-bezier(.23,1,.32,1) 30ms both}
+[data-came=down]::view-transition-old(which),[data-came=up]::view-transition-old(which){animation:roll_ 140ms cubic-bezier(.4,0,1,1) both}[data-came=down]::view-transition-new(which),[data-came=up]::view-transition-new(which){animation:unroll_ 200ms cubic-bezier(.23,1,.32,1) both}
+@keyframes off_{to{opacity:0;transform:translateY(calc(var(--from)*-.6))}}@keyframes on_{from{opacity:0;transform:translateY(var(--from))}}@keyframes roll_{to{opacity:0;transform:translateY(calc(var(--from)*-.7))}}@keyframes unroll_{from{opacity:0;transform:translateY(calc(var(--from)*.7))}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+.many #title{display:none!important}.many #head{padding-left:4px}
+#which{display:flex;align-items:center;gap:8px;min-width:0;max-width:320px;flex:0 1 auto}#which .t{font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}#which small{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+#which i,#boards i{font-style:normal;font-size:12.5px;font-weight:600;color:var(--c3);font-variant-numeric:tabular-nums}
+#which::after{content:"";width:6px;height:6px;margin:-3px 3px 0 1px;border:solid var(--sub);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform 160ms cubic-bezier(.23,1,.32,1);flex:none}#which[aria-expanded=true]::after{transform:translateY(3px) rotate(225deg)}#which.now::after{transition:none}#which[aria-expanded=true]{background:var(--soft)}
+#head input{appearance:none;border:0;border-radius:7px;outline:2px solid var(--c3);outline-offset:-2px;background:none;color:var(--text);font:inherit;font-size:15px;font-weight:600;width:260px;padding:6px 11px;user-select:text;-webkit-user-select:text}
+#boards{left:16px;top:66px;display:block;width:348px;max-width:calc(100vw - 32px);max-height:calc(100vh - 140px);overflow:hidden auto;padding:5px;z-index:21;transform-origin:24px 0;user-select:none;-webkit-user-select:none}
+#here{position:absolute;left:5px;right:5px;top:0;border-radius:8px;background:color-mix(in srgb,var(--text) 7%,transparent);pointer-events:none}
+#boards .r{position:relative;display:flex;align-items:center;border-radius:8px}#boards a{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:8px 6px 8px 11px;color:var(--text);text-decoration:none;font-size:15px;line-height:1.4;border-radius:8px}
+#boards a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#boards a small{grid-column:1/-1;font-size:13px;color:var(--sub)}#boards a[aria-current] span,#boards .going span{font-weight:600}#boards .r:not(.at):hover{background:color-mix(in srgb,var(--text) 4%,transparent)}#boards .r:active a{opacity:.7}
+#boards .more{flex:none;padding:6px 9px;margin-right:3px;color:var(--sub);opacity:0}#boards .r:hover .more,#boards .r:focus-within .more,#boards .r.at .more{opacity:1}@media (hover:none){#boards .more{opacity:1}}
+#boards .away a{color:var(--sub)}#boards .part{font-size:13px;color:var(--sub);padding:10px 11px 3px;border-top:1px solid var(--border);margin:5px 0 0}#boards .open{width:100%;text-align:left;color:var(--sub);padding:8px 11px;margin-top:2px}
+#boards .held{z-index:2;background:var(--card);box-shadow:0 0 0 1px var(--border2),0 4px 14px rgba(0,0,0,.14)}#boards .held *{cursor:grabbing!important}#boards .held a{outline:none}#drop{position:absolute;left:11px;right:11px;height:2px;margin-top:-1px;border-radius:2px;background:var(--c3);pointer-events:none;z-index:3}
+.many #asks:not(:empty),.many #todo:not([hidden]){border-left:1px solid var(--border);border-radius:0;padding-left:8px;margin-left:4px}
 #todo{color:var(--c3)}
 #asks{display:flex;gap:2px}#asks:empty{display:none}#asks button{color:var(--sub)}#asks button[aria-selected=true]{background:var(--soft);color:var(--text);font-weight:600}#asks kbd{font:inherit;font-size:12px;font-weight:400;color:var(--sub);margin-right:6px}
 #top{right:16px;top:14px;padding-left:14px;min-height:42px;gap:10px;font-size:13.5px;color:var(--sub)}
@@ -179,7 +196,7 @@ body.using .col{visibility:hidden}
 .docked #tell{bottom:68px}.docked #tools{visibility:hidden}
 @media (max-width:1240px){#tell{bottom:68px}#mini{bottom:68px}.docked #tell{bottom:120px}}
 @media (max-width:900px){#mini{display:none}#head{right:16px;max-width:none}#top{top:auto;bottom:16px;padding:4px 4px 4px 12px}#state,#top:has(#handover[hidden]){display:none}#tools #walk,#tools #zin,#tools #zout,#tools #pct{display:none}#dock{flex-wrap:wrap;width:calc(100vw - 20px);bottom:10px;padding:6px 8px}#dock .say{flex:1 1 100%}#dock textarea{flex:1;width:auto}#dock .set{flex-wrap:wrap}.docked #top{visibility:hidden}.docked #tell{bottom:150px}#viewer{right:10px;left:10px;transform:none;overflow-x:auto}#help{width:auto;right:16px}#help dl{grid-template-columns:110px 1fr}}
-@media (max-width:700px){#head{padding-left:4px}#title,#asks kbd,#q,#pct{display:none}#boards a{max-width:150px}}@media (hover:none){.port,.b kbd,.bar kbd{display:none}}
+@media (max-width:700px){#head{padding-left:4px}#title,#asks kbd,#q,#pct{display:none}#which{max-width:52vw}}@media (hover:none){.port,.b kbd,.bar kbd{display:none}}
 #head{max-width:calc(100vw - 32px)}#asks{overflow-x:auto;scrollbar-width:none;min-width:0}#head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:60px}#todo{flex:none}#asks button{flex:none}
 #pct{min-width:56px;font-variant-numeric:tabular-nums}
 #mini{right:16px;bottom:16px;padding:8px;width:164px}
@@ -208,7 +225,8 @@ body.using .sign,body.using .cell,body.using svg.w,body.using .lab,body.using .n
 </head>
 <body>
 <main id="view"><div id="dots"></div><div id="world"><svg class="w" id="wires"></svg><svg class="w" id="over"></svg></div></main>
-<div class="bar" id="head"><b id="title"></b><nav id="boards"></nav><span id="asks" role="tablist"></span><button id="todo" type="button"></button></div>
+<div class="bar" id="head"><b id="title"></b><button id="which" type="button" aria-expanded="false" aria-controls="boards" hidden></button><span id="asks" role="tablist"></span><button id="todo" type="button"></button></div>
+<nav class="bar" id="boards" hidden></nav>
 <div class="bar" id="top"><span id="state" role="status"></span><button class="go" id="handover" type="button"></button></div>
 <div class="bar" id="tools"><button id="form" type="button" hidden></button><button id="add" type="button" hidden></button><button id="walk" type="button" hidden></button><button id="undo" type="button" disabled></button><button id="zout" type="button">－</button><button id="pct" type="button"></button><button id="zin" type="button">＋</button><button id="fit" type="button"></button><button id="look" type="button"></button><button id="q" type="button" aria-expanded="false">?</button></div>
 <div class="bar" id="mini"></div>
@@ -245,7 +263,7 @@ var WORDS={zh:{
 "Undo: {0}":"撤销：{0}","took back the verdict on “{0}”":"收回对「{0}」的表态","“{0}”: {1}":"对「{0}」：{1}","took the note off “{0}”: {1}":"去掉「{0}」上的批注：{1}","note on “{0}”: {1}":"在「{0}」上批注：{1}","kept the agent's “{0}”":"留下了 agent 提的「{0}」","dropped the agent's “{0}”":"不要 agent 提的「{0}」","took the agent's wording: “{0}”":"换上了 agent 的说法：「{0}」","kept my wording of “{0}”":"「{0}」不换说法","took off “{0}”":"拿掉了「{0}」","put “{0}” back in “{1}”":"把「{0}」放回「{1}」","“{0}” now follows the one before with “{1}”":"「{0}」和上一条之间是「{1}」","“{0}” no longer says how it follows":"「{0}」和上一条之间不标关系了","wrote at “{0}”: {1}":"在「{0}」写：{1}","please look at what I changed":"请 agent 看一眼我改的","wrote something not settled: {0}":"写了一条还没归位的：{0}","added under “{0}”: {1}":"在「{0}」下面加了一条：{1}","changed “{0}” to “{1}”":"把「{0}」改成「{1}」","took from {0}: “{1}”":"从{0}里拿出一条：「{1}」","put “{0}” under “{1}” at place {2}":"把「{0}」放到「{1}」下面第 {2} 条","moved “{0}” to place {1}":"把「{0}」挪到第 {1} 个","set “{0}” aside, not settled":"把「{0}」拉到一边，先不归位","“{0}” does it: {1}":"「{0}」做到了：{1}","“{0}” misses it: {1}":"「{0}」没做到：{1}","“{0}” {1} “{2}”":"「{0}」{1}「{2}」","removed the line from “{0}” to “{1}”":"去掉「{0}」到「{1}」的线","moved “{0}” up":"把「{0}」往上挪了一位","moved “{0}” down":"把「{0}」往下挪了一位",
 "finds anything and does anything":"找任何东西，做任何操作","asks another question; the same things take new places":"换个问题看，同一批东西重新站位","adopt, reject, keep, note, compare, on a page":"对页面：采纳、弃用、保留、批注、对比","Alt and an arrow":"Alt 加方向键","moves the card, as dragging does":"挪动卡片，和拖动一样","undo and redo":"撤销、重做","Click a mark":"点原话里的标记","Select words":"选中文字","in a statement to make them an idea, in a page to note them":"在原话里选，变成一条；在页面里选，写批注","The round handle":"右边的圆点","of an idea: pull it to a page or to another idea":"拉到页面或另一条上，连起来","Right-click":"右键","anything, for what can be done with it; with Shift, the browser's own menu":"点在任何东西上，看能对它做什么；按住 Shift 是浏览器自己的菜单","pastes an outline as ideas":"把大纲粘贴成一条条想法","Double-click":"双击","an idea to rewrite it, the open to write a new one":"条目是改字，空白处是新写一条","Scroll, drag the open":"滚动、拖空白","moves the board; pinch or ⌘ and scroll zooms":"移动画布；捏合或 ⌘ 滚动是缩放",
 "Ask the agent to lay it out: “{0}”":"请 agent 照这个问题摆一遍：「{0}」","asks for the board to be laid out for the question: {0}":"想照这个问题看这块板：{0}","The thinking":"思路","moved “{0}” within “{1}”":"在「{1}」下面挪了「{0}」","“{0}” now goes on from “{1}”":"「{0}」接到了「{1}」后面","Add":"加一条","Ask the agent":"请 agent","go on":"往下想","why?":"为什么","the other side":"反过来想","asks you to think on from “{0}”":"请从「{0}」往下想","asks why: “{0}”":"问为什么：「{0}」","asks for what speaks against “{0}”":"请想想「{0}」的反面","Join it to something":"连到另一条","See where it comes from":"看它从哪来","Copy this branch":"复制这一枝","Paste under it":"粘贴到它后面","Add a branch":"加一枝","Ask the agent to go on here":"请 agent 从这里往下想","Compare with “{0}”":"和「{0}」对比","Copy its path":"复制路径","What rests on it":"看谁靠它","Add here":"在这里写一条","Paste as a branch":"粘贴成一枝","Copy as an outline":"复制成大纲","It says":"这条线是","Turn it round":"掉个头","Note here":"在这里批注","Press ⌘V to paste":"按 ⌘V 粘贴","pasted {0} ideas under “{1}”":"在「{1}」下面粘贴了 {0} 条","Click what “{0}” leads to; Esc gives up":"点一下「{0}」要连到的那条，Esc 取消","Walk through":"从头走一遍","Next":"下一条","Done":"看完了","Back":"上一条","That is all of it":"就这些","From the start":"再走一遍","Find":"查找","Do":"操作","Ask":"问题","Idea":"条目","Page":"页面","Source":"出处","Board":"别的板","open":"开着","Next that waits for me":"下一条等我定的","Redo":"重做","Nothing waits for you":"没有等你定的","Nothing here is called that":"没有找到","Find an idea, a page, a question, or something to do":"找条目、页面、问题，或者要做的事","Opening “{0}”":"正在打开「{0}」","“{0}” could not be opened":"「{0}」打不开",
-"Boards":"画板","Open another board":"再开一块","Rename it":"改名","Copy it, to go on from it":"复制一块，接着往下改","Move it left":"往左挪","Move it right":"往右挪","Put it away":"先收起来","Put “{0}” back in the row":"把「{0}」放回这一排","“{0}” is put away; Find brings it back":"「{0}」收起来了，用「查找」能找回来","That did not work":"没成功","“{0}” is here now":"「{0}」来了","{0} wait for you there":"那边有 {0} 条等你","goes to the board before, the one after":"换到前一块、后一块画板","Write the first idea: double-click anywhere":"双击空白处，写第一条","called the board “{0}”":"把这块板叫作「{0}」","The page before":"上一张","The next page":"下一张","An earlier version":"更早的一版","A later version":"更新的一版","version {0}":"第 {0} 版","version {0} of {1}":"第 {0} 版，共 {1} 版","Compare":"对比","Swap with “{0}” in the same place":"在原地换成「{0}」","Notes":"批注","Note {0}: {1}":"批注 {0}：{1}","Note on these words":"批注这句","What about these words?":"这句怎么了","note on “{0}”, at the page's words {2}: {1}":"在「{0}」页面上的字 {2} 批注：{1}","on note {0} of “{1}”: {2}":"在「{1}」的批注 {0} 下写：{2}",
+"Boards":"画板","Open another board":"再开一块","Rename it":"改名","Copy it, to go on from it":"复制一块，接着往下改","Move it up":"往上挪","Move it down":"往下挪","What can be done with it":"能对它做什么","Put away":"收起来的","{0} ideas":"{0} 条想法","{0} pages":"{0} 个页面","the same as this one":"和这块一样","against this one: {0}":"和这块比：{0}","{0} more":"多 {0} 条","{0} fewer":"少 {0} 条","{0} changed":"改了 {0} 条","Against “{0}”: {1}":"和「{0}」比：{1}","{0} of {1} that differ":"不同的地方，第 {0} 处，共 {1} 处","Next one":"下一处","{0} wait for you on other boards":"别的画板上有 {0} 条等你","unrolls the list of boards; again, rolls it up":"展开画板列表；再按一次收起","Put it away":"先收起来","Put “{0}” back in the list":"把「{0}」放回列表","“{0}” is put away; it stands at the end of the list":"「{0}」收起来了，在列表最下面","That did not work":"没成功","“{0}” is here now":"「{0}」来了","{0} wait for you there":"那边有 {0} 条等你","goes to the board before, the one after":"换到前一块、后一块画板","Write the first idea: double-click anywhere":"双击空白处，写第一条","called the board “{0}”":"把这块板叫作「{0}」","The page before":"上一张","The next page":"下一张","An earlier version":"更早的一版","A later version":"更新的一版","version {0}":"第 {0} 版","version {0} of {1}":"第 {0} 版，共 {1} 版","Compare":"对比","Swap with “{0}” in the same place":"在原地换成「{0}」","Notes":"批注","Note {0}: {1}":"批注 {0}：{1}","Note on these words":"批注这句","What about these words?":"这句怎么了","note on “{0}”, at the page's words {2}: {1}":"在「{0}」页面上的字 {2} 批注：{1}","on note {0} of “{1}”: {2}":"在「{1}」的批注 {0} 下写：{2}",
 "Nothing here yet":"这里还是空的","Save a page, a picture or a Markdown file in this folder, or drop one here":"把网页、图片或 Markdown 存进这个文件夹，或者直接拖进来","The agent has put nothing on this board":"agent 还没放东西上来","Let go to put it in this folder":"松手，放进这个文件夹","“{0}” is on the board":"「{0}」放上来了","“{0}” is not a page this board can show":"「{0}」这种文件板上显示不了","“{0}” did not arrive":"「{0}」没传成"
 }}[B.lang]||{};
 function _(s){var a=arguments;return (WORDS[s]||s).replace(/\{(\d)\}/g,function(m,k){return a[+k+1];});}
@@ -1113,8 +1131,8 @@ var x1=0,y1=0,x0=0,y0=0;
   bounds={x:x0,y:y0,w:Math.max(1,x1-x0),h:Math.max(1,y1-y0)};from={};Object.keys(cur).forEach(function(i){from[i]={x:cur[i].x,y:cur[i].y};});t0=performance.now();cancelAnimationFrame(raf);
   if(now||still.matches)step(1);else tick();
 }
-function tick(){var k=Math.min(1,(performance.now()-t0)/pace);step(1-Math.pow(1-k,3));if(k<1)raf=requestAnimationFrame(tick);}
-function step(k){Object.keys(cur).forEach(function(i){var g=goal[i],f=from[i];if(!g||!f||!els[i]||drag&&drag.set[i])return;cur[i]={x:f.x+(g.x-f.x)*k,y:f.y+(g.y-f.y)*k};els[i].style.transform="translate("+cur[i].x+"px,"+cur[i].y+"px)";});draw();if(k===1){mini();pages();breathe();}}
+function tick(){var k=Math.max(0,Math.min(1,(performance.now()-t0)/pace));step(1-Math.pow(1-k,3));if(k<1)raf=requestAnimationFrame(tick);}
+function step(k){Object.keys(cur).forEach(function(i){var g=goal[i],f=from[i];if(!g||!f||!els[i]||drag&&drag.set[i])return;cur[i]={x:f.x+(g.x-f.x)*k,y:f.y+(g.y-f.y)*k};els[i].style.transform="translate("+cur[i].x+"px,"+cur[i].y+"px)";});draw();if(k===1){pace=210;mini();pages();breathe();}}
 function at(i){var c=cur[i],s=size[i];return c&&s?{x:c.x,y:c.y,w:s.w,h:s.h}:null;}
 
 /* What across, down and each panel stand for, written where they begin; and the ground of each cell, so that an empty one shows. */
@@ -1254,7 +1272,7 @@ function draft(d){var x=$("dock").querySelector("textarea");if(!d)return x?{v:x.
 var tellT;function tell(t,b,f){var e=$("tell");e.textContent=t;if(b)e.appendChild(btn(b,"go",function(){e.hidden=true;f();}));else e.appendChild(el("span"));e.hidden=false;clearTimeout(tellT);if(!using&&!drag)tellT=setTimeout(function(){e.hidden=true;},b?20000:4200);}
 function fitBars(){var t=$("top"),w=innerWidth;$("head").style.maxWidth=w>900?w-t.offsetWidth-48+"px":"";}
 function status(){
-  $("title").textContent=document.title=B.title;if(ROW){var here_=$("boards").querySelector("[aria-current]");if(here_&&here_.textContent!==B.title)strip();}var none=!all("page").length&&!all("idea").length;$("empty").hidden=!none;if(none){$("empty").firstChild.textContent=_("Nothing here yet");$("empty").lastChild.textContent=B.folder?_("Save a page, a picture or a Markdown file in this folder, or drop one here"):_(ROW&&node("G")?"Write the first idea: double-click anywhere":"The agent has put nothing on this board");}var n=all("idea").filter(waits).length,u=all("idea").concat(all("page")).filter(function(k){return k.unread&&!waits(k);}).length;$("todo").hidden=!n&&!u;$("todo").textContent=[n?_("{0} wait for you",n):"",u?_("{0} answered",u):""].filter(Boolean).join(", ");
+  $("title").textContent=document.title=B.title;if(ROW&&($("which").querySelector(".t")||{}).textContent!==B.title)strip();var none=!all("page").length&&!all("idea").length;$("empty").hidden=!none;if(none){$("empty").firstChild.textContent=_("Nothing here yet");$("empty").lastChild.textContent=B.folder?_("Save a page, a picture or a Markdown file in this folder, or drop one here"):_(ROW&&node("G")?"Write the first idea: double-click anywhere":"The agent has put nothing on this board");}var n=all("idea").filter(waits).length,u=all("idea").concat(all("page")).filter(function(k){return k.unread&&!waits(k);}).length;$("todo").hidden=!n&&!u;$("todo").textContent=[n?_("{0} wait for you",n):"",u?_("{0} answered",u):""].filter(Boolean).join(", ");
   $("state").textContent=look?_("Only looking: nothing is kept"):!live?_("A copy on its own: it keeps nothing"):!online?(pend.length?_("Not connected; {0} changes wait here",pend.length):_("Not connected")):B.waiting?(B.picked?_("The agent is reading"):B.agent?_("Handed to the agent"):_("Noted; no agent is here")):B.unsent?_("{0} not shown to the agent",B.unsent):B.agent?_("The agent is here"):_("Changes are kept");
   $("handover").hidden=live&&!B.unsent&&!B.waiting;fitBars();
 }
@@ -1400,51 +1418,143 @@ function seek(){
 
 /* ---- the boards opened together ----
    Several versions, subjects or sides of one matter, each a whole board. The one that is left keeps its place, and coming back finds it there. Where the next one holds the same ideas, as a later version does,
-   it opens at the idea that was looked at, so that the two can be compared by going back and forth. */
+   it opens at the idea that was looked at, what stands elsewhere moves there from where it stood, and what differs is named, so that the two can be compared by going back and forth. */
 function mine_(){return (ROW||[]).filter(function(b){return b.name===B.here;})[0];}
 function shown_(){return (ROW||[]).filter(function(b){return !b.away||b.name===B.here;});}
+function where_(name){return "/"+encodeURIComponent(name)+"/"+location.search;}
+var facts={},going=null,held=null;
 function strip(){
-  var e=$("boards");document.body.classList.toggle("many",!!ROW);if(!ROW||e.querySelector("input"))return;var at0=e.scrollLeft,had=e.childNodes.length;e.textContent="";e.setAttribute("aria-label",_("Boards"));
-  shown_().forEach(function(b){
-    var here=b.name===B.here,a=el("a",null,here?B.title:b.title);a.href="/"+encodeURIComponent(b.name)+"/"+location.search;a.draggable=false;a.title=b.title;if(here)a.setAttribute("aria-current","page");
-    if(b.waits&&!here){var n=el("i",null,String(b.waits));n.setAttribute("aria-label",_("{0} wait for you there",b.waits));a.appendChild(n);}
-    a.addEventListener("click",function(ev){if(ev.metaKey||ev.ctrlKey||ev.shiftKey)return;ev.preventDefault();if(!here)visit(b.name);});if(here&&!look)a.addEventListener("dblclick",rename);
-    a.addEventListener("contextmenu",function(ev){if(ev.shiftKey||look)return;ev.preventDefault();ev.stopPropagation();openMenu(rowActs(b),ev.clientX,ev.clientY);});e.appendChild(a);
-    if(here&&!had)setTimeout(function(){e.scrollLeft=a.offsetLeft-40;},0);
-  });
-  if(!look){var p=btn("＋","",function(){open_({lang:B.lang});});p.title=_("Open another board");p.setAttribute("aria-label",p.title);e.appendChild(p);}e.scrollLeft=at0;fitBars();
+  var h=$("which"),e=$("boards");document.body.classList.toggle("many",!!ROW);if(!ROW||held||$("head").querySelector("input"))return;
+  var l=shown_(),j=l.map(function(b){return b.name;}).indexOf(B.here),else_=l.reduce(function(n,b){return n+(b.name===B.here?0:b.waits||0);},0),n;
+  h.hidden=false;h.textContent="";h.appendChild(el("span","t",B.title));if(l.length>1)h.appendChild(el("small",null,(j+1)+"/"+l.length));if(else_){n=el("i",null,"+"+else_);n.title=_("{0} wait for you on other boards",else_);n.setAttribute("aria-label",n.title);h.appendChild(n);}
+  var top_=e.scrollTop,f=document.activeElement,was=f&&e.contains(f)&&f.dataset.b;e.textContent="";e.setAttribute("aria-label",_("Boards"));e.appendChild(el("s")).id="here";
+  l.forEach(function(b){e.appendChild(entry(b));});
+  var away=look?[]:ROW.filter(function(b){return l.indexOf(b)<0;});if(away.length){e.appendChild(el("div","part",_("Put away")));away.forEach(function(b){e.appendChild(entry(b,true));});}
+  if(!look){n=btn("＋ "+_("Open another board"),"open",function(){open_({lang:B.lang});});e.appendChild(n);}
+  e.scrollTop=top_;under_here();if(was){n=[].filter.call(e.querySelectorAll("a"),function(a){return a.dataset.b===was;})[0];if(n)n.focus({preventScroll:true});}fitBars();
 }
-/* What can be done with a board of the row. */
+function entry(b,away){
+  var here=b.name===B.here,r=el("div","r"+(here?" at":"")+(away?" away":"")),a=el("a"),n;a.href=where_(b.name);a.draggable=false;a.dataset.b=b.name;a.title=b.title;if(here)a.setAttribute("aria-current","page");a.appendChild(el("span",null,here?B.title:b.title));
+  if(b.waits&&!here){n=el("i",null,String(b.waits));n.setAttribute("aria-label",_("{0} wait for you there",b.waits));a.appendChild(n);}a.appendChild(el("small",null,here?census(B):facts[b.name]||"\u00a0"));
+  a.addEventListener("click",function(ev){if(ev.metaKey||ev.ctrlKey||ev.shiftKey)return;ev.preventDefault();if(here)return;if(away)arrange_({name:b.name,away:false});visit(b.name);});
+  r.appendChild(a);if(!look){
+    n=btn("⋯","more",function(){var q=n.getBoundingClientRect();openMenu(rowActs(b),q.left,q.bottom+4);});n.setAttribute("aria-label",_("What can be done with it"));n.title=n.getAttribute("aria-label");r.appendChild(n);
+    r.addEventListener("contextmenu",function(ev){if(ev.shiftKey)return;ev.preventDefault();ev.stopPropagation();openMenu(rowActs(b),ev.clientX,ev.clientY);});if(here)a.addEventListener("dblclick",rename);if(!away)a.addEventListener("pointerdown",function(ev){lift_(ev,r,b);});
+  }return r;
+}
+function under_here(){var s=$("here"),r=$("boards").querySelector(".r.at");if(s&&r){s.style.top=r.offsetTop+"px";s.style.height=r.offsetHeight+"px";}}
+/* Unrolled, the list stays while the person goes from board to board, and rolls up when they turn to the board. */
+function unroll(on,keys,still_){
+  var e=$("boards"),h=$("which");if(on===!e.hidden)return;h.classList.toggle("now",!!still_);h.setAttribute("aria-expanded",on);try{if(on)sessionStorage.setItem("unrolled",keys?"keys":"on");else sessionStorage.removeItem("unrolled");}catch(x){}
+  e.getAnimations().forEach(function(a){a.cancel();});var in_=e.contains(document.activeElement);
+  if(on){e.hidden=false;under_here();var r=e.querySelector(".r.at");if(r)r.scrollIntoView({block:"nearest"});if(keys&&r)r.querySelector("a").focus({preventScroll:true});compare_();if(!still_&&!still.matches)e.animate([{opacity:0,transform:"translateY(-6px) scale(.975)"},{opacity:1,transform:"none"}],{duration:170,easing:"cubic-bezier(.23,1,.32,1)"});return;}
+  if(in_)h.focus({preventScroll:true});if(still.matches){e.hidden=true;return;}
+  var a=e.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-4px) scale(.985)"}],{duration:100,easing:"ease-out",fill:"forwards"});a.onfinish=function(){e.hidden=true;a.cancel();};
+}
+$("which").addEventListener("click",function(ev){unroll($("which").getAttribute("aria-expanded")!=="true",!ev.detail);});
+$("which").addEventListener("contextmenu",function(ev){if(ev.shiftKey||look)return;ev.preventDefault();openMenu(rowActs(mine_()),ev.clientX,ev.clientY);});
+["pointerdown","wheel"].forEach(function(t){view.addEventListener(t,function(){if(!$("boards").hidden)unroll(false);},{capture:true,passive:true});});
+$("boards").addEventListener("keydown",function(ev){
+  var a=ev.target.closest("a"),l=[].slice.call($("boards").querySelectorAll("a,.open")),j=l.indexOf(ev.target),d={ArrowDown:1,ArrowUp:-1}[ev.key];
+  if(ev.key==="Home"||ev.key==="End"){ev.preventDefault();ev.stopPropagation();l[ev.key==="Home"?0:l.length-1].focus();return;}if(!d&&!/^Arrow/.test(ev.key)&&ev.key!=="Enter"&&ev.key!==" ")return;ev.stopPropagation();if(!d)return;ev.preventDefault();
+  if(ev.altKey){if(a&&!look){var i=ROW.map(function(b){return b.name;}).indexOf(a.dataset.b)+d;if(ROW[i])place__(a.dataset.b,i);}return;}
+  if(j<0)j=l.indexOf(ev.target.closest(".r").querySelector("a"));if(l[j+d])l[j+d].focus();
+});
+/* Puts a board at another place in the list; the others make room. */
+function place__(name,i){
+  var e=$("boards"),was={};e.querySelectorAll("a").forEach(function(a){was[a.dataset.b]=a.parentNode.getBoundingClientRect().top;});var b=ROW.filter(function(q){return q.name===name;})[0];ROW=ROW.filter(function(q){return q!==b;});ROW.splice(i,0,b);strip();arrange_({name:name,to:i});
+  if(!still.matches)e.querySelectorAll("a").forEach(function(a){var d=was[a.dataset.b]-a.parentNode.getBoundingClientRect().top;if(d)a.parentNode.animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:190,easing:"cubic-bezier(.23,1,.32,1)"});});
+}
+/* A board that is dragged up or down in the list: it follows the pointer, and a line shows where it will stand. */
+function lift_(ev,r,b){
+  if(ev.button||ev.pointerType==="touch")return;var e=$("boards"),y0=ev.clientY,s0=e.scrollTop,id=ev.pointerId,to=null,line_=null,rs;
+  function spot(y){var n=0;rs.forEach(function(q){if(y>q.getBoundingClientRect().top+q.offsetHeight/2-(q===r?new DOMMatrix(getComputedStyle(r).transform).f:0))n++;});return n;}
+  function move(m){
+    if(m.pointerId!==id)return;if(!held){if(Math.abs(m.clientY-y0)<5)return;held=r;r.classList.add("held");rs=[].slice.call(e.querySelectorAll(".r:not(.away)"));line_=e.appendChild(el("s"));line_.id="drop";e.setPointerCapture(id);}
+    var box=e.getBoundingClientRect(),k=rs.indexOf(r);if(m.clientY>box.bottom-24)e.scrollTop+=6;if(m.clientY<box.top+24)e.scrollTop-=6;r.style.transform="translateY("+(m.clientY-y0+e.scrollTop-s0)+"px)";
+    var n=spot(m.clientY);to=n===k||n===k+1?null:n;line_.hidden=to===null;if(to!==null)line_.style.top=(rs[n]?rs[n].offsetTop:rs[n-1].offsetTop+rs[n-1].offsetHeight)+"px";
+  }
+  function end(u){
+    if(u.pointerId!==undefined&&u.pointerId!==id)return;if(u.type==="keydown"){if(u.key!=="Escape")return;u.stopImmediatePropagation();u.preventDefault();to=null;}removeEventListener("pointermove",move);removeEventListener("pointerup",end);removeEventListener("pointercancel",end);removeEventListener("keydown",end,true);
+    if(!held)return;if(u.type==="pointercancel")to=null;var at=r.getBoundingClientRect().top,k=rs.indexOf(r),l=shown_();held=null;swallow();line_.remove();r.classList.remove("held");r.style.transform="";
+    if(to!==null){var next=l[to],i=next?ROW.indexOf(next):ROW.indexOf(l[l.length-1])+1;if(i>ROW.indexOf(b))i--;place__(b.name,i);r=[].filter.call(e.querySelectorAll("a"),function(a){return a.dataset.b===b.name;})[0].parentNode;r.getAnimations().forEach(function(a){a.cancel();});}
+    var d=at-r.getBoundingClientRect().top;if(d&&!still.matches)r.animate([{transform:"translateY("+d+"px)"},{transform:"none"}],{duration:190,easing:"cubic-bezier(.23,1,.32,1)"});if(later.length)flush();
+  }
+  addEventListener("pointermove",move);addEventListener("pointerup",end);addEventListener("pointercancel",end);addEventListener("keydown",end,true);
+}
+/* What two boards have in common, and where they differ: seen from the second. */
+function phrase_(n){return JSON.stringify([n.key,n.text,n.parent,n.rel||0,n.state,n.verdict||0,n.holds||0,n.off?1:0]);}
+function against(a,b){
+  var more=Object.keys(b).filter(function(i){return !(i in a);}),less=Object.keys(a).filter(function(i){return !(i in b);}),both=Object.keys(b).filter(function(i){return i in a;});
+  return {more:more,less:less,other:both.filter(function(i){return a[i]!==b[i];}),alike:both.length>2&&both.length*2>Math.min(Object.keys(a).length,Object.keys(b).length)};
+}
+function wordsOf(nodes){var o={};Object.keys(nodes).forEach(function(i){var n=nodes[i];if(n.kind==="idea")o[i]=phrase_(n);});return o;}
+function tally_(d){return [d.more.length?_("{0} more",d.more.length):"",d.less.length?_("{0} fewer",d.less.length):"",d.other.length?_("{0} changed",d.other.length):""].filter(Boolean).join(B.lang==="zh"?"，":", ");}
+function census(o){var l=Object.keys(o.nodes).map(function(i){return o.nodes[i].kind;}),n=l.filter(function(k){return k==="idea";}).length,p=l.filter(function(k){return k==="page";}).length;return o.folder||!n?_("{0} pages",p):_("{0} ideas",n);}
+/* Says under the name of each other board what it is to this one. */
+function compare_(){
+  var mine=wordsOf(B.nodes);ROW.forEach(function(b){if(b.name===B.here)return;fetch(where_(b.name).split("?")[0]+"board").then(function(r){return r.json();}).then(function(o){
+    var d=against(mine,wordsOf(o.nodes));
+    var t=d.alike?tally_(d)?_("against this one: {0}",tally_(d)):_("the same as this one"):census(o);if(facts[b.name]!==t){facts[b.name]=t;$("boards").querySelectorAll("a").forEach(function(a){if(a.dataset.b===b.name)a.querySelector("small").textContent=t;});}
+  }).catch(function(){});});
+}
+/* What can be done with a board of the list. */
 function rowActs(b){
   var l=ROW.map(function(q){return q.name;}),i=l.indexOf(b.name),vis=ROW.filter(function(q){return !q.away;}),here=b.name===B.here;if(look)return [];
-  return [here?{t:_("Rename it"),f:rename}:null,b.pages?null:{t:_("Copy it, to go on from it"),f:function(){open_({from:b.name});}},{t:_("Move it left"),off:i<1,f:function(){arrange_({name:b.name,to:i-1});}},{t:_("Move it right"),off:i>=l.length-1,f:function(){arrange_({name:b.name,to:i+1});}},null,
-    {t:_("Put it away"),off:vis.length<2,f:function(){arrange_({name:b.name,away:true},function(){tell(_("“{0}” is put away; Find brings it back",b.title),_("Undo"),function(){arrange_({name:b.name,away:false});});if(here){var to=vis.filter(function(q){return q.name!==b.name;})[0];visit(to.name);}});}}];
+  if(b.away&&!here)return [{t:_("Put “{0}” back in the list",b.title),f:function(){arrange_({name:b.name,away:false});}}];
+  return [here?{t:_("Rename it"),f:rename}:null,b.pages?null:{t:_("Copy it, to go on from it"),f:function(){open_({from:b.name});}},{t:_("Move it up"),k:"⌥↑",off:i<1,f:function(){place__(b.name,i-1);}},{t:_("Move it down"),k:"⌥↓",off:i>=l.length-1,f:function(){place__(b.name,i+1);}},null,
+    {t:_("Put it away"),off:vis.length<2,f:function(){arrange_({name:b.name,away:true},function(){tell(_("“{0}” is put away; it stands at the end of the list",b.title),_("Undo"),function(){arrange_({name:b.name,away:false});});if(here){var to=vis.filter(function(q){return q.name!==b.name;})[0];visit(to.name);}});}}];
 }
 function ask2(path,what,f){fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(what)}).then(function(r){return r.ok?r.json():Promise.reject();}).then(f||function(){},function(){tell(_("That did not work"));});}
 function arrange_(what,f){ask2("/.row",what,f);}
 var opening=false;
-function open_(what){opening=true;setTimeout(function(){opening=false;},3000);ask2("/.new",what,function(r){leaveAt();if(!what.from)try{sessionStorage.setItem("name "+r.url,"1");}catch(e){}location.href=r.url;});}
+function open_(what){opening=true;setTimeout(function(){opening=false;},3000);ask2("/.new",what,function(r){leaveAt();if(!what.from)try{sessionStorage.setItem("name "+r.url,"1");sessionStorage.removeItem("unrolled");}catch(e){}location.href=r.url;});}
 function rename(){
-  var e=$("boards"),a=e.querySelector("[aria-current]"),x=el("input"),over_=false;if(!a||look)return;x.value=B.title;x.setAttribute("aria-label",_("Rename it"));a.replaceWith(x);x.focus();x.select();
-  function end(keep){if(over_)return;over_=true;var t=x.value.replace(/\s+/g," ").trim();x.remove();if(keep&&t&&t!==B.title)commit([{op:"title",id:"title",title:t}],_("called the board “{0}”",t));strip();}
+  var h=$("which"),x=el("input"),over_=false;if(look||h.hidden||$("head").querySelector("input"))return;unroll(false);x.value=B.title;x.setAttribute("aria-label",_("Rename it"));h.hidden=true;h.before(x);x.focus();x.select();
+  function end(keep){if(over_)return;over_=true;var t=x.value.replace(/\s+/g," ").trim();x.remove();h.hidden=false;if(keep&&t&&t!==B.title)commit([{op:"title",id:"title",title:t}],_("called the board “{0}”",t));strip();}
   x.onkeydown=function(ev){ev.stopPropagation();if(ev.key==="Enter"&&!ev.isComposing)end(true);if(ev.key==="Escape")end(false);};x.onblur=function(){end(true);};
 }
-function visit(name){leaveAt();location.href="/"+encodeURIComponent(name)+"/"+location.search;}
-function step2(d){var l=shown_().map(function(b){return b.name;}),j=l.indexOf(B.here)+d;if(l[j])visit(l[j]);}
-/* What the board that is left was showing. */
+/* Pressed twice before the next board is there, it goes two on. */
+function visit(name){
+  if(!online){tell(_("Not connected"));return;}going=name;$("boards").querySelectorAll("a").forEach(function(a){a.parentNode.classList.toggle("going",a.dataset.b===name);});leaveAt();location.href=where_(name);
+}
+function step2(d){
+  var l=shown_().map(function(b){return b.name;}),j=l.indexOf(going||B.here)+d;if(l[j]){visit(l[j]);return;}
+  if(!still.matches)view.animate([{transform:"none"},{transform:"translateY("+-9*d+"px)",offset:.35},{transform:"none"}],{duration:240,easing:"ease-out"});
+}
+addEventListener("pageshow",function(){going=null;});
+/* While one board gives way to the next the browser shows pictures of both, and nothing under them hears the pointer. So whoever acts at once ends that, and a click meant for the board still reaches it. */
+["pageswap","pagereveal"].forEach(function(t){addEventListener(t,function(ev){
+  var v=ev.viewTransition,on=["pointerdown","wheel","keydown","click"];if(!v)return;v.ready.catch(function(){});if(t==="pageswap")return;
+  function act(e){v.skipTransition();if(e.type!=="click"||e.target!==document.documentElement)return;e.stopPropagation();v.finished.then(function(){var to=document.elementFromPoint(e.clientX,e.clientY);if(to)to.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY,detail:e.detail}));});}
+  on.forEach(function(k){addEventListener(k,act,true);});v.finished.then(function(){setTimeout(function(){on.forEach(function(k){removeEventListener(k,act,true);});},600);}); // the click comes after the press that ended it
+});});
+/* What the board that is left was showing, and where each idea stood in the window. */
 function leaveAt(){
   if(!ROW)return;var i=sel,bd=1e9;if(!i||!goal[i])all("idea").concat(all("group")).forEach(function(n){var g=goal[n.id];if(!g)return;var d=Math.hypot((g.x+g.w/2)*Z+X-innerWidth/2,(g.y+g.h/2)*Z+Y-innerHeight/2);if(d<bd){bd=d;i=n.id;}});
-  var g=i&&goal[i];try{sessionStorage.setItem("place "+AT,JSON.stringify({x:X,y:Y,z:Z,sel:sel,home:athome,whole:fitted&&!athome,v:V.id}));sessionStorage.setItem("came",JSON.stringify(g?{at:AT,id:i,x:g.x*Z+X,y:g.y*Z+Y,z:Z,sel:!!sel,all:all("idea").map(function(n){return n.id;})}:{at:AT}));}catch(e){}
+  var g=i&&goal[i],stood={};all("idea").concat(all("group"),all("source")).forEach(function(n){var q=goal[n.id]&&cur[n.id];if(q)stood[n.id]=[Math.round(q.x*Z+X),Math.round(q.y*Z+Y)];});
+  try{sessionStorage.setItem("place "+AT,JSON.stringify({x:X,y:Y,z:Z,sel:sel,home:athome,whole:fitted&&!athome,v:V.id}));sessionStorage.setItem("came",JSON.stringify({at:AT,name:B.here,title:B.title,id:g?i:null,x:g?g.x*Z+X:0,y:g?g.y*Z+Y:0,z:Z,sel:!!sel,words:wordsOf(B.nodes),stood:stood}));}catch(e){}
 }
 function arriveAt(){
-  if(!ROW)return;var c={},p=null,g;try{c=JSON.parse(sessionStorage.getItem("came"))||{};p=JSON.parse(sessionStorage.getItem("place "+AT));sessionStorage.removeItem("came");}catch(e){}
+  if(!ROW)return;var c={},p=null,g,d=null;try{c=JSON.parse(sessionStorage.getItem("came"))||{};p=JSON.parse(sessionStorage.getItem("place "+AT));sessionStorage.removeItem("came");}catch(e){}
   if(p&&p.v!==V.id&&!location.hash){var v=VIEWS.filter(function(q){return q.id===p.v;})[0];if(v)turn(v);}
-  // the same ideas on both boards: more than half of the smaller one
-  var both=c.all?c.all.filter(function(i){return node(i);}).length:0;g=c.at!==AT&&both>2&&both*2>Math.min(c.all.length,all("idea").length)&&c.id&&goal[c.id];
-  if(g){Z=c.z;if(c.sel)choose(c.id,true);g=goal[c.id];X=c.x-g.x*Z;Y=c.y-g.y*Z;}
-  else if(p&&!p.home&&!p.whole){Z=p.z;X=p.x;Y=p.y;if(p.sel&&node(p.sel)&&goal[p.sel])choose(p.sel,true);}
+  if(c.words&&c.at!==AT)d=against(c.words,wordsOf(B.nodes));g=d&&d.alike&&c.id&&goal[c.id];
+  if(d){var l=ROW.map(function(b){return b.name;});document.documentElement.dataset.came=g?"same":l.indexOf(c.name)<l.indexOf(B.here)?"down":"up";setTimeout(function(){delete document.documentElement.dataset.came;},900);}
+  if(g){Z=c.z;if(c.sel)choose(c.id,true);g=goal[c.id];X=c.x-g.x*Z;Y=c.y-g.y*Z;fitted=athome=false;limit();settle_(c,d);return;}
+  if(p&&!p.home&&!p.whole){Z=p.z;X=p.x;Y=p.y;if(p.sel&&node(p.sel)&&goal[p.sel])choose(p.sel,true);}
   else{if(p&&p.whole)fit(false,true);return;}
   fitted=athome=false;limit();
+}
+/* The same ideas on another board go from where they stood to where they stand here. What was not there comes in after them. */
+function settle_(c,d){
+  var moved=0,went={},l=d.more.concat(d.other).filter(function(i){return goal[i]&&els[i];}).sort(function(a,b){return goal[a].x-goal[b].x||goal[a].y-goal[b].y;}),k=-1;
+  if(!still.matches){
+    Object.keys(c.stood||{}).forEach(function(i){var g=goal[i],s=c.stood[i],x=(s[0]-X)/Z,y=(s[1]-Y)/Z;if(!g||!cur[i]||Math.abs(x-g.x)+Math.abs(y-g.y)<2)return;moved++;went[i]=1;cur[i]={x:x,y:y};});
+    if(moved){pace=420;arrange();t0+=130;(shape.trails||[]).forEach(function(w){if(!went[w.from]&&!went[w.to])return;[w.k,"tt|"+w.k,"z|"+w.k,"zt|"+w.k,"or|"+w.k].forEach(function(k){if(pool[k])pool[k].animate([{opacity:0},{opacity:0,offset:.62},{opacity:1}],{duration:660});});});} // a line whose ends are on their way comes back once they stand
+    l.slice(0,80).forEach(function(i){if(d.more.indexOf(i)>=0)els[i].animate([{opacity:0},{opacity:1}],{duration:220,delay:moved?380:130,fill:"backwards"});els[i].classList.add("new");els[i].style.animationDelay="130ms";});
+  }
+  if(tally_(d))tell(_("Against “{0}”: {1}",c.title,tally_(d)),l.length?_("Go"):"",next);
+  function next(){k=(k+1)%l.length;choose(l[k]);tell(_("{0} of {1} that differ",k+1,l.length),_("Next one"),next);}
 }
 
 /* ---- the question asked: the same things take the places that answer it ---- */
@@ -1597,7 +1707,7 @@ addEventListener("click",function(ev){
   var e=ev.target.closest&&ev.target.closest(".n"),n=e&&node(e.dataset.id);tap=null;
   if(n&&!editing&&noting!==n.id&&!ev.target.closest("button,a,textarea")&&(n.kind==="group"||n.kind==="idea"||n.kind==="page"&&ev.target.closest(".shot")))tap={id:n.id,t:performance.now(),x:ev.clientX,y:ev.clientY,key:!!ev.target.closest(".key")};
 },true);
-var blankAt=-1e4;view.addEventListener("click",function(ev){if(ev.target.closest(".n")){blankAt=-1e4;return;}var twice=performance.now()-blankAt<430;blankAt=performance.now();if(!twice||using)return;blankAt=-1e4;if(!node("G"))return;{var wx=(ev.clientX-X)/Z,wy=(ev.clientY-Y)/Z,cc=(shape.C||[]).filter(function(c){return wx>=c.x-8&&wx<=c.x+c.w+8&&wy>=c.y-6&&wy<=c.y+c.h+6;})[0];if(cc){fresh("",null,cc);return;}if(table()||shape.raw&&shape.raw.right-shape.raw.x>60&&wx<shape.raw.right)return;}fresh("",{x:Math.round((ev.clientX-X)/Z),y:Math.max(0,Math.round((ev.clientY-Y)/Z-18))});});
+var blankAt=-1e4;view.addEventListener("click",function(ev){if(ev.target.closest(".n")){blankAt=-1e4;return;}var twice=ev.timeStamp-blankAt<430;blankAt=ev.timeStamp;if(!twice||using)return;blankAt=-1e4;if(!node("G"))return;{var wx=(ev.clientX-X)/Z,wy=(ev.clientY-Y)/Z,cc=(shape.C||[]).filter(function(c){return wx>=c.x-8&&wx<=c.x+c.w+8&&wy>=c.y-6&&wy<=c.y+c.h+6;})[0];if(cc){fresh("",null,cc);return;}if(table()||shape.raw&&shape.raw.right-shape.raw.x>60&&wx<shape.raw.right)return;}fresh("",{x:Math.round((ev.clientX-X)/Z),y:Math.max(0,Math.round((ev.clientY-Y)/Z-18))});});
 var hoverT;
 function hover(h){clearTimeout(hoverT);hoverT=setTimeout(function(){if(drag||pulling||h===hov)return;hov=h;draw();},h?70:120);}
 world.addEventListener("pointerover",function(ev){if(ev.pointerType!=="mouse"||drag||pulling)return;var m=ev.target.closest("mark[data-i]"),e=ev.target.closest(".n");hover(m?m.dataset.i.split(" ")[0]:e&&node(e.dataset.id)&&node(e.dataset.id).kind!=="column"?e.dataset.id:null);});
@@ -1788,7 +1898,7 @@ addEventListener("keydown",function(ev){
   if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==="z"&&!ev.shiftKey){ev.preventDefault();back();return;}if((ev.metaKey||ev.ctrlKey)&&(ev.key.toLowerCase()==="y"||ev.key.toLowerCase()==="z"&&ev.shiftKey)){ev.preventDefault();forth();return;}if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==="k"){ev.preventDefault();seek();return;}if(ev.metaKey||ev.ctrlKey||$("find").open||$("copybox").open)return;
   if(ev.key==="ContextMenu"||ev.key==="F10"&&ev.shiftKey){var c0=t.closest&&t.closest(".n")||sel&&els[sel],r0=c0&&c0.getBoundingClientRect();ev.preventDefault();if(callMenu(c0||view,r0?r0.left+14:innerWidth/2,r0?Math.min(r0.bottom+2,innerHeight-60):innerHeight/2)){var f0=$("menu").querySelector("button:not(:disabled)");if(f0)f0.focus();}return;}
   if(ev.key==="Escape"&&joining){joined_(null);return;}
-  if(ev.key==="Escape"){if(!$("memo").hidden){closeMemo();return;}if(using&&noting){aim(using);return;}if(using){leave();return;}if(noting){noting=null;$("tell").hidden=true;render();return;}if(!$("help").hidden){$("help").hidden=true;return;}if(wireSel){unwire();draw();return;}if(sel){var s=sel;choose(null);if(els[s])els[s].focus({preventScroll:true});}else if(!athome)fit(true);return;}
+  if(ev.key==="Escape"){if(!$("boards").hidden){unroll(false);return;}if(!$("memo").hidden){closeMemo();return;}if(using&&noting){aim(using);return;}if(using){leave();return;}if(noting){noting=null;$("tell").hidden=true;render();return;}if(!$("help").hidden){$("help").hidden=true;return;}if(wireSel){unwire();draw();return;}if(sel){var s=sel;choose(null);if(els[s])els[s].focus({preventScroll:true});}else if(!athome)fit(true);return;}
   var c=t.closest&&t.closest(".n"),i=c&&c.dataset.id;
   if(!ev.altKey&&(!t.closest||!t.closest("#memo"))){
     var L=ev.key.length===1?ev.key.toLowerCase():ev.key,who=using||i||sel;
@@ -1796,7 +1906,7 @@ addEventListener("keydown",function(ev){
     if(walking&&(L===" "||L==="ArrowRight"||L==="ArrowDown"||L==="ArrowLeft"||L==="ArrowUp")&&!(t.closest&&t.closest("button"))){ev.preventDefault();walk(L==="ArrowLeft"||L==="ArrowUp"?-1:1);return;}
     if(who&&does(who,L)){ev.preventDefault();if(els[who]&&!editing&&!using&&document.activeElement===document.body)els[who].focus({preventScroll:true});return;}
     if(!using&&/^[1-9]$/.test(L)&&VIEWS[L-1]){ev.preventDefault();turn(VIEWS[L-1]);return;}
-    var g_={"[":ROW&&function(){step2(-1);},"]":ROW&&function(){step2(1);},c:pinned()?whole_:null,f:function(){$("fit").click();},j:nextWaiting,w:function(){walk();},"/":seek,"?":function(){$("q").click();},"+":function(){$("zin").click();},"=":function(){$("zin").click();},"-":function(){$("zout").click();},"0":function(){$("pct").click();}}[L];
+    var g_={"[":ROW&&function(){step2(-1);},"]":ROW&&function(){step2(1);},b:ROW&&function(){unroll($("boards").hidden,true);},c:pinned()?whole_:null,f:function(){$("fit").click();},j:nextWaiting,w:function(){walk();},"/":seek,"?":function(){$("q").click();},"+":function(){$("zin").click();},"=":function(){$("zin").click();},"-":function(){$("zout").click();},"0":function(){$("pct").click();}}[L];
     if(g_&&!using){ev.preventDefault();g_();return;}
   }
   if(tree()&&t===c&&c&&ev.key==="Tab"&&!ev.shiftKey&&(node(i).kind==="group"||node(i).kind==="idea"&&node(i).state!=="proposed")){ev.preventDefault();fresh(i);return;}
@@ -1848,10 +1958,11 @@ addEventListener("resize",function(){fitBars();if(leafy()&&!drag&&!pulling&&!edi
 document.documentElement.lang=B.lang;
 [["handover",live?"Show the agent":"Copy my changes"],["add","+ Add"],["undo","Undo"],["walk","Walk through"],["look","Find"],["fit","See all"],["take","Make it an idea"]].forEach(function(x){$(x[0]).textContent=_(x[1]);});
 [["zout","Zoom out"],["zin","Zoom in"],["q","How it works"],["mini","Map"]].forEach(function(x){$(x[0]).setAttribute("aria-label",_(x[1]));});$("pct").title=_("Back to 100%");
-[["⌘K, /","finds anything and does anything"],["Scroll, drag the open","moves the board; pinch or ⌘ and scroll zooms"],["F  Esc","shows all of it at once; goes back to where it opened"],["Click an idea","lights up its whole chain, from the words to the conclusion, until you let it go; what can be done with it is in the bar below"],["Click a number","goes to the words an idea rests on"],["Click a mark","in a statement, and the idea that rests on it is picked out"],["Drag an idea","beside another: to the right it follows, to the left it supports, below it speaks against"],["Select words","in a statement to make them an idea, in a page to note them"],["The round handle","of an idea: pull it to a page or to another idea"],["Right-click","anything, for what can be done with it; with Shift, the browser's own menu"],["Double-click","an idea to rewrite it, the open to write a new one"],["Y  N  E  R","agree, no, edit, say something, on the idea picked out"],["Tab  L","go on from an idea, join it to another"],["C","shows all of the chain that is picked out; again, goes back"],["↑ ↓ ← →","go to what lies there; Enter picks it out"],["Alt and an arrow","moves the card, as dragging does"],["W  J","walks through from the start; goes to the next thing that waits for you"],["A  X  K  M  C","adopt, reject, keep, note, compare, on a page"],["1 2 3","asks another question; the same things take new places"]].concat(ROW?[["[  ]","goes to the board before, the one after"]]:[],[["⌘V","pastes an outline as ideas"],["⌘Z  ⇧⌘Z","undo and redo"]]).forEach(function(x){var d=$("help").firstChild;d.appendChild(el("dt",null,_(x[0])));d.appendChild(el("dd",null,_(x[1])));});
+[["⌘K, /","finds anything and does anything"],["Scroll, drag the open","moves the board; pinch or ⌘ and scroll zooms"],["F  Esc","shows all of it at once; goes back to where it opened"],["Click an idea","lights up its whole chain, from the words to the conclusion, until you let it go; what can be done with it is in the bar below"],["Click a number","goes to the words an idea rests on"],["Click a mark","in a statement, and the idea that rests on it is picked out"],["Drag an idea","beside another: to the right it follows, to the left it supports, below it speaks against"],["Select words","in a statement to make them an idea, in a page to note them"],["The round handle","of an idea: pull it to a page or to another idea"],["Right-click","anything, for what can be done with it; with Shift, the browser's own menu"],["Double-click","an idea to rewrite it, the open to write a new one"],["Y  N  E  R","agree, no, edit, say something, on the idea picked out"],["Tab  L","go on from an idea, join it to another"],["C","shows all of the chain that is picked out; again, goes back"],["↑ ↓ ← →","go to what lies there; Enter picks it out"],["Alt and an arrow","moves the card, as dragging does"],["W  J","walks through from the start; goes to the next thing that waits for you"],["A  X  K  M  C","adopt, reject, keep, note, compare, on a page"],["1 2 3","asks another question; the same things take new places"]].concat(ROW?[["B","unrolls the list of boards; again, rolls it up"],["[  ]","goes to the board before, the one after"]]:[],[["⌘V","pastes an outline as ideas"],["⌘Z  ⇧⌘Z","undo and redo"]]).forEach(function(x){var d=$("help").firstChild;d.appendChild(el("dt",null,_(x[0])));d.appendChild(el("dd",null,_(x[1])));});
 strip();tabs();mode="mid";world.className=mode;render();step(1);fit();step(1);arriveAt();if(ROW)addEventListener("pagehide",leaveAt);
+if(ROW)try{var kept_=sessionStorage.getItem("unrolled");if(kept_)unroll(true,kept_==="keys",true);}catch(e){}
 if(ROW&&!look)try{if(sessionStorage.getItem("name "+location.pathname)){sessionStorage.removeItem("name "+location.pathname);rename();}}catch(e){}
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){again();render();arrange(null,true);if(athome||fitted)fit();});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){var on_=performance.now()-t0<pace;again();render();if(!on_)arrange(null,true);if(athome||fitted)fit();});
 })();
 </script>
 </body>

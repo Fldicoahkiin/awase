@@ -6,8 +6,8 @@
   board.py outline FILE DIR [--title T] [--lang en|zh]
                                      make a board from a mind map (.xmind) or an indented outline (.md, .txt), to be thought further
   board.py serve DIR [--port N]      open the board at http://127.0.0.1:N/ and keep every change; runs until stopped.
-                                     When DIR holds folders with boards in them, all of them open at that one address, side by side
-                                     in a row the person switches in; a board built there later joins them at once
+                                     When DIR holds folders with boards in them, all of them open at that one address, and the
+                                     person picks one from a list; a board built there later joins them at once
   board.py wait DIR                  return when the person asks something or hands the board over, then print `read`.
                                      With a folder of boards it listens to all of them
   board.py read DIR [--all]          what the person did since the last read, one line each with the id of the thing
