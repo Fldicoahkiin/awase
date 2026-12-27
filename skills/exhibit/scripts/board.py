@@ -571,7 +571,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/boards":
             return self.json(200, boards(board.folder))
         if path == "/events":
-            return self.events(board, self.path.endswith("?agent"))
+            agent = self.path.endswith("?agent")
+            return self.reply(403) if agent and not self.headers.get("X-Board") else self.events(board, agent)  # only who can read the board's folder has the token
         if path.startswith(("/works/", "/files/", "/versions/")):
             return self.page(work(board.folder, urllib.parse.unquote(path[1:])), "raw" in self.path.partition("?")[2], "v=" in self.path)
         self.reply(404)

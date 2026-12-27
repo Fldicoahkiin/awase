@@ -1258,6 +1258,12 @@ class Together(Row):
         self.assertEqual(r.returncode, 1)
         self.assertIn(str(self.two.resolve()), r.stderr)
 
+    def test_another_site_cannot_pass_as_the_agent(self):
+        url = self.serve()
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(url + "first/events?agent", timeout=20)
+        self.assertEqual(e.exception.code, 403)
+
     def test_another_site_cannot_open_boards(self):
         url = self.serve()
         r = urllib.request.Request(url + ".new", b"{}", {"Content-Type": "application/json", "Origin": "http://example.com"})
