@@ -1318,6 +1318,22 @@ class Agent(Browser):
         expect(state).to_have_text("The agent is done and listens")
         expect(page.locator("#tell")).to_contain_text("The agent is done: 1 answered on")
 
+    def test_agent_that_began_to_listen_while_the_page_loaded_is_shown(self):
+        url, page = self.serve(), self.browser.new_page()
+        self.addCleanup(page.close)
+
+        def late(route):
+            """The page has been drawn and does not hear anything yet."""
+            self.listen()
+            deadline = time.monotonic() + 20
+            while '"agent": true' not in urllib.request.urlopen(url, timeout=20).read().decode("utf-8") and time.monotonic() < deadline:
+                time.sleep(0.05)
+            route.continue_()
+
+        page.route("**/events", late, times=1)
+        page.goto(url)
+        expect(page.locator("#state")).to_have_text("The agent is listening")
+
     def test_words_that_were_read_and_not_answered_say_so(self):
         page = self.open()
         waiting = self.listen()
@@ -1685,7 +1701,8 @@ class Folder(Case):
         """Looks at the board once, as a page does, so that the server takes in what changed in the folder."""
         events = urllib.request.urlopen(self.url + "events", timeout=30)
         self.addCleanup(events.close)
-        return next(json.loads(x[5:]) for x in events if x.startswith(b"data:"))
+        told = (json.loads(x[5:]) for x in events if x.startswith(b"data:"))
+        return next(x for x in told if "agent" not in x)  # the first says whether an agent listens
 
 
 class FolderOfPages(Folder):

@@ -633,6 +633,8 @@ class Handler(BaseHTTPRequestHandler):
             for b in heard:
                 b.tell({"agent": True})
                 b.rests()
+        elif board:
+            q.put({"agent": board.heard()})  # one may have come or gone since the page was drawn
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
