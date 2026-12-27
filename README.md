@@ -70,7 +70,7 @@ In Claude Code the commands are named `/awase:<name>`, for example `/awase:probe
 - The build refuses a quote that is not in its source and an idea with neither a source nor a mark that it is the agent's own; whether a source supports the idea stays yours to judge.
 - It takes over an XMind file or an outline to think further, and opens a folder of HTML pages, pictures and Markdown to compare, choose from and pin notes to.
 
-Output: a board served on your machine, or one HTML file. [What it looks like](docs/exhibit.md), with one message thought through.
+Output: a board served on your machine, or one HTML file. [What it looks like](docs/exhibit.md), with one message thought through and [a board that introduces `exhibit`](docs/introduction/exhibit.html) to download and open.
 
 **`realign`** — For a project that grew through many rounds of agent edits. Recovers what it is for now, lists what only the history explains, settles with you what stays, and rebuilds in small reversible steps. Output: a description of the project, the list of leftovers, and the commits.
 

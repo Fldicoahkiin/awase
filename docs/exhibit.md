@@ -8,6 +8,10 @@ You talk for a minute, the agent answers with two pages, and you say "fine, go a
 
 `exhibit` lays the same answer out on a board on your own machine. Your words and what the agent found stand on the left, whole. What the agent made of them stands on the right. A stretch of your message that an idea rests on has a number, and the idea has the same number. All of it is there from the start: you move over the board and read, and there is nothing to unfold.
 
+`exhibit` can introduce itself. [Download this board](introduction/exhibit.html) ([中文](introduction/exhibit.zh.html)) and open the file in a browser: it takes one reader's question apart, says when a board is the wrong answer, and what nobody knows yet. The reader is invented. The rest is cited: this guide, the build refusing a false quote, published studies.
+
+[![The board that introduces exhibit: what is hard, how the board answers it, what must not be lost, when to use a chat, a document or a board, and what nobody knows yet](exhibit-introduction.webp)](introduction/exhibit.html)
+
 ## The shape follows the thought
 
 An idea stands where its part in the reasoning puts it. What follows from another idea is to its right. What carries it comes in from the left. What speaks against it stands below and faces it. Other possibilities leave a fork, and details stand close underneath. The word stands on the line: so, supports, but, or, and. A line starts where the words of one idea end and stops where the next begin, and goes round everything between them.

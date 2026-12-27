@@ -1,0 +1,29 @@
+{
+  "title": "Dad's seventieth",
+  "sources": [
+    {
+      "id": "ask",
+      "kind": "said",
+      "text": "I want everyone there, but it has to be small."
+    }
+  ],
+  "groups": [
+    {
+      "id": "want",
+      "title": "What it is for",
+      "ideas": [
+        {
+          "id": "home",
+          "title": "Have it at home",
+          "proposed": true,
+          "why": "It costs the least.",
+          "from": [
+            {
+              "own": "recommendation"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

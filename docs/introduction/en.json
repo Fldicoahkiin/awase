@@ -1,0 +1,899 @@
+{
+ "lang": "en",
+ "root": "../..",
+ "title": "exhibit, introduced by itself",
+ "labels": {
+  "said": "Somebody asks",
+  "work": "What it stands on"
+ },
+ "sources": [
+  {
+   "id": "ask",
+   "kind": "said",
+   "by": "an invented reader",
+   "where": "an invented example",
+   "text": "I talked with an agent all afternoon, and in the end it gave me a two-page plan. It reads well, but I can't tell which lines are mine and which ones it added. I had it draw a diagram too. That looked lovely, and I trusted it even less. I don't want to learn another program, and please don't send the conversation to somebody's website. Can you let me see at a glance why it says what it says, and change what's wrong right there?"
+  },
+  {
+   "id": "refuse",
+   "kind": "record",
+   "how": "python3 skills/exhibit/scripts/build.py docs/introduction/saved/no-such-words.json board",
+   "out": "saved/no-such-words.txt",
+   "short": "A quote nobody said"
+  },
+  {
+   "id": "onesided",
+   "kind": "record",
+   "how": "python3 skills/exhibit/scripts/build.py docs/introduction/saved/one-sided.json board",
+   "out": "saved/one-sided.txt",
+   "short": "A suggestion with one side"
+  },
+  {
+   "id": "judge",
+   "kind": "file",
+   "path": "docs/exhibit.md",
+   "lines": 81,
+   "short": "The guide: what it cannot check"
+  },
+  {
+   "id": "local",
+   "kind": "file",
+   "path": "docs/exhibit.md",
+   "lines": 83,
+   "short": "The guide: where the board is"
+  },
+  {
+   "id": "none",
+   "kind": "file",
+   "path": "docs/exhibit.md",
+   "lines": 94,
+   "short": "The guide: what was not studied"
+  },
+  {
+   "id": "step",
+   "kind": "file",
+   "path": "skills/exhibit/SKILL.md",
+   "lines": 26,
+   "short": "For the agent: when not to use it"
+  },
+  {
+   "id": "tests",
+   "kind": "file",
+   "path": "README.md",
+   "lines": 113,
+   "short": "What the tests run in"
+  },
+  {
+   "id": "zones",
+   "kind": "file",
+   "path": "skills/exhibit/SKILL.md",
+   "lines": 8,
+   "short": "For the agent: the two zones"
+  },
+  {
+   "id": "places",
+   "kind": "file",
+   "path": "skills/exhibit/SKILL.md",
+   "lines": [
+    12,
+    18
+   ],
+   "short": "For the agent: where ideas stand"
+  },
+  {
+   "id": "moves",
+   "kind": "file",
+   "path": "skills/exhibit/SKILL.md",
+   "lines": 22,
+   "short": "For the agent: the person changes it"
+  },
+  {
+   "id": "round",
+   "kind": "file",
+   "path": "skills/exhibit/SKILL.md",
+   "lines": 135,
+   "short": "For the agent: read and answered"
+  },
+  {
+   "id": "near",
+   "kind": "passage",
+   "by": "Barbara Tversky",
+   "date": "2011",
+   "title": "Visualizing Thought",
+   "url": "https://www.tc.columbia.edu/faculty/bt2158/faculty-profile/files/2011_Tversky_VisualizingThoughts.pdf",
+   "short": "How people use the page",
+   "gist": "People use places on a page for abstract meaning. The most basic way is distance: what belongs together in thought is put together on paper.",
+   "find": "things that are closer conceptually are placed closer on a page"
+  },
+  {
+   "id": "graph",
+   "kind": "passage",
+   "by": "arXiv 2510.22922",
+   "date": "2025",
+   "url": "https://arxiv.org/abs/2510.22922",
+   "short": "125 people look for errors",
+   "gist": "125 people checked a model's solutions. With an interactive graph they found 85.6% of the errors, with plain text 73.5%.",
+   "find": "iGraph users score the highest error detection rate",
+   "copy": "saved/2510.22922.txt"
+  },
+  {
+   "id": "summary",
+   "kind": "passage",
+   "by": "arXiv 2605.25856",
+   "date": "2026",
+   "url": "https://arxiv.org/abs/2605.25856",
+   "short": "556 people read summaries",
+   "gist": "556 people solved problems. A summary of the model's reasoning made them trust it more and did not make them do better.",
+   "find": "shifting subjective appraisal without improving performance",
+   "copy": "saved/2605.25856.txt"
+  },
+  {
+   "id": "dual",
+   "kind": "passage",
+   "by": "arXiv 2605.10930",
+   "date": "2026",
+   "url": "https://arxiv.org/abs/2605.10930",
+   "short": "Reasons for and against",
+   "gist": "Shown reasoning or explanations, people accept an answer more often, right or wrong. Reasons for and against together were the only form that helped them tell the two apart.",
+   "find": "persuasive but not informative",
+   "copy": "saved/2605.10930.txt"
+  }
+ ],
+ "axes": {
+  "way": {
+   "title": "How to answer",
+   "of": [
+    {
+     "id": "chat",
+     "title": "A few lines in the chat"
+    },
+    {
+     "id": "doc",
+     "title": "A document"
+    },
+    {
+     "id": "board",
+     "title": "A board"
+    }
+   ]
+  },
+  "care": {
+   "title": "What matters",
+   "of": [
+    {
+     "id": "big",
+     "title": "Holds two pages"
+    },
+    {
+     "id": "who",
+     "title": "Tells who said it"
+    },
+    {
+     "id": "fix",
+     "title": "Can be changed there"
+    },
+    {
+     "id": "easy",
+     "title": "No trouble"
+    }
+   ]
+  }
+ },
+ "views": [
+  {
+   "id": "which",
+   "title": "When to use it",
+   "across": "way",
+   "down": "care",
+   "ways": {
+    "aim": "aim"
+   }
+  }
+ ],
+ "links": [
+  {
+   "from": "aim",
+   "to": "whole",
+   "joins": "so"
+  }
+ ],
+ "groups": [
+  {
+   "id": "hard",
+   "title": "What is hard",
+   "ideas": [
+    {
+     "id": "mixed",
+     "title": "Nobody can tell whose line is whose",
+     "from": [
+      {
+       "src": "ask",
+       "q": "I can't tell which lines are mine and which ones it added"
+      }
+     ],
+     "at": {
+      "care": "who"
+     },
+     "ideas": [
+      {
+       "id": "same",
+       "title": "Reworded, they all look alike",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "joins": "because"
+      },
+      {
+       "id": "all",
+       "title": "Trust all of it, or none",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "picture",
+     "title": "Will a diagram do?",
+     "from": [
+      {
+       "src": "ask",
+       "q": "I had it draw a diagram too"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "graph85",
+       "title": "A graph shows more errors",
+       "from": [
+        {
+         "src": "graph"
+        }
+       ],
+       "joins": "because"
+      },
+      {
+       "id": "pretty",
+       "title": "What looks clear is trusted sooner",
+       "from": [
+        {
+         "src": "ask",
+         "q": "That looked lovely, and I trusted it even less"
+        },
+        {
+         "src": "summary"
+        },
+        {
+         "own": "reading"
+        }
+       ],
+       "joins": "but",
+       "ideas": [
+        {
+         "id": "aim",
+         "title": "See why, and change it there",
+         "from": [
+          {
+           "src": "ask",
+           "q": "see at a glance why it says what it says, and change what's wrong right there"
+          }
+         ],
+         "joins": "so"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "answer",
+   "title": "So it looks like this",
+   "ideas": [
+    {
+     "id": "whole",
+     "title": "Your words stay whole, on the left",
+     "from": [
+      {
+       "src": "ask",
+       "q": "why it says what it says"
+      },
+      {
+       "src": "zones",
+       "q": "On the left stand the raw words"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "number",
+       "title": "An idea has the number of its words",
+       "from": [
+        {
+         "src": "zones",
+         "q": "the idea carries the same number"
+        }
+       ],
+       "joins": "so",
+       "text": "Press an idea, and the line from the exact words to the conclusion lights up."
+      },
+      {
+       "id": "nofake",
+       "title": "A quote nobody said is refused",
+       "from": [
+        {
+         "src": "refuse",
+         "q": "is not in ask"
+        }
+       ],
+       "joins": "because",
+       "ideas": [
+        {
+         "id": "fits",
+         "title": "A true quote can still prove nothing",
+         "from": [
+          {
+           "src": "judge",
+           "q": "It cannot tell whether a quote supports the claim"
+          }
+         ],
+         "joins": "but",
+         "ideas": [
+          {
+           "id": "side",
+           "title": "They stand side by side; you judge",
+           "from": [
+            {
+             "src": "judge",
+             "q": "the two stand next to each other, and you judge"
+            }
+           ],
+           "joins": "so"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "place",
+     "title": "The place says the relation",
+     "from": [
+      {
+       "src": "near"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "left",
+       "title": "Left: what carries it",
+       "from": [
+        {
+         "src": "places",
+         "q": "to the left"
+        }
+       ],
+       "joins": "and"
+      },
+      {
+       "id": "right",
+       "title": "Right: what follows",
+       "from": [
+        {
+         "src": "places",
+         "q": "what follows"
+        }
+       ],
+       "joins": "and"
+      },
+      {
+       "id": "below",
+       "title": "Below: but",
+       "from": [
+        {
+         "src": "places",
+         "q": "below, facing it"
+        }
+       ],
+       "joins": "and"
+      }
+     ]
+    },
+    {
+     "id": "mark",
+     "title": "Dotted: the agent's own step",
+     "from": [
+      {
+       "src": "ask",
+       "q": "which ones it added"
+      },
+      {
+       "own": "inference"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "both",
+       "title": "No suggestion without its other side",
+       "from": [
+        {
+         "src": "onesided",
+         "q": "the strongest case against it"
+        },
+        {
+         "src": "dual"
+        }
+       ],
+       "joins": "so"
+      },
+      {
+       "id": "waits",
+       "title": "It counts once you keep it",
+       "from": [
+        {
+         "src": "moves",
+         "q": "what you add stays a suggestion until they keep it"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "edit",
+     "title": "You change it, the agent reads that",
+     "from": [
+      {
+       "src": "ask",
+       "q": "change what's wrong right there"
+      }
+     ],
+     "at": {
+      "care": "fix"
+     },
+     "ideas": [
+      {
+       "id": "drag",
+       "title": "Dropped to the left, it is a reason",
+       "from": [
+        {
+         "src": "moves",
+         "q": "Dropping an idea to the left of another says that it carries it"
+        }
+       ],
+       "joins": "and"
+      },
+      {
+       "id": "seen",
+       "title": "Read or not, answered or not: shown",
+       "from": [
+        {
+         "src": "round",
+         "q": "The person sees that you read what they handed over"
+        }
+       ],
+       "joins": "and"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "keep",
+   "title": "What must not be lost",
+   "ideas": [
+    {
+     "id": "learn",
+     "title": "No other program to learn",
+     "from": [
+      {
+       "src": "ask",
+       "q": "I don't want to learn another program"
+      }
+     ],
+     "at": {
+      "care": "easy"
+     },
+     "ideas": [
+      {
+       "id": "hand",
+       "title": "Look, press, drag, write: that is all",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "mine",
+     "title": "The conversation stays here",
+     "from": [
+      {
+       "src": "ask",
+       "q": "please don't send the conversation to somebody's website"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "machine",
+       "title": "The board is on your machine alone",
+       "from": [
+        {
+         "src": "local",
+         "q": "served to your machine alone"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "two",
+     "title": "The matter is often two pages long",
+     "from": [
+      {
+       "src": "ask",
+       "q": "it gave me a two-page plan"
+      },
+      {
+       "own": "reading"
+      }
+     ],
+     "at": {
+      "care": "big"
+     }
+    }
+   ]
+  },
+  {
+   "id": "when",
+   "title": "When to use it",
+   "ideas": [
+    {
+     "id": "chat",
+     "title": "A few lines in the chat",
+     "from": [
+      {
+       "src": "step",
+       "q": "a few sentences in the conversation"
+      }
+     ],
+     "at": {
+      "way": "chat"
+     },
+     "ideas": [
+      {
+       "id": "chat-big",
+       "title": "Too short for it",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "at": {
+        "way": "chat",
+        "care": "big"
+       },
+       "holds": "no"
+      },
+      {
+       "id": "chat-who",
+       "title": "Short, read at a glance",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "at": {
+        "way": "chat",
+        "care": "who"
+       },
+       "holds": "yes"
+      },
+      {
+       "id": "chat-fix",
+       "title": "Just answer",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "at": {
+        "way": "chat",
+        "care": "fix"
+       },
+       "holds": "yes"
+      },
+      {
+       "id": "chat-easy",
+       "title": "Nothing to open",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "at": {
+        "way": "chat",
+        "care": "easy"
+       },
+       "holds": "yes"
+      },
+      {
+       "id": "small",
+       "title": "Small matters go here",
+       "from": [
+        {
+         "src": "step",
+         "q": "quick answer, a small change or a single finding"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "doc",
+     "title": "A document",
+     "from": [
+      {
+       "src": "ask",
+       "q": "two-page plan"
+      }
+     ],
+     "at": {
+      "way": "doc"
+     },
+     "ideas": [
+      {
+       "id": "doc-big",
+       "title": "It fits",
+       "from": [
+        {
+         "src": "ask",
+         "q": "two-page plan"
+        }
+       ],
+       "at": {
+        "way": "doc",
+        "care": "big"
+       },
+       "holds": "yes"
+      },
+      {
+       "id": "doc-who",
+       "title": "All mixed",
+       "from": [
+        {
+         "src": "ask",
+         "q": "I can't tell which lines are mine"
+        }
+       ],
+       "at": {
+        "way": "doc",
+        "care": "who"
+       },
+       "holds": "no"
+      },
+      {
+       "id": "doc-fix",
+       "title": "Say again what you changed",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "at": {
+        "way": "doc",
+        "care": "fix"
+       },
+       "holds": "no"
+      },
+      {
+       "id": "doc-easy",
+       "title": "Anyone can read it",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "at": {
+        "way": "doc",
+        "care": "easy"
+       },
+       "holds": "yes"
+      },
+      {
+       "id": "others",
+       "title": "For others to read, take this",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "board",
+     "title": "A board",
+     "from": [
+      {
+       "own": "inference"
+      }
+     ],
+     "at": {
+      "way": "board"
+     },
+     "ideas": [
+      {
+       "id": "board-big",
+       "title": "All laid out, nothing to unfold",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "at": {
+        "way": "board",
+        "care": "big"
+       },
+       "holds": "yes"
+      },
+      {
+       "id": "board-who",
+       "title": "Numbers and dotted lines",
+       "from": [
+        {
+         "src": "zones",
+         "q": "the two zones stay apart and tied"
+        }
+       ],
+       "at": {
+        "way": "board",
+        "care": "who"
+       },
+       "holds": "yes"
+      },
+      {
+       "id": "board-fix",
+       "title": "Changes are read",
+       "from": [
+        {
+         "src": "moves",
+         "q": "You answer there"
+        }
+       ],
+       "at": {
+        "way": "board",
+        "care": "fix"
+       },
+       "holds": "yes"
+      },
+      {
+       "id": "board-easy",
+       "title": "One more page to open",
+       "from": [
+        {
+         "src": "step",
+         "q": "a board costs the person an extra step to open"
+        }
+       ],
+       "at": {
+        "way": "board",
+        "care": "easy"
+       },
+       "holds": "no"
+      },
+      {
+       "id": "decide",
+       "title": "For what you have to decide, this",
+       "from": [
+        {
+         "own": "recommendation"
+        }
+       ],
+       "joins": "so",
+       "proposed": true,
+       "why": "There, one line overlooked costs more than one more page to open.",
+       "against": "A board is a lot at first sight; in a hurry, one sentence serves better."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "open",
+   "title": "What nobody knows yet",
+   "ideas": [
+    {
+     "id": "untried",
+     "title": "None of the studies tried it",
+     "from": [
+      {
+       "src": "none",
+       "q": "None of these studies tested"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "yours",
+       "title": "Try it on a matter of your own",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    },
+    {
+     "id": "chromium",
+     "title": "Tested in Chromium alone",
+     "from": [
+      {
+       "src": "tests",
+       "q": "With Playwright and its Chromium installed"
+      }
+     ],
+     "ideas": [
+      {
+       "id": "safari",
+       "title": "Other browsers may have small faults",
+       "from": [
+        {
+         "own": "inference"
+        }
+       ],
+       "joins": "so"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "try",
+   "title": "Where to begin",
+   "ideas": [
+    {
+     "id": "say",
+     "title": "Tell the agent: take this apart for me",
+     "from": [
+      {
+       "own": "inference"
+      }
+     ]
+    },
+    {
+     "id": "map",
+     "title": "Hand it a mind map to think further",
+     "from": [
+      {
+       "own": "inference"
+      }
+     ],
+     "joins": "or"
+    },
+    {
+     "id": "folder",
+     "title": "Put designs side by side and choose",
+     "from": [
+      {
+       "own": "inference"
+      }
+     ],
+     "joins": "or"
+    }
+   ]
+  }
+ ]
+}
