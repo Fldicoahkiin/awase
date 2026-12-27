@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.parse
@@ -1270,6 +1271,84 @@ class Together(Row):
         with self.assertRaises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(r, timeout=20)
         self.assertEqual(e.exception.code, 403)
+
+
+@unittest.skipUnless(sync_playwright, "Playwright is not installed")
+class Agent(Browser):
+    """What the person sees of the agent, from handing over to the answer."""
+
+    def listen(self):
+        w = subprocess.Popen([sys.executable, "-B", str(SCRIPT), "wait", str(self.folder)], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(w.stdout.close)
+        self.addCleanup(w.wait, 30)
+        self.addCleanup(w.kill)
+        return w
+
+    def do(self, command, *args):
+        subprocess.run([sys.executable, "-B", str(SCRIPT), command, str(self.folder), *args], check=True, capture_output=True, timeout=60)
+
+    def refuse(self, page, nid, words):
+        """Says no to an idea and why, which hands it over."""
+        self.thing(page, nid).click()
+        page.keyboard.press("n")
+        page.keyboard.type(words)
+        page.keyboard.press("Enter")
+
+    def round(self, page, nid):
+        return self.thing(page, nid).locator(".got")
+
+    def test_round_is_followed_from_hand_over_to_answer(self):
+        page = self.open()
+        state = page.locator("#state")
+        waiting = self.listen()
+        expect(state).to_have_text("The agent is listening")
+        self.thing(page, "one-way").click()
+        page.keyboard.press("y")
+        expect(self.round(page, "one-way")).to_have_attribute("data-s", "kept")
+        page.locator("#handover").click()
+        waiting.wait(30)
+        expect(state).to_have_text("The agent reads it")
+        expect(self.round(page, "one-way")).to_have_attribute("data-s", "read")
+        self.do("doing", "Asking Anna", "--on", "one-way")
+        expect(state).to_have_text("The agent: Asking Anna")
+        expect(self.thing(page, "one-way")).to_have_class(re.compile("at-work"))
+        self.do("reply", "one-way", "She agrees")
+        expect(self.round(page, "one-way")).to_have_count(0)
+        self.listen()
+        expect(state).to_have_text("The agent is done and listens")
+        expect(page.locator("#tell")).to_contain_text("The agent is done: 1 answered on")
+
+    def test_words_that_were_read_and_not_answered_say_so(self):
+        page = self.open()
+        waiting = self.listen()
+        expect(page.locator("#state")).to_have_text("The agent is listening")
+        self.refuse(page, "one-way", "Not like this")
+        waiting.wait(30)
+        self.do("seen")
+        self.listen()
+        expect(self.round(page, "one-way")).to_have_attribute("data-s", "silent")
+        expect(self.thing(page, "one-way")).to_contain_text("read, no answer")
+
+    def test_hand_over_that_nobody_reads_says_so(self):
+        page = self.open()
+        self.refuse(page, "one-way", "Not like this")
+        expect(page.locator("#state")).to_have_text("Noted; no agent is here")
+        expect(self.round(page, "one-way")).to_have_attribute("data-s", "given")
+
+    def test_agent_that_fell_silent_is_not_said_to_be_at_work(self):
+        b = self.board()
+        b["works"] = {"at": int(time.time()) - 1300, "did": "reply", "on": "one-way", "what": ""}
+        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
+        page = self.open()
+        expect(page.locator("#state")).to_have_text("No sign of the agent for 21 min")
+        expect(self.thing(page, "one-way")).not_to_have_class(re.compile("at-work"))
+
+    def test_what_has_passed_is_listed_and_leads_to_its_place(self):
+        page = self.open()
+        self.do("reply", "one-way", "She agrees")
+        page.locator("#state").click()
+        page.locator("#since button", has_text="replied on").click()
+        expect(self.thing(page, "one-way")).to_have_class(re.compile(r"\bsel\b"))
 
 
 @unittest.skipUnless(sync_playwright, "Playwright is not installed")

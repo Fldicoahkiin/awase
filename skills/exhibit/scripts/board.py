@@ -28,6 +28,7 @@
   board.py view DIR FILE             give the board another question: a JSON object with the view, the axes it needs, where
                                      the ideas stand on them, and what holds there (- reads it from stdin); see references/model.md
   board.py seen DIR                  the hand-over is dealt with and needs no answer on the board
+  board.py doing DIR WHAT [--on ID]  say what you are at, in a few words, when it takes more than a minute; the person sees it at once
   board.py export DIR OUT.html       the board as one file that opens without a server
   board.py stop DIR                  stop the server
   board.py list                      the boards on this machine, and where each is open
@@ -188,6 +189,7 @@ class Board:
         """The board as a page opens it: with whether an agent is there and what it has not been given."""
         b = self.load()
         given = b.get("given", 0)
+        b.setdefault("works", None)
         b.update(agent=self.heard(), unsent=len([e for e in b["log"] if e["by"] == "you" and e["rev"] > given]))
         if self.room and self.room.top:
             b.update(boards=self.room.row(), here=self.name)
@@ -211,18 +213,24 @@ class Board:
             if problem:
                 return None, problem
             b["rev"] += 1
+            by, did = "agent" if change.get("by") == "agent" else "you", str(change.get("did") or "")[:20]
+            on = str(change.get("on") or next((op["id"] for op in change.get("ops", []) if op["op"] != "title"), ""))[:80]
             if "waiting" in change:
                 b["waiting"], b["picked"] = bool(change["waiting"]), False
                 if change["waiting"]:
-                    b["given"] = b["rev"]
+                    b["before"], b["given"] = b.get("given", 0), b["rev"]
             if change.get("picked"):
-                b["picked"] = True
+                b["picked"], did = True, "got"
             if isinstance(change.get("read"), int):
                 b["read"] = b["given"] = change["read"]
             told = {k: change[k] for k in ("ops", "by", "say", "waiting", "picked", "read", "from") if k in change}
             told["rev"] = b["rev"]
-            if change.get("say"):
-                b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "agent" if change.get("by") == "agent" else "you", "say": " / ".join(filter(None, map(str.strip, str(change["say"]).splitlines())))[:5000], "on": str(change.get("on") or next((op["id"] for op in change.get("ops", []) if op["op"] != "title"), ""))[:80]}])[-LOG:]
+            if by == "agent":  # a sign of life: what it did, on what, and when
+                b["works"] = {"at": int(time.time()), "did": did, "on": on, "what": flat(str(change.get("doing") or ""))[:120]}
+                told["works"] = b["works"]
+            if change.get("say") or did == "got":
+                b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": by, "say": " / ".join(filter(None, map(str.strip, str(change.get("say") or "").splitlines())))[:5000], "on": on, **({"did": did} if did else {})}])[-LOG:]
+                told["entry"] = b["log"][-1]
             self.save(b)
             if change.get("cid"):
                 self.done = (self.done + [change["cid"]])[-200:]
@@ -230,6 +238,19 @@ class Board:
         if self.room:
             self.room.told()
         return b["rev"], None
+
+    def rests(self):
+        """The agent is listening again after it had been at work: the round is over."""
+        with self.lock:
+            b = self.load()
+            if not b.get("works"):
+                return
+            entry = {"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "agent", "say": "", "on": "", "did": "end"}
+            b["log"], b["works"] = (b["log"] + [entry])[-LOG:], None
+            self.save(b)
+            self.tell({"works": None, "entry": entry})
+        if self.room:
+            self.room.told()
 
     def follow(self):
         """Takes in what changed in the folder of pages."""
@@ -358,8 +379,8 @@ class Room:
                     at = b.file.stat().st_mtime_ns
                     if self.seen.get(b.name, (0,))[0] != at:
                         x = b.load()
-                        self.seen[b.name] = at, x["title"], sum(1 for n in x["nodes"].values() if n.get("unread") or n["kind"] == "idea" and (n["state"] == "proposed" or n.get("next")))
-                    out.append({"name": b.name, "title": self.seen[b.name][1], "waits": self.seen[b.name][2], "away": b.name in k["away"], "pages": bool(b.shows)})
+                        self.seen[b.name] = at, x["title"], sum(1 for n in x["nodes"].values() if n.get("unread") or n["kind"] == "idea" and (n["state"] == "proposed" or n.get("next"))), x.get("works") or {}
+                    out.append({"name": b.name, "title": self.seen[b.name][1], "waits": self.seen[b.name][2], "works": self.seen[b.name][3].get("at"), "did": self.seen[b.name][3].get("did"), "away": b.name in k["away"], "pages": bool(b.shows)})
                 except (OSError, ValueError, KeyError):
                     continue
             return out
@@ -420,7 +441,7 @@ class Room:
                 lang = "zh" if ask_.get("lang") == "zh" else "en"
                 b, say = outline.blank(SAYS[lang]["blank"], lang, self.top), SAYS[lang]["new"]
             b["rev"] += 1
-            b.update(log=[{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "you", "say": say, "on": ""}], waiting=False, picked=False, read=b["rev"] - 1, given=b["rev"] - 1)
+            b.update(log=[{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": "you", "say": say, "on": ""}], waiting=False, picked=False, works=None, before=b["rev"] - 1, read=b["rev"] - 1, given=b["rev"] - 1)
             Board(to).save(b)
             if old:  # it stands next to the one it came from
                 k = self.kept()
@@ -607,6 +628,7 @@ class Handler(BaseHTTPRequestHandler):
             agents.append(q)
             for b in heard:
                 b.tell({"agent": True})
+                b.rests()
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -1038,8 +1060,12 @@ def edit(folder, a):
     """The commands that change the board."""
     b = Board(folder).load()
     says = SAYS[b["lang"]]
+    if a.cmd == "doing":
+        if a.on:
+            a.on = one(b, a.on, ("idea", "group", "page"))["id"]
+        return send(folder, {"ops": [], "did": "doing", "doing": a.what, "on": a.on})
     if a.cmd == "seen":
-        return send(folder, {"ops": [], "waiting": False})
+        return send(folder, {"ops": [], "waiting": False, "did": "seen"})
     if a.cmd == "reply":
         n = one(b, a.id, ("idea", "page"))
         a.id = n["id"]
@@ -1054,7 +1080,7 @@ def edit(folder, a):
         else:
             f = {"talk": n["talk"] + [{"by": "agent", "text": a.text}], "unread": True}
         ops = [{"op": "set", "id": a.id, "fields": f}]
-        return send(folder, {"ops": ops, "say": says["reply"] % label(n), "waiting": False})
+        return send(folder, {"ops": ops, "say": says["reply"] % label(n), "did": "reply", "waiting": False})
     if a.title and len(a.title) > TITLE:
         sys.exit("the title has %d characters; at most %d. Put the rest in --text" % (len(a.title), TITLE))
     quotes = [dict({"src": q[0] if q[0] in b["nodes"] else "src-" + q[0]}, **({"words": q[1]} if len(q) > 1 else {})) for q in a.quote]
@@ -1069,7 +1095,7 @@ def edit(folder, a):
             sys.exit("give --title, --text or both")
         aside = a.parent == "loose"
         name = b["nodes"]["D"]["key"] or a.parent if aside else label(one(b, a.parent, ("group", "idea")))
-        f = {"kind": "idea", "parent": "" if aside else a.parent, "order": 1 if aside else last(b, a.parent), "key": a.title or "", "text": a.text or "", "by": "agent", "quotes": quotes}
+        f = {"kind": "idea", "parent": "" if aside else a.parent, "order": 1 if aside else last(b, a.parent), "key": a.title or "", "text": a.text or "", "by": "agent", "quotes": quotes, **({"unread": "new"} if a.cmd == "add" else {})}
         if aside:
             f["off"] = {"x": 0, "y": 62, "from": "D"}
         if a.joins:
@@ -1078,7 +1104,7 @@ def edit(folder, a):
             f.update(state="proposed", why=a.why, against=a.against, **({"own": a.own} if a.own else {}))
         elif not any(b["nodes"][q["src"]]["of"] == "said" for q in quotes):
             sys.exit("`add` is for what the person said: name their words in --from. An idea of your own goes through `propose`")
-        return send(folder, {"ops": [{"op": "set", "id": fresh("a"), "fields": f}], "say": says[a.cmd] % name, "waiting": False})
+        return send(folder, {"ops": [{"op": "set", "id": fresh("a"), "fields": f}], "say": says[a.cmd] % name, "did": a.cmd, "waiting": False})
     n = one(b, a.id, ("idea",))
     a.id = n["id"]
     if not (a.title or a.text or quotes):
@@ -1089,8 +1115,8 @@ def edit(folder, a):
         if problem:
             sys.exit("refused: %s" % problem)
         after.update(quotes=quotes, own=a.own)
-    ops = [{"op": "set", "id": a.id, "fields": {"next": after, "unread": True}}]
-    send(folder, {"ops": ops, "say": says["revise"] % label(n), "waiting": False})
+    ops = [{"op": "set", "id": a.id, "fields": {"next": after, "unread": "changed"}}]
+    send(folder, {"ops": ops, "say": says["revise"] % label(n), "did": "revise", "waiting": False})
 
 
 def put_page(folder, a):
@@ -1106,12 +1132,12 @@ def put_page(folder, a):
         n, stamp = one(b, a.replaces, ("page",)), "%x" % time.time_ns()
         a.replaces = n["id"]
         old = [{"file": n["file"], "stamp": n.get("stamp", "0"), "date": n.get("date", "")}]
-        f = {"key": a.title, "text": a.about, "file": place(src, folder / "works", a.replaces + "/" + stamp), "stamp": stamp, "date": time.strftime("%m-%d"), "versions": n.get("versions", []) + old, "verdict": None, "result": None, "unread": True}
-        return send(folder, {"ops": [{"op": "set", "id": a.replaces, "fields": f}], "say": SAYS[b["lang"]]["page"] % a.title, "waiting": False})
+        f = {"key": a.title, "text": a.about, "file": place(src, folder / "works", a.replaces + "/" + stamp), "stamp": stamp, "date": time.strftime("%m-%d"), "versions": n.get("versions", []) + old, "verdict": None, "result": None, "unread": "changed"}
+        return send(folder, {"ops": [{"op": "set", "id": a.replaces, "fields": f}], "say": SAYS[b["lang"]]["page"] % a.title, "did": "page", "waiting": False})
     nid, parent = fresh("p"), "V" if "V" in b["nodes"] else "W"
-    ops = [{"op": "set", "id": nid, "fields": {"kind": "page", "parent": parent, "order": last(b, parent), "key": a.title, "text": a.about, "file": place(src, folder / "works", nid), "date": time.strftime("%m-%d"), "by": "agent", "group": a.group}}]
+    ops = [{"op": "set", "id": nid, "fields": {"kind": "page", "parent": parent, "order": last(b, parent), "key": a.title, "text": a.about, "file": place(src, folder / "works", nid), "date": time.strftime("%m-%d"), "by": "agent", "group": a.group, "unread": "new"}}]
     ops += [{"op": "link", "id": k + "-" + nid, "link": {"a": k, "b": nid, "rel": rel, "by": "agent"}} for rel, ids in (("has", a.shows), ("lacks", a.misses)) for k in ids]
-    send(folder, {"ops": ops, "say": SAYS[b["lang"]]["page"] % a.title, "waiting": False})
+    send(folder, {"ops": ops, "say": SAYS[b["lang"]]["page"] % a.title, "did": "page", "waiting": False})
 
 
 def given(file):
@@ -1166,9 +1192,9 @@ def put_view(folder, a):
         report(c.errors, ", nothing changed")
         sys.exit(1)
     if known and not x.get("axes"):
-        return send(folder, {"ops": ops, "say": SAYS[b["lang"]]["placed"] % new["title"], "waiting": False})
+        return send(folder, {"ops": ops, "say": SAYS[b["lang"]]["placed"] % new["title"], "did": "view", "waiting": False})
     ops += [{"op": "axes", "id": "axes", "axes": axes}, {"op": "views", "id": "views", "views": after if new in after else after + [new], "show": new["id"]}]
-    send(folder, {"ops": ops, "say": SAYS[b["lang"]]["view"] % new["title"], "waiting": False})
+    send(folder, {"ops": ops, "say": SAYS[b["lang"]]["view"] % new["title"], "did": "view", "waiting": False})
 
 
 def put_source(folder, a):
@@ -1184,7 +1210,7 @@ def put_source(folder, a):
     n = card(s["id"], c.sources[s["id"]])
     nid, parent = n.pop("id"), "S" if s["kind"] == "said" else "W"
     n.update(parent=parent, order=last(b, parent), by="you" if s["kind"] == "said" else "source")
-    send(folder, {"ops": [{"op": "set", "id": nid, "fields": n}], "say": SAYS[b["lang"]]["source"] % n["key"]})
+    send(folder, {"ops": [{"op": "set", "id": nid, "fields": n}], "say": SAYS[b["lang"]]["source"] % n["key"], "did": "source"})
 
 
 def export(folder, out):
@@ -1237,6 +1263,7 @@ def main(argv):
     command("read").add_argument("--all", action="store_true")
     command("show")
     command("seen")
+    command("doing", "what").add_argument("--on", metavar="ID", help="the thing it is about")
     command("stop")
     command("export", "out")
     command("source", "file")

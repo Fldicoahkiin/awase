@@ -46,6 +46,8 @@ A board you come back to is as you left it. Between two versions of the same boa
 
 Drag an idea to the left of another, and it now carries it; below, and it speaks against it; into another cell, and it says that of another option. While an idea is picked out, a bar at the edge of the window takes your yes, your no or a line to the agent, and the board stays as it is. Right-click to add an idea with its word, to join two that stand apart, or to have the agent think on, say why, or argue the other side. The agent reads each change as a sentence ("“That is a fuss” because “Dad: no fuss this year”") and answers on the board. What it adds itself waits for you, on a broken line.
 
+At the top right stands what the agent is at: listening, reading what you handed over, or working, and on what. When it falls silent, the board says for how long. Press it to see what has passed between you. A small round on each thing you changed fills as it is handed over and read, and what you wrote or refused and got no answer to says so.
+
 The keys stand on the buttons, <kbd>⌘K</kbd> finds any card or command, and every change can be undone. Changes made while the connection is gone are kept and handed in later.
 
 ## Start from a mind map

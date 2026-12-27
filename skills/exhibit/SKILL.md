@@ -132,10 +132,11 @@ Run `board.py wait <board folder>`, or `wait` with the folder that holds several
 - Put up the next version of a page: `page --replaces`. The earlier one stays and can be looked at.
 - Carry out what they settled in a page. It is printed with what they did, and it stands as their word.
 - When the hand-over needs no answer on the board: `seen`. Each of the others ends the waiting too.
+- The person sees that you read what they handed over, what you change as you change it, and that you are done once you listen again. So answer everything they wrote or refused: what you leave is shown to them as read and not answered. Before work that takes more than a minute, say what you are at with `doing`, and `--on` the idea it is about.
 
 `board.py --help` gives the form of each, and `show` prints the whole board with the ids. Afterwards start `wait` again. What the person moved, rewrote or dropped stands as they left it: read it as a correction of your understanding, and carry it into the work the board is about.
 
-When `wait` is not running, the person tells you in the conversation that they have changed the board; run `read`, which prints what they did once, and then the same applies. This is the way on a host that cannot wake you when a background task ends. The page shows the person whether an agent is listening.
+When `wait` is not running, the person tells you in the conversation that they have changed the board; run `read`, which prints what they did once, and then the same applies. This is the way on a host that cannot wake you when a background task ends. The page shows the person whether an agent is listening, and how long ago it last did something.
 
 Stop the server with `board.py stop <board folder>` when the work on the board is over. The board stays in its folder and can be served again.
 
