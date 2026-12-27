@@ -2,7 +2,7 @@
 
 See which of your words the agent built on, and what the rest stands on.
 
-![A voice message about a father's seventieth birthday, whole and marked with numbers, beside what an agent made of it. “Everyone is there” is pressed, and its chain runs out from it: back to the exact words, on to the three venues it is asked of, with what speaks against it. The view moves along the chain, then shows all of it, then the whole board](exhibit-demo.webp)
+![A voice message about a father's seventieth birthday, whole and marked with numbers, beside what an agent made of it. “Dad: no fuss this year” is pressed, and its chain runs out from it. Further along, the garden has a question mark where nobody has looked at the steps. A line to the agent says there is one step and a plank; the agent reads it, works on it and answers, and the question mark becomes a point. A second board, in the garden, joins the list; on it, what differs from the first is ringed](exhibit-demo.webp)
 
 You talk for a minute, the agent answers with two pages, and you say "fine, go ahead" to something you have not checked. The points you made are in there somewhere, reworded, between things the agent assumed and things it looked up, and nothing on the page tells them apart.
 
@@ -38,9 +38,13 @@ Each of these is drawn in the place of its own question, among the rest. A quest
 
 ## Several boards in one conversation
 
-A second subject, a later version of the same thinking, or a side of the matter with ideas of its own gets a board of its own. They open at one address. The name at the top unrolls the list of them, each with what sets it apart from the board you are on and the number of things on it that wait for you. The list stays open while you go from one to another and rolls up when you turn to the board. <kbd>B</kbd> opens it, and <kbd>[</kbd> and <kbd>]</kbd> go to the board before and the one after without it.
+A second subject, a later version of the same thinking, or a side of the matter with ideas of its own gets a board of its own. They open at one address, and one the agent builds later joins them while you watch. The name at the top unrolls the list of them, each with what sets it apart from the board you are on and the number of things on it that wait for you. The list stays open while you go from one to another and rolls up when you turn to the board. <kbd>B</kbd> opens it, and <kbd>[</kbd> and <kbd>]</kbd> go to the board before and the one after without it.
 
-A board you come back to is as you left it. Between two versions of the same board you stay at the same idea. What stands elsewhere moves there before your eyes, and a line says how many ideas were added, dropped or changed and takes you to them one by one. You can open an empty board, copy one to go on from it, rename them, put them in another order, and put away those you are done with.
+A board you come back to is as you left it. Between two versions of the same board you stay at the same idea. What stands elsewhere moves there before your eyes, and a line says how many ideas were added, dropped or changed and takes you to them one by one.
+
+![The list of two boards, unrolled from the name at the top: the birthday, and the same birthday in the garden. The board shows the three places again; the garden now has one step and a plank, a line below says one idea more, two fewer, three changed](exhibit-boards.webp)
+
+You can open an empty board, copy one to go on from it, rename them, put them in another order, and put away those you are done with.
 
 ## You change it, and the agent reads what you changed
 
