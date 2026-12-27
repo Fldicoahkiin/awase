@@ -1337,11 +1337,27 @@ class Agent(Browser):
 
     def test_agent_that_fell_silent_is_not_said_to_be_at_work(self):
         b = self.board()
-        b["works"] = {"at": int(time.time()) - 1300, "did": "reply", "on": "one-way", "what": ""}
+        b["works"] = {"at": int(time.time()) - 1300, "did": "got", "on": "", "what": ""}
         (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
         page = self.open()
         expect(page.locator("#state")).to_have_text("No sign of the agent for 21 min")
+
+    def test_answer_ends_the_round_where_nobody_listens(self):
+        b = self.board()
+        b["works"] = {"at": int(time.time()) - 1300, "did": "reply", "on": "one-way", "what": ""}
+        (self.folder / "board.json").write_text(json.dumps(b), encoding="utf-8")
+        page = self.open()
+        expect(page.locator("#state")).to_have_text("The agent changed “%s” 21 min ago" % b["nodes"]["one-way"]["key"])
         expect(self.thing(page, "one-way")).not_to_have_class(re.compile("at-work"))
+
+    def test_hand_over_that_needs_no_answer_ends_the_round(self):
+        page = self.open()
+        self.refuse(page, "one-way", "Not like this")
+        self.do("read")
+        expect(page.locator("#state")).to_have_text("The agent reads it")
+        self.do("seen")
+        expect(page.locator("#tell")).to_contain_text("The agent is done")
+        expect(page.locator("#state")).to_have_text("Changes are kept")
 
     def test_what_has_passed_is_listed_and_leads_to_its_place(self):
         page = self.open()

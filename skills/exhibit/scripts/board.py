@@ -219,6 +219,8 @@ class Board:
                 b["waiting"], b["picked"] = bool(change["waiting"]), False
                 if change["waiting"]:
                     b["before"], b["given"] = b.get("given", 0), b["rev"]
+            if isinstance(change.get("read"), int) and b.get("waiting") and not b.get("picked"):
+                change = dict(change, picked=True)  # read without having listened
             if change.get("picked"):
                 b["picked"], did = True, "got"
             if isinstance(change.get("read"), int):
@@ -227,8 +229,10 @@ class Board:
             told["rev"] = b["rev"]
             if by == "agent":  # a sign of life: what it did, on what, and when
                 b["works"] = {"at": int(time.time()), "did": did, "on": on, "what": flat(str(change.get("doing") or ""))[:120]}
+                if did == "seen":  # it says itself that the round is over
+                    b["works"], did = None, "end"
                 told["works"] = b["works"]
-            if change.get("say") or did == "got":
+            if change.get("say") or did in ("got", "end"):
                 b["log"] = (b["log"] + [{"rev": b["rev"], "at": time.strftime("%m-%d %H:%M"), "by": by, "say": " / ".join(filter(None, map(str.strip, str(change.get("say") or "").splitlines())))[:5000], "on": on, **({"did": did} if did else {})}])[-LOG:]
                 told["entry"] = b["log"][-1]
             self.save(b)
